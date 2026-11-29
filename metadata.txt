@@ -44,6 +44,7 @@ changelog=
           - Colourful Pro: label tools tell apart: Show/Hide Labels a label with an eye, Unplaced Labels a red label with a dashed frame (both showed the same label with a blue dot); Pin/Unpin a red upright pin (it was an empty outline).
           - Colourful Pro: text annotations drawn like the other annotation tools: a blue A with the point, the line or the box it is placed on.
           - Colourful Pro: databases and web services are drawn in their type's colour (the drum or the globe itself, no band across it), their name in white letters filling it, spaced so they stay apart at small sizes; the globe's lines stay clear of the letters.
+          - Colourful Pro: every icon's outer outline a little darker (still 1 px).
 
      ** v1.6 (25.11.2026):
           - New defaults: ribbon interface, Colourful Pro icons, compact ribbon density, group names auto, 9 px names.
