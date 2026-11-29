@@ -336,7 +336,7 @@ ICON_MAP = {
     # ---- Property pages (layer properties, styling panel, options) --------
     "propertyicons/metadata.svg": "info-circle",
     "propertyicons/editmetadata.svg": "file-pencil",
-    "propertyicons/system.svg": "settings",
+    "propertyicons/system.svg": "system",
     "propertyicons/general.svg": "settings",
     "propertyicons/settings.svg": "settings",
     "propertyicons/layerconfiguration.svg": "settings",
@@ -1493,6 +1493,7 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
     # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
+    "system": "cpu",
     "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
@@ -3558,6 +3559,25 @@ def _undo_all(px, mode):
     return _pro_svg(px, _UNDO_ALL.replace("#3a3d42", THEME_INK.get(mode, THEME_INK["light"])))
 
 
+# CRS: a blue globe with its meridians and parallels in thin white lines
+# (light: no web of dark lines); every CRS icon uses it (world-latitude).
+_CRS_GLOBE = ('<circle cx="12" cy="12" r="10.5" fill="#5f97d6" stroke="#000000"/>'
+              '<path d="M12 1.5C6.5 5 6.5 19 12 22.5M12 1.5C17.5 5 17.5 19 12 22.5M12 1.5V22.5'
+              'M3 7H21M1.5 12H22.5M3 17H21" fill="none" stroke="#ffffff" stroke-opacity=".85"/>')
+# Keyboard shortcuts: a keyboard, three rows of keys and a space bar.
+_KEYBOARD = ('<rect x="1.5" y="5" width="21" height="14" rx="1.5" fill="#8b96a3" stroke="#000000"/>'
+             + "".join(f'<rect x="{x}" y="{y}" width="2.2" height="2.2" fill="#ffffff" stroke="none"/>'
+                       for y in (7, 10.2) for x in (3.5, 6.5, 9.5, 12.5, 15.5, 18.5))
+             + "".join(f'<rect x="{x}" y="13.4" width="2.2" height="2.2" fill="#ffffff" stroke="none"/>'
+                       for x in (3.5, 18.5))
+             + '<rect x="6.5" y="13.4" width="11" height="2.2" fill="#ffffff" stroke="none"/>')
+# System (Options > System): a computer, its screen and stand.
+_SYSTEM = ('<rect x="1.5" y="2.5" width="21" height="14.5" rx="1.2" fill="#5d6874" stroke="#000000"/>'
+           '<rect x="3.5" y="4.5" width="17" height="10.5" fill="#7fb0e0" stroke="none"/>'
+           '<path d="M9.5 17L8.5 21.5H15.5L14.5 17Z" fill="#8b96a3" stroke="#000000"/>'
+           '<path d="M6 21.5H18" fill="none" stroke="#000000"/>')
+
+
 def _mesh_edit(px, mode):  # pylint: disable=unused-argument
     """Mesh digitizing: a mesh and a pencil."""
     points = ((1.5, 9), (8, 1.5), (16, 3), (10, 9.5), (2.5, 17), (9, 15))
@@ -3719,6 +3739,7 @@ PRO_DRAWN = {
     "elev-below": _drawn(_ELEV_BELOW), "hull-convex": _drawn(_HULL_CONVEX), "hull-concave": _drawn(_HULL_CONCAVE),
     "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
+    "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},
