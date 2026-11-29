@@ -33,7 +33,9 @@ changelog=
           - Colourful Pro: large icons (30 px and up, the ribbon's large buttons) have a 2 px outer outline in a lighter shade; inner lines stay 1 px; on high-density screens outlines keep the screen's line width.
           - Colourful Pro: databases, web services and files told apart by soft colours: the shape says the kind (a database, a globe, a page), the colour which one, the same everywhere (PostgreSQL blue, Oracle red, MS SQL orange, SAP HANA teal, SpatiaLite green, Virtual purple; WMS orange, WFS green, WCS purple; CSV green, SHP teal, PDF red, SVG orange, scripts blue). On icons of 20 px and up (panels, the ribbon, toolbars) the shape is plain (a white page, a pale blue database or globe) under a tag in the type's colour with its short name in clear white letters (at least 4.5:1 contrast). Ribbon: a little more room between small buttons' icons and labels.
           - Panel icons (Browser, Layers, Processing Toolbox and panel toolbars) 20 px on every screen, also large low-density monitors (were 16 there), the size of the ribbon's small buttons; new setting Panel icons: Auto or at least 24, 28 or 32 px.
-          - The Layer Styling and Dev Tools side rails (Symbology, Labels, Masks...) have the panels' icon size too, and widen to fit it.
+          - The Layer Styling and Dev Tools side rails (Symbology, Labels, Masks...) have the panels' icon size too, and widen to fit it. Drag their divider line to widen or narrow them; the width is remembered.
+          - Colourful Pro: import and export (files, databases, downloads and uploads) differ: a blue arrow in the corner, down to import, up to export (both were the same blue dot).
+          - Colourful Pro: Help, About and the documentation books in a brighter blue.
           - Colourful Pro: raster and mesh icons (layers, Raster and Mesh Calculator) sharp at every size: raster cells on whole pixels with thin white lines, mesh edges thin and white, vertex dots from 24 px.
 
      ** v1.6 (25.11.2026):
