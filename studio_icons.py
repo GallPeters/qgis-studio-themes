@@ -486,7 +486,7 @@ ICON_MAP = {
     "mIconWms.svg": "web-wms",
     "mIconXyz.svg": "map-2",
     "mIconVector.svg": "vector-layer",
-    "mIconAnnotationLayer.svg": "note",
+    "mIconAnnotationLayer.svg": "annotation",
     "dbmanager.svg": "database-cog",
     "mIconQueryHistory.svg": "history",
     "MetaSearch.svg": "world-search",
@@ -507,7 +507,7 @@ ICON_MAP = {
     # ---- Panels / toolbars -----------------------------------------------
     "mActionSelect.svg": "pointer",
     "mActionEditNodesItem.svg": "vector",
-    "mActionCreateAnnotationLayer.svg": "note+plus",
+    "mActionCreateAnnotationLayer.svg": "annotation+plus",
     "mActionMultiEdit.svg": "forms",
     "mActionProcessSelected.svg": "pencil-bolt",
     "mIconHistory.svg": "history",
@@ -1494,7 +1494,7 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
 GLYPH_ALIASES = {
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
-    "vector-layer": "vector-triangle", "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
+    "annotation": "note", "vector-layer": "vector-triangle", "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
     "calc-raster": "math", "calc-mesh": "calculator", "calc-field": "calculator",
     "field-text": "letter-case", "field-int": "number-123", "field-real": "decimal", "field-binary": "binary",
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
@@ -3051,7 +3051,10 @@ def _pro_svg(px, body, grid=24):
 # lower right corner to a badge dot; letters as large as fit its width
 # (TAG_WIDTH units of TAG_FONT_MAX at most), from the letters' widths in
 # Inter SemiBold (em): wide, narrow, the rest.
-TAG_TOP, TAG_HEIGHT, TAG_WIDTH, TAG_FONT_MAX = 7, 11, 21.5, 11.5
+TAG_TOP, TAG_HEIGHT, TAG_WIDTH, TAG_FONT_MAX = 8, 9.5, 18.5, 10.5
+# The band's sides: narrower than the drum and the globe, which show
+# beside it.
+TAG_LEFT, TAG_RIGHT = 2.5, 21.5
 _WIDE, _NARROW = {"W": 0.98, "M": 0.86, "H": 0.74, "O": 0.78}, {"I": 0.3, "/": 0.4, ".": 0.3, "1": 0.45}
 
 
@@ -3076,28 +3079,21 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
     clear at every size, as in the ribbon)."""
     letters = label.replace("&lt;", "<").replace("&gt;", ">")
     colour = _tag_colour(colour)
-    band = f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
+    band = (f'<rect x="{TAG_LEFT}" y="{top}" width="{TAG_RIGHT - TAG_LEFT}" height="{height}" rx="1.5" '
+            f'fill="{colour}" stroke="#000000"/>')
     width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
     font = round(min(TAG_FONT_MAX, TAG_WIDTH / width), 2)
     return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
             f'{_FONT} fill="#ffffff" stroke="none">{label}</text>')
 
 
-# ---- Types by colour ---------------------------------------------------------
-# Databases (a drum), web services (a globe) and files (a page) are told
-# apart by colour on small icons: the shape says what kind of thing it is,
-# the colour which one, the same colour for the same type everywhere. On
-# icons of LETTERS_FROM px and up (the ribbon's large buttons, large icon
-# sizes) the shape takes its plain colour (a white page, a pale blue
-# database or globe) and the type's colour moves to a tag holding its short
-# name in white letters (the user's choice: an exception to colours being
-# the same at every size).
+# ---- Types: databases, web services, files ---------------------------------
+# A plain shape says what kind of thing it is (a pale blue database or
+# globe, a white page), a tag in the type's colour across it its name in
+# white letters, the same colour for the same type everywhere. Every size
+# has the tag: panels and the ribbon are 20 px and larger.
 TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal": "#2a9494", "green": "#4f9a4f",
                 "purple": "#8462bd"}
-LETTERS_FROM = 20
-# Body and lid / fold: the type's colour lightened this much (soft:
-# full-strength colours read too strong).
-TYPE_BODY, TYPE_LIGHT = 0.45, 0.75
 # The plain shapes under a tag: a pale blue database or globe (body, lid).
 PLAIN_BLUE, PLAIN_BLUE_LIGHT = "#a3c4eb", "#dbe8f7"
 # The icon's final size while its drawing is made (drawings are made a
@@ -3105,26 +3101,16 @@ PLAIN_BLUE, PLAIN_BLUE_LIGHT = "#a3c4eb", "#dbe8f7"
 _ICON_TARGET = threading.local()
 
 
-def _with_letters():
-    """Whether the icon being drawn is large enough for its tag."""
-    target = getattr(_ICON_TARGET, "size", None)
-    return target is not None and target >= LETTERS_FROM
-
-
 def _page_tag(label, colour):
-    """A file: a page in its type's colour, a few white lines on it; with
-    its short name in a tag on large icons."""
+    """A file: a white page, its fold and a text line, a tag in its type's
+    colour with its short name."""
     colour = TYPE_COLOURS[colour]
-    body, fold = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        if _with_letters():
-            return _pro_svg(px, '<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="#ffffff" stroke="#000000"/>'
-                                '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                            + _tag_band(label, colour, px))
-        return _pro_svg(px, f'<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="{body}" stroke="#000000"/>'
-                            f'<path d="M14.5 1.5V6.5H19.5Z" fill="{fold}" stroke="#000000"/>'
-                            '<path d="M7.5 11.5H16.5M7.5 15H16.5M7.5 18.5H13.5" fill="none" stroke="#ffffff"/>')
+        return _pro_svg(px, '<path d="M3.5 .5H15.5L20.5 5.5V23.5H3.5Z" fill="#ffffff" stroke="#000000"/>'
+                            '<path d="M15.5 .5V5.5H20.5Z" fill="#dfe4ea" stroke="#000000"/>'
+                            '<path d="M6.5 20.5H17.5" fill="none" stroke="#000000"/>'
+                        + _tag_band(label, colour, px))
     return draw
 
 
@@ -3145,19 +3131,20 @@ def _label_abc(px, mode):  # pylint: disable=unused-argument
 
 
 def _browser_www(px, mode):  # pylint: disable=unused-argument
-    """QGIS Home Page: a blue browser window, its title bar and a globe
-    line; with a WWW tag on large icons."""
-    colour = TYPE_COLOURS["blue"]
-    body, light = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
-    if _with_letters():
-        return _pro_svg(px, '<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
-                            f'<rect x="2.5" y="3.5" width="19" height="4" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                        + _tag_band("WWW", colour, px, 9.5, 10))
-    shape = (f'<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="{light}" stroke="#000000"/>'
-             f'<rect x="2.5" y="3.5" width="19" height="4" fill="{body}" stroke="#000000"/>')
-    return _pro_svg(px, shape + f'<circle cx="12" cy="14" r="4.5" fill="{body}" stroke="#000000"/>'
-                                '<path d="M7.5 14H16.5M12 9.5C10 11 10 17 12 18.5M12 9.5C14 11 14 17 12 18.5" '
-                                'fill="none" stroke="#000000"/>')
+    """QGIS Home Page: a white browser window, its pale blue title bar, a
+    blue WWW tag."""
+    return _pro_svg(px, '<rect x="1.5" y="2.5" width="21" height="19" rx="1" fill="#ffffff" stroke="#000000"/>'
+                        f'<rect x="1.5" y="2.5" width="21" height="4" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                    + _tag_band("WWW", TYPE_COLOURS["blue"], px, 9.5, 9.5))
+
+
+def _annotation(px, mode):  # pylint: disable=unused-argument
+    """Annotation layer: a yellow callout with lines of text, its tail
+    pinned to a red point on the map."""
+    return _pro_svg(px, '<path d="M8 1.5H21A1.5 1.5 0 0 1 22.5 3V13A1.5 1.5 0 0 1 21 14.5H13L5 20.5L9 14.5H8'
+                        'A1.5 1.5 0 0 1 6.5 13V3A1.5 1.5 0 0 1 8 1.5Z" fill="#f2cf63" stroke="#000000"/>'
+                        '<path d="M9.5 5.5H19.5M9.5 9H16.5" fill="none" stroke="#000000"/>'
+                        '<circle cx="4" cy="20.5" r="2.5" fill="#d9534a" stroke="#000000"/>')
 
 
 # ---- v1.7: symbols as real letters, GIS drawings ---------------------------
@@ -3204,36 +3191,28 @@ def _tag(text, colour):
 
 
 def _database_tag(label, colour):
-    """A database provider: a database in its type's colour, its bands;
-    with its short name in a tag on large icons (letters, no vendor logos:
-    those are trademarks)."""
+    """A database provider: a pale blue database across the whole square,
+    its lid above a tag in its type's colour with its short name (letters,
+    no vendor logos: those are trademarks)."""
     colour = TYPE_COLOURS[colour]
-    body, lid = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
-    drum = ('<path d="M3 4.5V19.5A9 3.5 0 0 0 21 19.5V4.5" fill="{}" stroke="#000000"/>'
-            '<ellipse cx="12" cy="4.5" rx="9" ry="3.5" fill="{}" stroke="#000000"/>')
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        if _with_letters():
-            return _pro_svg(px, drum.format(PLAIN_BLUE, PLAIN_BLUE_LIGHT) + _tag_band(label, colour, px))
-        return _pro_svg(px, drum.format(body, lid) + '<path d="M3 10A9 3.5 0 0 0 21 10M3 15A9 3.5 0 0 0 21 15" '
-                                                     'fill="none" stroke="#000000"/>')
+        return _pro_svg(px, f'<path d="M1.5 4.5V19.5A10.5 3.5 0 0 0 22.5 19.5V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
+                        + _tag_band(label, colour, px))
     return draw
 
 
 def _globe_tag(label, colour):
-    """A web service: a globe in its type's colour; with the service's
-    name in a tag on large icons."""
+    """A web service: a pale blue globe filling the square, its meridians
+    and two parallels showing around a tag with the service's name."""
     colour = TYPE_COLOURS[colour]
-    body = _mix(colour, "#ffffff", TYPE_BODY)
-    ball = '<circle cx="12" cy="12" r="10.5" fill="{}" stroke="#000000"/>'
-    meridians = "M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5"
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        if _with_letters():
-            return _pro_svg(px, ball.format(PLAIN_BLUE) + f'<path d="{meridians}" fill="none" stroke="#000000"/>'
-                            + _tag_band(label, colour, px))
-        return _pro_svg(px, ball.format(body) + f'<path d="{meridians}M1.5 12H22.5M3.5 6.5H20.5M3.5 17.5H20.5" fill="none" '
-                                   'stroke="#000000"/>')
+        return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            '<path d="M12 .5C7 4.5 7 19.5 12 23.5M12 .5C17 4.5 17 19.5 12 23.5M2.5 5H21.5M2.5 19H21.5" '
+                            'fill="none" stroke="#000000"/>'
+                        + _tag_band(label, colour, px))
     return draw
 
 
@@ -3402,6 +3381,7 @@ PRO_DRAWN = {
     "number-123": _numbers,
     "abc": _label_abc,
     "browser-www": _browser_www,
+    "annotation": _annotation,
     # Signs: their marks in letters.
     "help-circle": _sign(_CIRCLE, "?", 15, 17.4),
     "info-circle": _sign(_CIRCLE, "i", 15, 17.4),
@@ -3777,13 +3757,7 @@ def render_icon_color(spec, colors, scale=SCALE, mode="light", outline=None):
     # soft outlines in each object's own colour, close to Colourful Pro (the
     # medium look's dark outlines flashed black on every new install).
     if outline == PRO_OUTLINE and _color_spec(spec)[0] in PRO_DRAWN:
-        # With the tags (named types) as on the finished icons: panels and
-        # the ribbon are 20 px and larger.
-        _ICON_TARGET.size = LETTERS_FROM
-        try:
-            return PRO_DRAWN[_color_spec(spec)[0]](24, mode)
-        finally:
-            _ICON_TARGET.size = None
+        return PRO_DRAWN[_color_spec(spec)[0]](24, mode)
     with _outlined(PRO_FALLBACK if outline == PRO_OUTLINE else outline):
         return _render_color(spec, colors, scale, mode)
 
