@@ -44,7 +44,7 @@ ICON_MAP = {
     "mActionInterfaceCustomization.svg": "layout-dashboard",
     "mActionKeyboardShortcuts.svg": "keyboard",
     "mActionShowPluginManager.svg": "puzzle",
-    "mActionCustomProjection.svg": "world-cog",
+    "mActionCustomProjection.svg": "world-latitude+star",
     "mActionSharing.svg": "share",
     "mActionHelpContents.svg": "help-circle",
     "mActionHelpAbout.svg": "info-square-rounded",
@@ -73,14 +73,14 @@ ICON_MAP = {
     "mActionAddWmsLayer.svg": "web-wms",
     "mActionAddWcsLayer.svg": "web-wcs",
     "mActionAddWfsLayer.svg": "web-wfs",
-    "mActionAddAfsLayer.svg": "cloud",
+    "mActionAddAfsLayer.svg": "web-afs",
     "mActionAddXyzLayer.svg": "map-2",
-    "mActionAddVectorTileLayer.svg": "layout-grid",
+    "mActionAddVectorTileLayer.svg": "vector-tiles",
     "mActionAddStacLayer.svg": "stack-3",
     "mActionNewVectorLayer.svg": "shp-raised+star",
     "mActionNewGeoPackageLayer.svg": "package+star",
     "mActionNewSpatiaLiteLayer.svg": "db-spatialite+star",
-    "mActionCreateMemory.svg": "cpu+star",
+    "mActionCreateMemory.svg": "temp-layer+star",
     "mActionNewMeshLayer.svg": "mesh-tin+star",
     "mActionNewVirtualLayer.svg": "sql-raised+star",
     # ---- Layers panel -----------------------------------------------------
@@ -104,7 +104,7 @@ ICON_MAP = {
     "mIconExpressionFilter.svg": "filter-code",
     "mIconExpressionSelect.svg": "math-function+check",
     "mIconFormSelect.svg": "forms",
-    "mIconProjectionEnabled.svg": "world",
+    "mIconProjectionEnabled.svg": "world-latitude",
     "propertyicons/symbology.svg": "palette",
     "propertyicons/diagram.svg": "chart-pie",
     "propertyicons/temporal.svg": "clock",
@@ -127,11 +127,11 @@ ICON_MAP = {
     "mIconLineLayer.svg": "layer-line",
     "mIconPolygonLayer.svg": "layer-polygon",
     "mIconTableLayer.svg": "table",
-    # A picture, not a pixel grid: a 4x4 grid reads as "#" at 16 px.
+    # A raster: coloured cells on whole pixels (raster-grid), not a photo.
     "mIconRaster.svg": "raster-grid",
     "mIconRasterLayer.svg": "raster-grid",
     "mIconMeshLayer.svg": "mesh-tin",
-    "mIconVectorTileLayer.svg": "layout-grid",
+    "mIconVectorTileLayer.svg": "vector-tiles",
     "mIconGeometryCollectionLayer.svg": "shape",
     "mIconFolder.svg": "folder",
     # Layer tree groups: layers held together, like layout Group Items.
@@ -200,7 +200,7 @@ ICON_MAP = {
     "mActionOpenTableVisible.svg": "table+dot",
     "mActionOpenTableEdited.svg": "table+star",
     "mActionMeasure.svg": "ruler-measure",
-    "mActionMeasureArea.svg": "ruler-2",
+    "mActionMeasureArea.svg": "measure-area",
     "mActionMeasureAngle.svg": "angle",
     "mActionMeasureBearing.svg": "compass",
     "mActionMapTips.svg": "message-dots",
@@ -214,18 +214,18 @@ ICON_MAP = {
     "mActionSelectRadius.svg": "circle-dashed",
     "mActionSelectAll.svg": "select-all",
     "mActionDeselectAll.svg": "deselect",
-    "mActionDeselectActiveLayer.svg": "deselect",
-    "mActionInvertSelection.svg": "arrows-exchange",
+    "mActionDeselectActiveLayer.svg": "deselect+dot",
+    "mActionInvertSelection.svg": "select-invert",
     "algorithms/mAlgorithmSelectLocation.svg": "map-pin-search",
     # ---- Editing ----------------------------------------------------------
     "mActionAllEdits.svg": "pencil-cog",
     "mActionToggleEditing.svg": "pencil",
     "mActionSaveEdits.svg": "device-floppy+check",
-    "mActionSaveAllEdits.svg": "device-floppy+check",
+    "mActionSaveAllEdits.svg": "floppies+check",
     "mActionCancelEdits.svg": "pencil-cancel",
-    "mActionCancelAllEdits.svg": "pencil-cancel",
+    "mActionCancelAllEdits.svg": "pencils+x",
     "mActionRollbackEdits.svg": "arrow-back-up",
-    "mActionRollbackAllEdits.svg": "arrow-back-up",
+    "mActionRollbackAllEdits.svg": "undo-all",
     "mActionCapturePoint.svg": "point+plus",
     "mActionCaptureLine.svg": "line+plus",
     "mActionCapturePolygon.svg": "polygon+plus",
@@ -240,34 +240,34 @@ ICON_MAP = {
     "mActionRedo.svg": "arrow-forward-up",
     "mActionMoveFeature.svg": "arrows-move",
     "mActionMoveFeaturePoint.svg": "arrows-move",
-    "mActionMoveFeatureCopyPoint.svg": "copy",
+    "mActionMoveFeatureCopyPoint.svg": "arrows-move+plus",
     "mActionRotateFeature.svg": "rotate-clockwise",
     "mActionScaleFeature.svg": "arrows-diagonal",
-    "mActionSimplify.svg": "ease-in-out-control-points",
-    "mActionAddRing.svg": "circle-dashed+plus",
-    "mActionFillRing.svg": "circle-dashed+check",
-    "mActionDeleteRing.svg": "circle-dashed+x",
+    "mActionSimplify.svg": "simplify",
+    "mActionAddRing.svg": "ring-polygon+plus",
+    "mActionFillRing.svg": "ring-polygon+check",
+    "mActionDeleteRing.svg": "ring-polygon+x",
     "mActionAddPart.svg": "squares+plus",
     "mActionDeletePart.svg": "squares+x",
     "mActionReshape.svg": "vector-bezier-2",
     "mActionOffsetCurve.svg": "baseline-density-medium",
     "mActionChamferFillet.svg": "border-corner-rounded",
-    "mActionReverseLine.svg": "arrows-exchange",
+    "mActionReverseLine.svg": "reverse-line",
     "mActionTrimExtendFeature.svg": "arrow-autofit-width",
     "mActionSplitFeatures.svg": "slice",
-    "mActionSplitParts.svg": "arrows-split",
-    "mActionMergeFeatures.svg": "arrows-join",
+    "mActionSplitParts.svg": "slice+dot",
+    "mActionMergeFeatures.svg": "dissolve",
     "mActionMergeFeatureAttributes.svg": "arrow-merge",
     "mActionRotatePointSymbols.svg": "rotate-dot",
     "mActionOffsetPointSymbols.svg": "arrows-move-horizontal",
     "mActionFeatureArrayPoint.svg": "grid-dots",
     "mActionMultiEditAttributes.svg": "forms",
-    "mActionCircle2Points.svg": "circle",
+    "mActionCircle2Points.svg": "shape-circle-2p",
     "mActionCircularStringRadius.svg": "circle-half",
-    "mActionEllipseCenter2Points.svg": "oval",
-    "mActionRectangleCenter.svg": "rectangle",
-    "mActionRegularPolygon2Points.svg": "hexagon",
-    "mActionTracing.svg": "route",
+    "mActionEllipseCenter2Points.svg": "shape-ellipse-center-2p",
+    "mActionRectangleCenter.svg": "shape-rect-center",
+    "mActionRegularPolygon2Points.svg": "shape-polygon-2p",
+    "mActionTracing.svg": "tracing",
     "mActionAllowIntersections.svg": "layers-intersect",
     "mActionAvoidIntersectionsCurrentLayer.svg": "layers-difference",
     "mActionAvoidIntersectionsLayers.svg": "layers-difference",
@@ -276,16 +276,16 @@ ICON_MAP = {
     "mIconSnappingAllLayers.svg": "stack-2",
     "mIconSnappingActiveLayer.svg": "stack-2+dot",
     "mIconSnappingAdvanced.svg": "adjustments-alt",
-    "mIconSnappingIntersection.svg": "x",
+    "mIconSnappingIntersection.svg": "intersection",
     "mIconSnappingSelf.svg": "magnet+dot",
     # A shape's vertices: a lone point read as a tiny circle on the
     # snapping type button.
     "mIconSnappingVertex.svg": "vector",
     "mIconSnappingSegment.svg": "line",
     "mIconSnappingArea.svg": "square",
-    "mIconSnappingCentroid.svg": "circle-dot",
-    "mIconSnappingMiddle.svg": "separator-vertical",
-    "mIconSnappingEndpoint.svg": "arrow-bar-to-right",
+    "mIconSnappingCentroid.svg": "centroids",
+    "mIconSnappingMiddle.svg": "snap-middle",
+    "mIconSnappingEndpoint.svg": "snap-end",
     "mIconSnappingOnScale.svg": "ruler",
     # Shared borders, and as light as the other icons (the star ring was a
     # dense mesh).
@@ -293,31 +293,31 @@ ICON_MAP = {
     # ---- Labels / annotations ---------------------------------------------
     "mActionLabeling.svg": "abc",
     "mActionShowPinnedLabels.svg": "pin",
-    "mActionShowUnplacedLabel.svg": "abc+x",
+    "mActionShowUnplacedLabel.svg": "abc+dot",
     "mActionPinLabels.svg": "pinned",
-    "mActionShowHideLabels.svg": "eye",
+    "mActionShowHideLabels.svg": "abc+check",
     "mActionMoveLabel.svg": "arrows-move",
     "mActionRotateLabel.svg": "rotate",
     "mActionChangeLabelProperties.svg": "adjustments",
     "mActionText.svg": "typography",
     "mActionTextAlongLine.svg": "text-direction-ltr",
     "mActionTextInsideRect.svg": "text-size",
-    "mActionAddMarker.svg": "map-pin+plus",
-    "mActionAddPolyline.svg": "line+plus",
-    "mActionAddPolygon.svg": "polygon+plus",
+    "mActionAddMarker.svg": "anno-marker+plus",
+    "mActionAddPolyline.svg": "anno-line+plus",
+    "mActionAddPolygon.svg": "anno-polygon+plus",
     "mActionAddImage.svg": "photo+plus",
     "mActionHtmlAnnotation.svg": "file-code",
     "mActionFormAnnotation.svg": "forms",
-    "mActionScaleBar.svg": "ruler-2",
+    "mActionScaleBar.svg": "scalebar",
     "north_arrow.svg": "navigation-north",
     "title_label.svg": "heading",
     "copyright_label.svg": "copyright",
     "grid.svg": "grid-dots",
     # ---- Raster -----------------------------------------------------------
-    "mActionLocalHistogramStretch.svg": "chart-histogram",
-    "mActionFullHistogramStretch.svg": "chart-bar",
-    "mActionLocalCumulativeCutStretch.svg": "chart-histogram",
-    "mActionFullCumulativeCutStretch.svg": "chart-bar",
+    "mActionLocalHistogramStretch.svg": "chart-histogram+search",
+    "mActionFullHistogramStretch.svg": "chart-histogram",
+    "mActionLocalCumulativeCutStretch.svg": "histogram-cut+search",
+    "mActionFullCumulativeCutStretch.svg": "histogram-cut",
     "mActionIncreaseBrightness.svg": "brightness-up",
     "mActionDecreaseBrightness.svg": "brightness-down",
     "mActionIncreaseContrast.svg": "contrast+plus",
@@ -325,18 +325,18 @@ ICON_MAP = {
     "mActionIncreaseGamma.svg": "sun-high+plus",
     "mActionDecreaseGamma.svg": "sun-high+minus",
     # ---- Mesh -------------------------------------------------------------
-    "mActionMeshDigitizing.svg": "triangle-square-circle",
+    "mActionMeshDigitizing.svg": "mesh-edit",
     "mActionMeshSelectPolygon.svg": "lasso-polygon",
     "mActionMeshEditForceByVectorLines.svg": "line",
     "mActionMeshTransformByExpression.svg": "math-function",
     "mActionMeshReindex.svg": "list-numbers",
     "mActionMeshSelectAll.svg": "select-all",
-    "mActionMeshSelectExpression.svg": "math-function",
+    "mActionMeshSelectExpression.svg": "math-function+check",
     "mActionMeshSelectIsolatedVertices.svg": "point",
     # ---- Property pages (layer properties, styling panel, options) --------
     "propertyicons/metadata.svg": "info-circle",
     "propertyicons/editmetadata.svg": "file-pencil",
-    "propertyicons/system.svg": "database-cog",
+    "propertyicons/system.svg": "settings",
     "propertyicons/general.svg": "settings",
     "propertyicons/settings.svg": "settings",
     "propertyicons/layerconfiguration.svg": "settings",
@@ -346,7 +346,7 @@ ICON_MAP = {
     "propertyicons/labelbuffer.svg": "border-outer",
     "propertyicons/labelbackground.svg": "background",
     "propertyicons/labelshadow.svg": "shadow",
-    "propertyicons/labelcallout.svg": "message",
+    "propertyicons/labelcallout.svg": "annotation",
     "propertyicons/labelplacement.svg": "map-pin",
     "propertyicons/labelmask.svg": "mask",
     "propertyicons/attributes.svg": "list-details",
@@ -372,7 +372,7 @@ ICON_MAP = {
     "propertyicons/notes.svg": "notes",
     "propertyicons/sensor.svg": "antenna",
     "propertyicons/elevationscale.svg": "mountain",
-    "propertyicons/stylepreset.svg": "stack-3",
+    "propertyicons/stylepreset.svg": "palette",
     "propertyicons/datadefined.svg": "variable",
     "propertyicons/plugins.svg": "puzzle",
     "propertyicons/plugin.svg": "puzzle",
@@ -387,7 +387,7 @@ ICON_MAP = {
     "propertyicons/meshaveraging.svg": "chart-dots",
     "3d.svg": "cube",
     "labelingSingle.svg": "abc",
-    "legend.svg": "list",
+    "legend.svg": "list-details",
     "dependencies.svg": "hierarchy-3",
     "mIconAuxiliaryStorage.svg": "database-plus",
     "mActionFormView.svg": "forms",
@@ -417,7 +417,7 @@ ICON_MAP = {
     "rendererPointClusterSymbol.svg": "circles-relation",
     "rendererHeatmapSymbol.svg": "flame",
     "renderer25dSymbol.svg": "box",
-    "rendererInvertedSymbol.svg": "square-off",
+    "rendererInvertedSymbol.svg": "inverted-polygon",
     "rendererNullSymbol.svg": "circle-off",
     "rendererEmbeddedSymbol.svg": "file-symlink",
     # ---- Attribute table & fields -----------------------------------------
@@ -446,9 +446,9 @@ ICON_MAP = {
     "mIconFieldBinary.svg": "field-binary",
     "mIconFieldJson.svg": "field-json",
     "mIconClearText.svg": "backspace",
-    "mActionSetProjection.svg": "world-cog",
+    "mActionSetProjection.svg": "world-latitude+check",
     "mActionFeatureArray.svg": "grid-dots",
-    "mActionMoveFeatureCopy.svg": "copy",
+    "mActionMoveFeatureCopy.svg": "arrows-move+plus",
     "unlocked.svg": "lock-open",
     "locked.svg": "lock",
     # ---- GPS --------------------------------------------------------------
@@ -545,7 +545,7 @@ ICON_MAP = {
     "mActionSaveAsSVG.svg": "file-type-svg",
     "mIconPhongMaterial.svg": "sphere",
     # ---- Styling: renderers, diagrams, labels ----------------------------
-    "rendererMergedFeatures.svg": "arrows-join",
+    "rendererMergedFeatures.svg": "dissolve",
     "diagramNone.svg": "chart-pie-off",
     "histogram.svg": "chart-histogram",
     "pie-chart.svg": "chart-pie",
@@ -572,14 +572,14 @@ ICON_MAP = {
     "mActionAddBasicTriangle.svg": "triangle",
     "mActionAddChart.svg": "chart-bar",
     "mActionAddHtml.svg": "html",
-    "mActionAddLegend.svg": "list",
+    "mActionAddLegend.svg": "list-details",
     "mActionAddManualTable.svg": "table+plus",
-    "mActionAddMap.svg": "map+plus",
+    "mActionAddMap.svg": "map+star",
     "mActionAddNodesItem.svg": "vector-spline",
     "mActionAddTable.svg": "table",
     "mActionElevationProfile.svg": "mountain",
-    "mActionLabel.svg": "label",
-    "mLayoutItemLabel.svg": "label",
+    "mActionLabel.svg": "typography",
+    "mLayoutItemLabel.svg": "typography",
     "mLayoutItemMap.svg": "map",
     "mActionAlignBottom.svg": "layout-align-bottom",
     "mActionAlignHCenter.svg": "layout-align-center",
@@ -587,18 +587,18 @@ ICON_MAP = {
     "mActionAlignRight.svg": "layout-align-right",
     "mActionAlignTop.svg": "layout-align-top",
     "mActionAlignVCenter.svg": "layout-align-middle",
-    "mActionDistributeBottom.svg": "layout-distribute-horizontal",
-    "mActionDistributeTop.svg": "layout-distribute-horizontal",
-    "mActionDistributeVCenter.svg": "layout-distribute-horizontal",
-    "mActionDistributeVSpace.svg": "layout-distribute-horizontal",
-    "mActionDistributeLeft.svg": "layout-distribute-vertical",
-    "mActionDistributeRight.svg": "layout-distribute-vertical",
-    "mActionDistributeHCenter.svg": "layout-distribute-vertical",
-    "mActionDistributeHSpace.svg": "layout-distribute-vertical",
-    "mActionResizeNarrowest.svg": "arrow-autofit-width",
-    "mActionResizeWidest.svg": "arrow-autofit-width",
-    "mActionResizeShortest.svg": "arrow-autofit-height",
-    "mActionResizeTallest.svg": "arrow-autofit-height",
+    "mActionDistributeBottom.svg": "distribute-v-right",
+    "mActionDistributeTop.svg": "distribute-v-left",
+    "mActionDistributeVCenter.svg": "distribute-v-center",
+    "mActionDistributeVSpace.svg": "distribute-v-space",
+    "mActionDistributeLeft.svg": "distribute-h-left",
+    "mActionDistributeRight.svg": "distribute-h-right",
+    "mActionDistributeHCenter.svg": "distribute-h-center",
+    "mActionDistributeHSpace.svg": "distribute-h-space",
+    "mActionResizeNarrowest.svg": "resize-narrowest",
+    "mActionResizeWidest.svg": "resize-widest",
+    "mActionResizeShortest.svg": "resize-shortest",
+    "mActionResizeTallest.svg": "resize-tallest",
     "mActionResizeSquare.svg": "square",
     "mActionRaiseItems.svg": "arrow-bar-up",
     "mActionLowerItems.svg": "arrow-bar-down",
@@ -638,23 +638,23 @@ ICON_MAP = {
     "mAddToProject.svg": "file-import",
     "algorithms/mAlgorithmAddGeometryAttributes.svg": "ruler-measure",
     "algorithms/mAlgorithmBasicStatistics.svg": "chart-bar",
-    "algorithms/mAlgorithmBuffer.svg": "border-outer",
-    "algorithms/mAlgorithmCellStatistics.svg": "grid-dots",
+    "algorithms/mAlgorithmBuffer.svg": "buffer",
+    "algorithms/mAlgorithmCellStatistics.svg": "calc-raster",
     "algorithms/mAlgorithmCellStatisticsPercentRank.svg": "percentage",
     "algorithms/mAlgorithmCellStatisticsPercentile.svg": "percentage",
-    "algorithms/mAlgorithmCentroids.svg": "circle-dot",
+    "algorithms/mAlgorithmCentroids.svg": "centroids",
     "algorithms/mAlgorithmCheckGeometry.svg": "shield-check",
-    "algorithms/mAlgorithmClip.svg": "cut",
+    "algorithms/mAlgorithmClip.svg": "clip",
     "algorithms/mAlgorithmCollect.svg": "packages",
-    "algorithms/mAlgorithmConcaveHull.svg": "polygon",
-    "algorithms/mAlgorithmConstantRaster.svg": "grid-4x4",
-    "algorithms/mAlgorithmConvexHull.svg": "hexagon",
+    "algorithms/mAlgorithmConcaveHull.svg": "hull-concave",
+    "algorithms/mAlgorithmConstantRaster.svg": "raster-grid",
+    "algorithms/mAlgorithmConvexHull.svg": "hull-convex",
     "algorithms/mAlgorithmCreateGrid.svg": "layout-grid",
     "algorithms/mAlgorithmDelaunay.svg": "triangles",
     "algorithms/mAlgorithmDifference.svg": "layers-difference",
-    "algorithms/mAlgorithmDissolve.svg": "layers-union",
+    "algorithms/mAlgorithmDissolve.svg": "dissolve",
     "algorithms/mAlgorithmDistanceMatrix.svg": "table",
-    "algorithms/mAlgorithmExtractLayerExtent.svg": "crop",
+    "algorithms/mAlgorithmExtractLayerExtent.svg": "frame",
     "algorithms/mAlgorithmExtractVertices.svg": "point",
     "algorithms/mAlgorithmFillNoData.svg": "paint",
     "algorithms/mAlgorithmFuzzifyGaussian.svg": "wave-sine",
@@ -664,12 +664,12 @@ ICON_MAP = {
     "algorithms/mAlgorithmFuzzifyPower.svg": "wave-sine",
     "algorithms/mAlgorithmFuzzifySmall.svg": "wave-sine",
     "algorithms/mAlgorithmIntersect.svg": "layers-intersect",
-    "algorithms/mAlgorithmLineDensity.svg": "grain",
-    "algorithms/mAlgorithmLineIntersections.svg": "x",
+    "algorithms/mAlgorithmLineDensity.svg": "raster-grid",
+    "algorithms/mAlgorithmLineIntersections.svg": "intersection",
     "algorithms/mAlgorithmLineToPolygon.svg": "polygon",
     "algorithms/mAlgorithmMeanCoordinates.svg": "target",
     "algorithms/mAlgorithmMergeLayers.svg": "arrows-join",
-    "algorithms/mAlgorithmMultiToSingle.svg": "arrows-split",
+    "algorithms/mAlgorithmMultiToSingle.svg": "parts-split",
     "algorithms/mAlgorithmNearestNeighbour.svg": "chart-dots",
     "algorithms/mAlgorithmNetworkAnalysis.svg": "route",
     "algorithms/mAlgorithmNormalRaster.svg": "dice",
@@ -689,15 +689,15 @@ ICON_MAP = {
     "algorithms/mAlgorithmRoundRastervalues.svg": "decimal",
     "algorithms/mAlgorithmSelectDistance.svg": "radar",
     "algorithms/mAlgorithmSelectRandom.svg": "dice",
-    "algorithms/mAlgorithmSimplify.svg": "ease-in-out-control-points",
-    "algorithms/mAlgorithmSingleToMulti.svg": "arrows-join",
+    "algorithms/mAlgorithmSimplify.svg": "simplify",
+    "algorithms/mAlgorithmSingleToMulti.svg": "parts-join",
     "algorithms/mAlgorithmSplitLayer.svg": "arrows-split",
     "algorithms/mAlgorithmSumLengthLines.svg": "sum",
     "algorithms/mAlgorithmSumPoints.svg": "sum",
-    "algorithms/mAlgorithmSymmetricalDifference.svg": "layers-difference",
+    "algorithms/mAlgorithmSymmetricalDifference.svg": "layers-symdiff",
     "algorithms/mAlgorithmUnion.svg": "layers-union",
     "algorithms/mAlgorithmUniqueValues.svg": "list",
-    "algorithms/mAlgorithmVoronoi.svg": "hexagons",
+    "algorithms/mAlgorithmVoronoi.svg": "voronoi",
     # ---- Python console / script editors --------------------------------
     "console/iconClassBrowserConsole.svg": "list-tree",
     "console/iconCodepadConsole.svg": "code",
@@ -723,8 +723,8 @@ ICON_MAP = {
     "mIconVirtualLayer.svg": "sql",
     "mActionCreateTable.svg": "table+plus",
     "mActionDeleteTable.svg": "table+x",
-    "mIconAfs.svg": "world-share",
-    "mIconAms.svg": "map-2",
+    "mIconAfs.svg": "web-afs",
+    "mIconAms.svg": "web-ams",
     "mIconEsriI3s.svg": "buildings",
     "mIconPointCloudLayer.svg": "grain",
     "mIconTiledSceneLayer.svg": "buildings",
@@ -736,7 +736,7 @@ ICON_MAP = {
     "db_manager/mActionDBExport.svg": "database-export",
     "db_manager/mActionSQLWindow.svg": "sql",
     "db_manager/dbmanager.svg": "database-cog",
-    "processing/interpolation.png": "grain",
+    "processing/interpolation.png": "interpolate",
     "processing/menu.png": "menu-2",
     "processing/gdaltools/24-to-8-bits.png": "color-swatch",
     "processing/gdaltools/8-to-24-bits.png": "palette",
@@ -745,18 +745,18 @@ ICON_MAP = {
     "processing/gdaltools/merge.png": "arrows-join",
     "processing/gdaltools/nearblack.png": "contrast",
     "processing/gdaltools/polygonize.png": "polygon",
-    "processing/gdaltools/projection-add.png": "world-cog",
+    "processing/gdaltools/projection-add.png": "world-latitude+plus",
     "processing/gdaltools/projection-export.png": "file-export",
     "processing/gdaltools/proximity.png": "radar",
     "processing/gdaltools/raster-clip.png": "crop",
     "processing/gdaltools/raster-info.png": "info-circle",
     "processing/gdaltools/raster-overview.png": "pyramid",
-    "processing/gdaltools/rasterize.png": "grid-4x4",
+    "processing/gdaltools/rasterize.png": "raster-grid",
     "processing/gdaltools/sieve.png": "filter",
     "processing/gdaltools/tiles.png": "layout-grid",
-    "processing/gdaltools/translate.png": "transform",
-    "processing/gdaltools/vrt.png": "stack-2",
-    "processing/gdaltools/warp.png": "world",
+    "processing/gdaltools/translate.png": "replace",
+    "processing/gdaltools/vrt.png": "raster-grid+star",
+    "processing/gdaltools/warp.png": "world-latitude+cog",
     # ---- Everything else QGIS draws (1.3): layout designer, form widgets,
     # shape tools, indicators, tasks, certificates, console, georeferencer.
     # Left to QGIS in every style: mouse cursors, the easing-curve previews
@@ -769,10 +769,10 @@ ICON_MAP = {
     "grass_mapset_search.svg": "folder-open",
     "labelingCalloutCurved.svg": "vector-spline", "labelingCalloutManhattan.svg": "corner-down-right",
     "labelingCalloutSimple.svg": "line", "locked_repeating.svg": "repeat",
-    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "world",
+    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "web-ams",
     "mActionAddExpression.svg": "math-function+plus", "mActionCaptureCurveFromFeature.svg": "vector-spline",
-    "mActionCircle2TangentsPoint.svg": "circle", "mActionCircle3Points.svg": "circle-dashed",
-    "mActionCircle3Tangents.svg": "circles", "mActionCircleCenterPoint.svg": "circle-dot",
+    "mActionCircle2TangentsPoint.svg": "shape-circle-2tan", "mActionCircle3Points.svg": "shape-circle-3p",
+    "mActionCircle3Tangents.svg": "shape-circle-3tan", "mActionCircleCenterPoint.svg": "shape-circle-center",
     "mActionCircularStringCurvePoint.svg": "vector-spline", "mActionComposerManager.svg": "layout-board",
     "mActionCopyProfileSettings.svg": "copy", "mActionDeleteModelComponent.svg": "trash",
     "mActionDeselectAllTree.svg": "deselect", "mActionDigitizeShape.svg": "shape",
@@ -784,7 +784,7 @@ ICON_MAP = {
     "mActionEditInsertImage.svg": "photo+plus", "mActionEditInsertLink.svg": "link",
     "mActionEditItalic.svg": "italic", "mActionEditModelComponent.svg": "pencil",
     "mActionEditUnderline.svg": "underline", "mActionStrikeOut.svg": "strikethrough",
-    "mActionEllipseCenterPoint.svg": "oval", "mActionEllipseExtent.svg": "oval", "mActionEllipseFoci.svg": "oval",
+    "mActionEllipseCenterPoint.svg": "shape-ellipse-center-point", "mActionEllipseExtent.svg": "shape-ellipse-extent", "mActionEllipseFoci.svg": "shape-ellipse-foci",
     "mActionExport.svg": "file-export", "mActionFeatureArrayLine.svg": "grid-dots", "mActionFileExit.svg": "logout",
     "mActionFilter.svg": "filter", "mActionFilterTableFields.svg": "filter",
     "mActionFirst.svg": "player-skip-back", "mActionLast.svg": "player-skip-forward",
@@ -792,19 +792,19 @@ ICON_MAP = {
     "mActionLabelAnchorCenter.svg": "focus-centered", "mActionLabelAnchorCustom.svg": "target",
     "mActionLabelAnchorEnd.svg": "arrow-bar-to-right", "mActionLabelAnchorStart.svg": "arrow-bar-to-left",
     "mActionLink.svg": "link", "mActionUnlink.svg": "link-off", "mActionLockExtent.svg": "lock",
-    "mActionMapSettings.svg": "settings", "mActionMoveFeatureCopyLine.svg": "arrows-move",
+    "mActionMapSettings.svg": "settings", "mActionMoveFeatureCopyLine.svg": "arrows-move+plus",
     "mActionMoveFeatureLine.svg": "arrows-move", "mActionMoveVertex.svg": "point",
     "mActionNewComposer.svg": "layout+star", "mActionNewFileGeodatabase.svg": "database+plus",
     "mActionNewFolder.svg": "folder+plus", "mActionPanHighlightFeature.svg": "hand-stop",
     "mActionScaleHighlightFeature.svg": "zoom-scan", "mActionPropertyItem.svg": "list-details",
-    "mActionRectangle3PointsDistance.svg": "rectangle", "mActionRectangle3PointsProjected.svg": "rectangle",
-    "mActionRectangleExtent.svg": "rectangle", "mActionRegularPolygonCenterCorner.svg": "hexagon",
-    "mActionRegularPolygonCenterPoint.svg": "hexagon", "mActionReload.svg": "refresh", "mActionRemove.svg": "minus",
+    "mActionRectangle3PointsDistance.svg": "shape-rect-3p-distance", "mActionRectangle3PointsProjected.svg": "shape-rect-3p-projected",
+    "mActionRectangleExtent.svg": "shape-rect-extent", "mActionRegularPolygonCenterCorner.svg": "shape-polygon-center-corner",
+    "mActionRegularPolygonCenterPoint.svg": "shape-polygon-center-point", "mActionReload.svg": "refresh", "mActionRemove.svg": "minus",
     "mActionRemoveSelectedFeature.svg": "deselect", "mActionReplace.svg": "replace",
     "mActionSelectAboveLine.svg": "arrow-bar-up", "mActionSelectBelowLine.svg": "arrow-bar-down",
     "mActionSelectPan.svg": "hand-stop", "mActionShowAllLayersGray.svg": "eye",
     "mActionStreamingDigitize.svg": "vector-spline", "mActionSvgAnnotation.svg": "file-type-svg",
-    "mActionTextAnnotation.svg": "message", "mActionTiltDown.svg": "arrow-down", "mActionTiltUp.svg": "arrow-up",
+    "mActionTextAnnotation.svg": "annotation", "mActionTiltDown.svg": "arrow-down", "mActionTiltUp.svg": "arrow-up",
     "mActionToggleAllLayers.svg": "eye", "mActionTouch.svg": "pointer", "mActionTouch2.png": "pointer",
     "mActionWhatsThis.svg": "help-circle", "mActionZoomInXAxis.svg": "zoom-in",
     "mEditorWidgetAction.svg": "bolt", "mEditorWidgetAttachment.svg": "paperclip",
@@ -821,12 +821,12 @@ ICON_MAP = {
     "mIconAlignJustify.svg": "align-justified", "mIconAlignLeft.svg": "align-left",
     "mIconAlignRight.svg": "align-right", "mIconAlignTop.svg": "layout-align-top",
     "mIconAlignVCenter.svg": "layout-align-middle", "mIconAllRings.svg": "circles",
-    "mIconExteriorRing.svg": "circle", "mIconInteriorRings.svg": "circle-dot",
+    "mIconExteriorRing.svg": "circle", "mIconInteriorRings.svg": "ring-polygon",
     "mIconArrangeSymbolsLeft.svg": "arrow-bar-to-left", "mIconArrangeSymbolsRight.svg": "arrow-bar-to-right",
     "mIconBrowserRelations.svg": "hierarchy-2", "mIconCamera.svg": "photo",
     "mIconCertificate.svg": "shield-check", "mIconCertificateMissing.svg": "alert-triangle",
     "mIconCertificateTrusted.svg": "shield-check", "mIconCertificateUntrusted.svg": "shield-check+x",
-    "mIconCesium3dTiles.svg": "cube", "mIconClearItem.svg": "x", "mIconClearTextHover.svg": "backspace",
+    "mIconCesium3dTiles.svg": "buildings", "mIconClearItem.svg": "x", "mIconClearTextHover.svg": "backspace",
     "mIconCloseTab.svg": "x", "mIconCloseTabHover.svg": "x", "mIconCollapseSmall.svg": "chevron-down",
     "mIconExpandSmall.svg": "chevron-right", "mIconColorBox.svg": "color-swatch", "mIconColorLocked.svg": "lock",
     "mIconColorPicker.svg": "droplet", "mIconColorSwatches.svg": "color-swatch", "mIconColorUnlocked.svg": "lock-open",
@@ -840,34 +840,34 @@ ICON_MAP = {
     "mIconEditableEdits.svg": "pencil", "mIconFileLink.svg": "file-symlink", "mIconFolderLink.svg": "folder",
     "mIconFolder24.svg": "folder", "mIconFolderProject.svg": "folder", "mIconFloaterCartesian.svg": "ruler",
     "mIconFloaterEllipsoid.svg": "world", "mIconGoochMaterial.svg": "sphere",
-    "mIconPhongTexturedMaterial.svg": "sphere", "mIconSimpleLineMaterial.svg": "sphere", "mIconGpx.svg": "route",
-    "mIconHtml.svg": "html", "mIconImageServer.svg": "photo", "mIconInfo.svg": "info-circle",
+    "mIconPhongTexturedMaterial.svg": "sphere", "mIconSimpleLineMaterial.svg": "sphere", "mIconGpx.svg": "gps",
+    "mIconHtml.svg": "html", "mIconImageServer.svg": "raster-grid", "mIconInfo.svg": "info-circle",
     "mIconJoinHasNotUpsertOnEdit.svg": "link-off", "mIconJoinNotEditable.svg": "link-off",
     "mIconJoinedLayerNotEditable.svg": "link-off", "mIconLabelQuadrantCenter.svg": "focus-centered",
     "mIconLabelQuadrantOffset.svg": "arrows-up-right", "mIconLayer.png": "stack-2", "mIconListView.svg": "list",
-    "mIconTreeView.svg": "list-tree", "mIconMemory.svg": "cpu", "mIconModelOutput.svg": "arrow-bar-to-right",
+    "mIconTreeView.svg": "list-tree", "mIconMemory.svg": "temp-layer", "mIconModelOutput.svg": "arrow-bar-to-right",
     "mIconModelerCollapse.svg": "chevron-down", "mIconModelerExpand.svg": "chevron-right",
     "mIconNetworkLogger.svg": "network", "mIconNoPyramid.svg": "pyramid+minus", "mIconPyramid.svg": "pyramid",
-    "mIconOws.svg": "world", "mIconProjectionDisabled.svg": "world+x", "mIconQptFile.svg": "template",
-    "mIconRasterGroup.svg": "photo", "mIconRasterLink.svg": "photo", "mIconRasterVector.svg": "transform",
+    "mIconOws.svg": "world", "mIconProjectionDisabled.svg": "world-latitude+x", "mIconQptFile.svg": "template",
+    "mIconRasterGroup.svg": "raster-grid", "mIconRasterLink.svg": "raster-grid", "mIconRasterVector.svg": "transform",
     "mIconRememberDisabled.svg": "bookmark+minus", "mIconRememberEnabled.svg": "bookmark",
     "mIconReport.svg": "report", "mIconSearchCaseSensitive.svg": "letter-case", "mIconSearchRegex.svg": "brackets",
     "mIconSearchWholeWord.svg": "abc", "mIconSearchWrapAround.svg": "repeat", "mIconSelectLocked.svg": "lock",
     "mIconSelectUnlocked.svg": "lock-open", "mIconShadow.svg": "shadow", "mIconStoredQueries.svg": "sql",
-    "mIconSurfaceElevationFillAbove.svg": "mountain", "mIconSurfaceElevationFillBelow.svg": "mountain",
-    "mIconSurfaceElevationLine.svg": "mountain", "mIconTemporalRaster.svg": "clock",
+    "mIconSurfaceElevationFillAbove.svg": "elev-above", "mIconSurfaceElevationFillBelow.svg": "elev-below",
+    "mIconSurfaceElevationLine.svg": "elev-line", "mIconTemporalRaster.svg": "clock",
     "mIconTimerContinue.svg": "player-play", "mIconTimerPause.svg": "player-pause",
     "mIconVertexCoordinates.svg": "point", "mIconZoom.svg": "zoom-in",
     "mIndicatorBadLayer.svg": "alert-triangle", "mIndicatorEmbedded.svg": "link",
     "mIndicatorFieldComment.svg": "message", "mIndicatorFilter.svg": "filter",
     "mIndicatorLayerError.svg": "alert-triangle", "mIndicatorLowAccuracy.svg": "alert-triangle",
-    "mIndicatorMemory.svg": "cpu", "mIndicatorNoCRS.svg": "world+x", "mIndicatorNonRemovable.svg": "lock",
+    "mIndicatorMemory.svg": "temp-layer", "mIndicatorNoCRS.svg": "world-latitude+x", "mIndicatorNonRemovable.svg": "lock",
     "mIndicatorNotes.svg": "notes", "mIndicatorOffline.svg": "cloud+x", "mIndicatorTemporal.svg": "clock",
     "mIndicatorTimeFromProject.svg": "clock", "mItemBookmark.svg": "bookmark",
     "mLayoutItem.svg": "frame", "mLayoutItem3DMap.svg": "cube", "mLayoutItemChart.svg": "chart-bar",
     "mLayoutItemElevationProfile.svg": "mountain", "mLayoutItemHtml.svg": "html",
     "mLayoutItemLegend.svg": "list-details", "mLayoutItemMarker.svg": "map-pin", "mLayoutItemPicture.svg": "photo",
-    "mLayoutItemPolygon.svg": "polygon", "mLayoutItemPolyline.svg": "line", "mLayoutItemScaleBar.svg": "ruler",
+    "mLayoutItemPolygon.svg": "polygon", "mLayoutItemPolyline.svg": "line", "mLayoutItemScaleBar.svg": "scalebar",
     "mLayoutItemShapeEllipse.svg": "oval", "mLayoutItemShapeRectangle.svg": "rectangle",
     "mLayoutItemShapeTriangle.svg": "triangle", "mLayoutItemTable.svg": "table",
     "mMessageLogRead.svg": "message", "mSensor.svg": "antenna",
@@ -876,7 +876,7 @@ ICON_MAP = {
     "mToggleAliases.svg": "label", "multieditChangedValues.svg": "pencil", "multieditMixedValues.svg": "equal-not",
     "multieditSameValues.svg": "equal", "pin.svg": "pin", "pluginDeprecated.svg": "alert-triangle",
     "pluginExperimental.png": "flame", "pluginNew.svg": "sparkles", "pluginUpgrade.svg": "arrow-up",
-    "providerOtb.svg": "photo", "providerSaga.svg": "tool", "rendererGrassSymbol.svg": "plant",
+    "providerOtb.svg": "raster-grid", "providerSaga.svg": "tool", "rendererGrassSymbol.svg": "plant",
     "repositoryConnected.svg": "network", "repositoryDisabled.svg": "network+minus",
     "repositoryUnavailable.svg": "alert-triangle", "sync_views.svg": "arrows-exchange", "transformed.svg": "transform",
     "unlockedGray.svg": "lock-open", "styleicons/pointcloudextent.svg": "frame",
@@ -894,16 +894,16 @@ ICON_MAP = {
     "field_indicators/mIndicatorDefaultValue.svg": "variable",
     "field_indicators/mIndicatorDefaultValueApplyOnUpdate.svg": "refresh",
     "georeferencer/mActionAddGCPPoint.svg": "map-pin+plus", "georeferencer/mActionDeleteGCPPoint.svg": "map-pin+x",
-    "georeferencer/mActionGDALScript.svg": "terminal-2", "georeferencer/mActionLinkGeorefToQgis.svg": "link",
-    "georeferencer/mActionLinkQGisToGeoref.svg": "link", "georeferencer/mActionLoadGCPpoints.svg": "file-import",
+    "georeferencer/mActionGDALScript.svg": "terminal-2", "georeferencer/mActionLinkGeorefToQgis.svg": "link+out",
+    "georeferencer/mActionLinkQGisToGeoref.svg": "link+down", "georeferencer/mActionLoadGCPpoints.svg": "file-import",
     "georeferencer/mActionMoveGCPPoint.svg": "arrows-move",
     "georeferencer/mActionSaveGCPpointsAs.svg": "device-floppy", "georeferencer/mPushButtonPencil.svg": "pencil",
-    "gpsicons/barchart.svg": "chart-bar", "gpsicons/mIconGpsDisconnect.svg": "network+x",
+    "gpsicons/barchart.svg": "chart-bar", "gpsicons/mIconGpsDisconnect.svg": "gps+x",
     "gpsicons/polarchart.svg": "radar",
     "mesh/Depth.svg": "arrow-bar-to-down", "mesh/Height.svg": "arrow-bar-to-up", "mesh/MultiBottom.svg": "stack-2",
     "mesh/MultiTop.svg": "stack-2", "mesh/Sigma.svg": "sum", "mesh/SingleBottom.svg": "arrow-bar-down",
     "mesh/SingleTop.svg": "arrow-bar-up",
-    "propertyicons/meshcontoursoff.svg": "wave-sine", "propertyicons/meshvectorsoff.svg": "arrows-up-right",
+    "propertyicons/meshcontoursoff.svg": "chart-area-line+x", "propertyicons/meshvectorsoff.svg": "arrows-up-right+x",
     # DB Manager's and Processing's own images (EXTERNAL).
     "db_manager/about.png": "info-circle", "db_manager/layer_unknown.png": "stack-2",
     "db_manager/namespace.png": "folder", "db_manager/plugged.png": "network",
@@ -927,7 +927,7 @@ ICON_MAP = {
     "ribbon/models.svg": "sitemap",
     "ribbon/paste-as.svg": "clipboard",
     "ribbon/select.svg": "pointer",
-    "ribbon/annotation.svg": "message",
+    "ribbon/annotation.svg": "annotation",
     "ribbon/attributes.svg": "forms",
     "ribbon/geometry.svg": "shape",
     "ribbon/3d.svg": "cube",
@@ -935,7 +935,7 @@ ICON_MAP = {
     "ribbon/measure.svg": "ruler-measure",
     "ribbon/elevation.svg": "mountain",
     "ribbon/decorations.svg": "frame",
-    "ribbon/preview.svg": "eye",
+    "ribbon/preview.svg": "eye", "ribbon/scale-visibility.svg": "eye+search",
     "ribbon/panels.svg": "layout-sidebar",
     "ribbon/full-screen.svg": "maximize",
     "ribbon/map-only.svg": "arrows-maximize",
@@ -943,8 +943,8 @@ ICON_MAP = {
     "ribbon/create-layer.svg": "stack-2+star",
     "ribbon/embed.svg": "box-multiple",
     "ribbon/layer-definition.svg": "file-code",
-    "ribbon/crs.svg": "world-cog",
-    "ribbon/project-crs.svg": "world",
+    "ribbon/crs.svg": "world-latitude+check",
+    "ribbon/project-crs.svg": "world-latitude",
     "ribbon/properties.svg": "adjustments",
     "ribbon/manage.svg": "settings",
     "ribbon/profiles.svg": "user",
@@ -1492,10 +1492,12 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
+    # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
+    "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
-    "annotation": "note", "vector-layer": "vector-triangle", "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
-    "calc-raster": "math", "calc-mesh": "calculator", "calc-field": "calculator",
+    "annotation": "note", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
+    "calc-raster": "math", "calc-mesh": "math-function", "calc-field": "calculator",
     "field-text": "letter-case", "field-int": "number-123", "field-real": "decimal", "field-binary": "binary",
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
     "field-array-real": "brackets", "field-date": "calendar", "field-datetime": "calendar-time",
@@ -3317,6 +3319,259 @@ def _calc_field(px, mode):  # pylint: disable=unused-argument
                         + _CALC)
 
 
+# ---- GIS drawings for the icon audit (v1.7) --------------------------------
+_BLUE_LINE, _GREEN_FILL, _RED, _YELLOW = "#2f6fb5", "#8cc9a9", "#d9534a", "#f2cf63"
+_PALE_BLUE, _PALE_GREEN = "#a3c4eb", "#cfe6c4"
+
+
+def _dot(x, y, r=2.2, fill=_RED):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="#000000"/>'
+
+
+def _drawn(body):
+    """A PRO_DRAWN drawing of a fixed SVG body (24 unit grid)."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, body() if callable(body) else body)
+    return draw
+
+
+# Annotation items: a small yellow callout over the item drawn.
+_CALLOUT = (f'<path d="M12 1.5H21A1.5 1.5 0 0 1 22.5 3V9A1.5 1.5 0 0 1 21 10.5H16.5L13.5 13V10.5H12A1.5 1.5 0 0 1 '
+            f'10.5 9V3A1.5 1.5 0 0 1 12 1.5Z" fill="{_YELLOW}" stroke="#000000"/>'
+            '<path d="M13 5H20M13 7.5H18" fill="none" stroke="#000000"/>')
+_ANNO_LINE = _CALLOUT + (f'<path d="M1.5 21L5.5 14L9.5 18L13 12.5" fill="none" stroke="{_BLUE_LINE}" '
+                         'stroke-linecap="round" stroke-linejoin="round"/>')
+_ANNO_POLYGON = _CALLOUT + f'<path d="M1.5 14L7 11.5L12 15L10 21.5L3 22.5Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
+_ANNO_MARKER = _CALLOUT + (f'<path d="M5.5 22.5C5.5 22.5 1.5 18 1.5 15.5A4 4 0 0 1 9.5 15.5C9.5 18 5.5 22.5 5.5 22.5Z" '
+                           f'fill="{_RED}" stroke="#000000"/><circle cx="5.5" cy="15.5" r="1.4" fill="#ffffff" '
+                           'stroke="none"/>')
+
+# Two lines crossing, the crossing point marked.
+_INTERSECTION = (f'<path d="M2 5.5L22 18.5M2 18.5L22 5.5" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>'
+                 + _dot(12, 12, 3))
+# Clip: a polygon (dashed where it is cut away) filled inside the clip
+# square only.
+_CLIP = ('<path d="M1.5 9L9 1.5L19 4L22.5 15L14 22.5L4 19Z" fill="none" stroke="#7d8792" stroke-dasharray="2 1.5"/>'
+         f'<path d="M20.3 8L22.5 15L14 22.5L8 20.4V8Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
+         '<path d="M8 8H22.5V22.5H8Z" fill="none" stroke="#000000" stroke-dasharray="2.5 1.5"/>')
+# A polygon with a ring (hole).
+_RING = (f'<path d="M2 6L10 1.5L21 4.5L22.5 15L14 22.5L3 18ZM9 9L15.5 8L16.5 14.5L10 15.5Z" fill="{_GREEN_FILL}" '
+         'fill-rule="evenodd" stroke="#000000"/>')
+# Inverted polygons: the area outside the polygon shaded.
+_INVERTED = ('<path d="M1.5 1.5H22.5V22.5H1.5ZM6 8L12 4L19 8L17 18L8 19Z" fill="#8aa9c9" fill-rule="evenodd" '
+             'stroke="#000000"/>')
+# Vector tiles: a 2x2 tile frame, a polygon and a line across it.
+_VECTOR_TILES = ('<rect x="1.5" y="1.5" width="21" height="21" fill="#e6eef6" stroke="#000000"/>'
+                 '<path d="M12 1.5V22.5M1.5 12H22.5" fill="none" stroke="#9aa5b1"/>'
+                 f'<path d="M3.5 14.5L8 11L13.5 14L11.5 20L4.5 20.5Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
+                 f'<path d="M3 5.5L9 8L15 4L20.5 9.5L18.5 18.5" fill="none" stroke="{_BLUE_LINE}" '
+                 'stroke-linecap="round" stroke-linejoin="round"/>')
+# Symmetrical difference: two squares, their overlap empty.
+_SYMDIFF = ('<path d="M1.5 1.5H15.5V15.5H1.5ZM8.5 8.5H22.5V22.5H8.5Z" fill="#7fb0e0" fill-rule="evenodd" '
+            'stroke="#000000"/>')
+# Dissolve: two polygons become one, their shared border dashed.
+_DISSOLVE = (f'<path d="M1.5 4L12 1.5L22.5 5L21 20L11 22.5L2 18Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
+             '<path d="M12 1.5L11 22.5" fill="none" stroke="#ffffff" stroke-dasharray="2 1.5"/>')
+# Buffer: a line and the zone around it.
+_BUFFER = (f'<path d="M9.2 21.2L21.2 9.2A4.5 4.5 0 0 0 14.8 2.8L2.8 14.8A4.5 4.5 0 0 0 9.2 21.2Z" fill="#cfe2f5" '
+           'stroke="#000000"/>'
+           f'<path d="M6 18L18 6" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(6, 18, 1.6)
+           + _dot(18, 6, 1.6))
+# Invert selection: a selected and an unselected shape, swapping.
+_INVERT = (f'<rect x="1.5" y="8" width="9" height="9" rx="1" fill="{_YELLOW}" stroke="#000000"/>'
+           '<rect x="13.5" y="8" width="9" height="9" rx="1" fill="#ffffff" stroke="#000000" stroke-dasharray="2 1.5"/>'
+           '<path d="M6 5.5C8 2 16 2 18 5.5M16 3.5L18 5.5L19.5 3M18 19.5C16 23 8 23 6 19.5M8 21.5L6 19.5L4.5 22" '
+           'fill="none" stroke="#3a3d42" stroke-linecap="round" stroke-linejoin="round"/>')
+# Reverse line: a line, its direction arrow at the start, a turn arrow.
+_REVERSE = (f'<path d="M2.5 20L8.5 13L14 17L21.5 9" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round" '
+            'stroke-linejoin="round"/>'
+            f'<path d="M1.5 21.5L2.5 15.5L6.5 19Z" fill="{_BLUE_LINE}" stroke="#000000"/>'
+            '<path d="M13 4.5A4 4 0 1 1 17 8.5M17 8.5L15 6.5M17 8.5L15 10.5" fill="none" stroke="#3a3d42" '
+            'stroke-linecap="round" stroke-linejoin="round"/>')
+
+
+def _floppy(x, y):
+    return (f'<rect x="{x}" y="{y}" width="13" height="13" rx="1" fill="#4f86c6" stroke="#000000"/>'
+            f'<rect x="{x + 3}" y="{y}" width="7" height="4.5" fill="#ffffff" stroke="#000000"/>'
+            f'<rect x="{x + 2.5}" y="{y + 8}" width="8" height="5" fill="#dfe4ea" stroke="#000000"/>')
+
+
+def _pencil(x, y):
+    return (f'<path d="M{x} {y + 6}L{x + 12} {y - 6}L{x + 15} {y - 3}L{x + 3} {y + 9}Z" fill="#f2c14e" stroke="#000000"/>'
+            f'<path d="M{x} {y + 6}L{x + 3} {y + 9}L{x - 1} {y + 10}Z" fill="#3a3d42" stroke="#000000"/>')
+
+
+# Save / cancel all edits: two of them.
+_FLOPPIES = _floppy(1.5, 1.5) + _floppy(9.5, 9.5)
+_PENCILS = _pencil(2.5, 9) + _pencil(8.5, 13)
+# Roll back all edits: a double undo arrow.
+_UNDO_ALL = ('<path d="M2 8L6 4M2 8L6 12M7 8L11 4M7 8L11 12M7 8H16A5 5 0 0 1 16 18H10" fill="none" stroke="#3a3d42" '
+             'stroke-linecap="round" stroke-linejoin="round"/>')
+# Cumulative cut stretch: a histogram, two cut lines.
+_HIST_CUT = ''.join(f'<rect x="{x}" y="{y}" width="3" height="{22.5 - y}" fill="#7fb0e0" stroke="#000000"/>'
+                    for x, y in ((2, 15), (5, 9), (8, 5), (11, 3), (14, 6), (17, 11), (20, 16))) + \
+    f'<path d="M6.5 1.5V22.5M18.5 1.5V22.5" fill="none" stroke="{_RED}"/>'
+# Scale bar: alternating black and white segments, ticks above.
+_SCALEBAR = ('<rect x="1.5" y="10" width="5.25" height="5" fill="#26292d" stroke="#000000"/>'
+             '<rect x="6.75" y="10" width="5.25" height="5" fill="#ffffff" stroke="#000000"/>'
+             '<rect x="12" y="10" width="5.25" height="5" fill="#26292d" stroke="#000000"/>'
+             '<rect x="17.25" y="10" width="5.25" height="5" fill="#ffffff" stroke="#000000"/>'
+             '<path d="M1.5 6.5V10M12 6.5V10M22.5 6.5V10" fill="none" stroke="#3a3d42"/>')
+# Measure area: a polygon over a ruler.
+_MEASURE_AREA = (f'<path d="M3 13L9 2.5L19 5L21 13Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
+                 f'<rect x="1.5" y="15.5" width="21" height="6.5" fill="{_YELLOW}" stroke="#000000"/>'
+                 '<path d="M5 15.5V18.5M9 15.5V19.5M13 15.5V18.5M17 15.5V19.5" fill="none" stroke="#000000"/>')
+# Snapping to a segment's middle or end: the segment, the point marked.
+_SNAP_MIDDLE = f'<path d="M2 19L22 5" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(12, 12, 3)
+_SNAP_END = f'<path d="M2 19L19 7" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(19.5, 6.5, 3)
+# Elevation profile surfaces: the profile line, filled above or below.
+_PROFILE = "L1.5 16L6 10L11 14L16 6L22.5 12"
+_ELEV_LINE = f'<path d="M{_PROFILE[1:]}" fill="none" stroke="#8a5a2b" stroke-linejoin="round"/>'
+_ELEV_ABOVE = (f'<path d="M22.5 1.5H1.5V16L6 10L11 14L16 6L22.5 12Z" fill="{_PALE_BLUE}" stroke="#000000"/>'
+               + _ELEV_LINE)
+_ELEV_BELOW = (f'<path d="M1.5 22.5V16L6 10L11 14L16 6L22.5 12V22.5Z" fill="#b9d79a" stroke="#000000"/>'
+               + _ELEV_LINE)
+
+
+def _construct(shape, dots, lines=""):
+    """A digitizing shape tool: the shape, its construction lines dashed and
+    the points that define it in red."""
+    return (shape.format(fill=_PALE_GREEN)
+            + (f'<path d="{lines}" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>' if lines else "")
+            + "".join(_dot(x, y, 2) for x, y in dots))
+
+
+_CIRC = '<circle cx="12" cy="12" r="9" fill="{fill}" stroke="#000000"/>'
+_ELL = '<ellipse cx="12" cy="12" rx="10" ry="6" fill="{fill}" stroke="#000000"/>'
+_RECT = '<rect x="3" y="6" width="18" height="12" fill="{fill}" stroke="#000000"/>'
+_HEX = '<path d="M22 12L17 20.66L7 20.66L2 12L7 3.34L17 3.34Z" fill="{fill}" stroke="#000000"/>'
+SHAPE_TOOLS = {
+    "shape-circle-2p": _construct(_CIRC, ((3, 12), (21, 12)), "M3 12H21"),
+    "shape-circle-3p": _construct(_CIRC, ((12, 3), (4.2, 16.5), (19.8, 16.5))),
+    "shape-circle-center": _construct(_CIRC, ((12, 12), (21, 12)), "M12 12H21"),
+    "shape-circle-2tan": ('<path d="M3 1.5V22.5M1.5 21H22.5" fill="none" stroke="#2f6fb5"/>'
+                          + _construct('<circle cx="12" cy="12" r="9" fill="{fill}" stroke="#000000"/>',
+                                       ((18.4, 5.6),))),
+    "shape-circle-3tan": ('<path d="M12 1L23 21.5H1Z" fill="none" stroke="#2f6fb5" stroke-linejoin="round"/>'
+                          + _construct('<circle cx="12" cy="14.6" r="6.2" fill="{fill}" stroke="#000000"/>', ())),
+    "shape-ellipse-center-2p": _construct(_ELL, ((12, 12), (22, 12), (12, 6)), "M12 12H22M12 12V6"),
+    "shape-ellipse-center-point": _construct(_ELL, ((12, 12), (22, 18)), "M12 12L22 18"),
+    "shape-ellipse-extent": _construct(_ELL, ((2, 6), (22, 18)), "M2 6H22V18H2Z"),
+    "shape-ellipse-foci": _construct(_ELL, ((4, 12), (20, 12), (12, 6)), "M4 12L12 6L20 12"),
+    "shape-rect-3p-distance": _construct(_RECT, ((3, 18), (21, 18), (21, 6))),
+    "shape-rect-3p-projected": _construct(_RECT, ((3, 18), (21, 18), (14, 6)), "M14 6V18"),
+    "shape-rect-center": _construct(_RECT, ((12, 12), (21, 18)), "M12 12L21 18"),
+    "shape-rect-extent": _construct(_RECT, ((3, 6), (21, 18)), "M3 6L21 18"),
+    "shape-polygon-2p": _construct(_HEX, ((7, 20.66), (17, 20.66))),
+    "shape-polygon-center-corner": _construct(_HEX, ((12, 12), (22, 12)), "M12 12H22"),
+    "shape-polygon-center-point": _construct(_HEX, ((12, 12), (19.5, 16.33)), "M12 12L19.5 16.33"),
+}
+
+
+def _boxes(rects, guides, arrows=""):
+    """Layout distribute / resize: boxes, red guide lines, red arrows."""
+    out = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{_PALE_BLUE}" stroke="#000000"/>'
+                  for x, y, w, h in rects)
+    out += f'<path d="{guides}" fill="none" stroke="{_RED}"/>' if guides else ""
+    out += arrows
+    return out
+
+
+def _transpose(rects):
+    return [(y, x, h, w) for x, y, w, h in rects]
+
+
+def _flip_path(d):
+    """Swap x and y in a path of M/L/H/V commands (H <-> V)."""
+    out = []
+    for cmd, nums in re.findall(r"([MLHV])([^MLHV]*)", d):
+        values = nums.split()
+        if cmd in "ML":
+            out.append(cmd + " ".join(values[::-1]))
+        else:
+            out.append(("V" if cmd == "H" else "H") + nums.strip())
+    return "".join(out)
+
+
+_DIST_ROW = {  # (boxes, guides) of a horizontal distribution
+    "left": ([(1.5, 6, 5, 8), (9, 10, 6, 8), (16.5, 4, 5, 8)], "M1.5 1.5V22.5M9 1.5V22.5M16.5 1.5V22.5"),
+    "center": ([(2, 6, 4, 8), (9, 10, 6, 8), (17.5, 4, 5, 8)], "M4 1.5V22.5M12 1.5V22.5M20 1.5V22.5"),
+    "right": ([(1.5, 6, 5, 8), (8, 10, 6, 8), (16.5, 4, 5, 8)], "M6.5 1.5V22.5M14 1.5V22.5M21.5 1.5V22.5"),
+    "space": ([(1.5, 6, 4, 8), (8.5, 10, 7, 8), (18.5, 4, 4, 8)], "M5.5 19.5H8.5M15.5 19.5H18.5"),
+}
+LAYOUT_TOOLS = {}
+for _key, (_rects, _guides) in _DIST_ROW.items():
+    LAYOUT_TOOLS[f"distribute-h-{_key}"] = _boxes(_rects, _guides)
+    LAYOUT_TOOLS[f"distribute-v-{_key}"] = _boxes(_transpose(_rects), _flip_path(_guides))
+_ARROW_LEFT = f'<path d="M21 7H13M15.5 4.5L13 7L15.5 9.5" fill="none" stroke="{_RED}" stroke-linecap="round"/>'
+_ARROW_RIGHT = f'<path d="M13 7H21M18.5 4.5L21 7L18.5 9.5" fill="none" stroke="{_RED}" stroke-linecap="round"/>'
+LAYOUT_TOOLS["resize-narrowest"] = (_boxes([(1.5, 3, 21, 8), (1.5, 14, 10, 8)], "")
+                                    + '<path d="M11.5 1.5V22.5" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>'
+                                    + _ARROW_LEFT.replace("M21 7H13", "M20 7H12.5").replace("15.5", "15"))
+LAYOUT_TOOLS["resize-widest"] = (_boxes([(1.5, 3, 10, 8), (1.5, 14, 21, 8)], "")
+                                 + '<path d="M22.5 1.5V22.5" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>'
+                                 + _ARROW_RIGHT)
+LAYOUT_TOOLS["resize-shortest"] = (_boxes(_transpose([(1.5, 3, 21, 8), (1.5, 14, 10, 8)]), "")
+                                   + '<path d="M1.5 11.5H22.5" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>'
+                                   + f'<path d="M7 20V12.5M4.5 15L7 12.5L9.5 15" fill="none" stroke="{_RED}" '
+                                   'stroke-linecap="round"/>')
+LAYOUT_TOOLS["resize-tallest"] = (_boxes(_transpose([(1.5, 3, 10, 8), (1.5, 14, 21, 8)]), "")
+                                  + '<path d="M1.5 22.5H22.5" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>'
+                                  + f'<path d="M7 13V21M4.5 18.5L7 21L9.5 18.5" fill="none" stroke="{_RED}" '
+                                  'stroke-linecap="round"/>')
+
+# Hulls: points and the hull around them; centroids: a polygon's centre.
+_HULL_DOTS = "".join(_dot(x, y, 1.6, "#3a3d42") for x, y in ((6, 11), (11, 6), (16, 9), (12, 16), (8, 17)))
+_HULL_CONVEX = (f'<path d="M3 10L10 2.5L20 5L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
+                + _HULL_DOTS)
+_HULL_CONCAVE = (f'<path d="M3 10L10 2.5L20 5L14 12L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
+                 + _HULL_DOTS)
+_CENTROIDS = (f'<path d="M2 8L10 2L21 6L19 19L8 22L3 16Z" fill="{_GREEN_FILL}" stroke="#000000"/>' + _dot(12, 12, 2.6))
+# Simplify: a zig-zag line and its simpler version.
+_SIMPLIFY = ('<path d="M2 18L4 14L6 16L8 10L10 13L12 7L14 10L16 5L18 8L22 4" fill="none" stroke="#9aa5b1" '
+             'stroke-linejoin="round"/>'
+             f'<path d="M2 18L12 7L22 4" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"/>'
+             + "".join(_dot(x, y, 1.6) for x, y in ((2, 18), (12, 7), (22, 4))))
+# Tracing: a line following a polygon's edges.
+_TRACING = (f'<rect x="3" y="3" width="18" height="18" fill="{_PALE_GREEN}" stroke="#000000"/>'
+            f'<path d="M4.5 19.5V4.5H19.5" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round" '
+            'stroke-linecap="round"/>' + _dot(19.5, 4.5, 2))
+# Voronoi: cells around points.
+_VORONOI = ('<rect x="1.5" y="1.5" width="21" height="21" fill="#e9f1d9" stroke="#000000"/>'
+            '<path d="M1.5 9L8 11L13 4L12 1.5M8 11L10 18L1.5 20M13 4L19 9L22.5 8M19 9L17 17L10 18M17 17L22.5 20'
+            'M17 17L18 22.5M10 18L11 22.5" fill="none" stroke="#5d6874"/>'
+            + "".join(_dot(x, y, 1.4) for x, y in ((5, 5), (17.5, 4.5), (5, 15.5), (14, 12), (20.5, 14.5), (14, 20))))
+# A temporary (scratch) layer: a layer drawn dashed.
+_TEMP_LAYER = ('<path d="M12 3L22 8.5L12 14L2 8.5Z" fill="#fbe7a1" stroke="#000000" stroke-dasharray="2 1.5"/>'
+               '<path d="M2 13.5L12 19L22 13.5" fill="none" stroke="#3a3d42" stroke-dasharray="2 1.5"/>')
+# Single parts to multipart: parts in one dashed frame; and back apart.
+_PARTS_JOIN = ('<rect x="1.5" y="1.5" width="21" height="21" rx="2" fill="none" stroke="#5d6874" '
+               'stroke-dasharray="2 1.5"/>'
+               + "".join(f'<rect x="{x}" y="{y}" width="6" height="6" fill="{_GREEN_FILL}" stroke="#000000"/>'
+                         for x, y in ((4.5, 4.5), (13.5, 6.5), (7.5, 13.5))))
+_PARTS_SPLIT = "".join(f'<rect x="{x}" y="{y}" width="7" height="7" fill="{_GREEN_FILL}" stroke="#000000"/>'
+                       for x, y in ((1.5, 1.5), (15.5, 3.5), (6.5, 15.5)))
+
+
+def _undo_all(px, mode):
+    """Roll back all edits: a double undo arrow in the theme's ink."""
+    return _pro_svg(px, _UNDO_ALL.replace("#3a3d42", THEME_INK.get(mode, THEME_INK["light"])))
+
+
+def _mesh_edit(px, mode):  # pylint: disable=unused-argument
+    """Mesh digitizing: a mesh and a pencil."""
+    points = ((1.5, 9), (8, 1.5), (16, 3), (10, 9.5), (2.5, 17), (9, 15))
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 5), (0, 5, 4)), _MESH_GREENS, px)
+                    + '<path d="M13.5 20L20 13.5L22.5 16L16 22.5Z" fill="#f2c14e" stroke="#000000"/>'
+                    '<path d="M13.5 20L16 22.5L12.5 23.5Z" fill="#3a3d42" stroke="#000000"/>')
+
+
+def _interpolate(px, mode):  # pylint: disable=unused-argument
+    """Interpolation: a raster surface from points."""
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 21, 4, px)
+                    + "".join(_dot(x, y, 1.6, "#26292d") for x, y in ((6, 6), (17, 8), (9, 17), (18, 18))))
+
+
 # ---- Field types (attribute tables, the expression builder) ----------------
 def _chip(text, colour, size=12):
     """A value type: a coloured chip, its type in white letters."""
@@ -3452,6 +3707,22 @@ PRO_DRAWN = {
                               16.4),
     "sql-raised": _database_tag("SQL", "purple"),
     "world-www": _browser_www,
+    # The icon audit: GIS drawings.
+    "anno-line": _drawn(_ANNO_LINE), "anno-polygon": _drawn(_ANNO_POLYGON), "anno-marker": _drawn(_ANNO_MARKER),
+    "intersection": _drawn(_INTERSECTION), "clip": _drawn(_CLIP), "ring-polygon": _drawn(_RING),
+    "inverted-polygon": _drawn(_INVERTED), "vector-tiles": _drawn(_VECTOR_TILES), "mesh-edit": _mesh_edit,
+    "layers-symdiff": _drawn(_SYMDIFF), "dissolve": _drawn(_DISSOLVE), "buffer": _drawn(_BUFFER),
+    "select-invert": _drawn(_INVERT), "reverse-line": _drawn(_REVERSE), "floppies": _drawn(_FLOPPIES),
+    "pencils": _drawn(_PENCILS), "undo-all": _undo_all, "histogram-cut": _drawn(_HIST_CUT),
+    "scalebar": _drawn(_SCALEBAR), "measure-area": _drawn(_MEASURE_AREA), "snap-middle": _drawn(_SNAP_MIDDLE),
+    "snap-end": _drawn(_SNAP_END), "elev-line": _drawn(_ELEV_LINE), "elev-above": _drawn(_ELEV_ABOVE),
+    "elev-below": _drawn(_ELEV_BELOW), "hull-convex": _drawn(_HULL_CONVEX), "hull-concave": _drawn(_HULL_CONCAVE),
+    "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
+    "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
+    "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
+    "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
+    **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},
+    **{name: _drawn(body) for name, body in LAYOUT_TOOLS.items()},
 }
 
 
