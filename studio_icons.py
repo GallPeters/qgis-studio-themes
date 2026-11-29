@@ -3083,15 +3083,20 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
 
 # ---- Types by colour ---------------------------------------------------------
 # Databases (a drum), web services (a globe) and files (a page) are told
-# apart by colour: the shape says what kind of thing it is, the colour
-# which one, the same colour for the same type everywhere. Their short
-# names (a tag) are added only on icons of LETTERS_FROM px and up, where
-# the letters read; the colours never change with the size.
+# apart by colour on small icons: the shape says what kind of thing it is,
+# the colour which one, the same colour for the same type everywhere. On
+# icons of LETTERS_FROM px and up (the ribbon's large buttons, large icon
+# sizes) the shape takes its plain colour (a white page, a pale blue
+# database or globe) and the type's colour moves to a tag holding its short
+# name in white letters (the user's choice: an exception to colours being
+# the same at every size).
 TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal": "#2a9494", "green": "#4f9a4f",
                 "purple": "#8462bd"}
 LETTERS_FROM = 28
 # Body and lid / fold: the type's colour lightened this much.
 TYPE_BODY, TYPE_LIGHT = 0.18, 0.62
+# The plain shapes under a tag: a pale blue database or globe (body, lid).
+PLAIN_BLUE, PLAIN_BLUE_LIGHT = "#a3c4eb", "#dbe8f7"
 # The icon's final size while its drawing is made (drawings are made a
 # little larger, then cropped, so their px is not it): per thread.
 _ICON_TARGET = threading.local()
@@ -3110,12 +3115,13 @@ def _page_tag(label, colour):
     body, fold = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        shape = (f'<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="{body}" stroke="#000000"/>'
-                 f'<path d="M14.5 1.5V6.5H19.5Z" fill="{fold}" stroke="#000000"/>')
         if _with_letters():
-            return _pro_svg(px, shape + _tag_band(label, colour, px))
-        return _pro_svg(px, shape + '<path d="M7.5 11.5H16.5M7.5 15H16.5M7.5 18.5H13.5" fill="none" '
-                                    'stroke="#ffffff"/>')
+            return _pro_svg(px, '<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="#ffffff" stroke="#000000"/>'
+                                '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
+                            + _tag_band(label, colour, px))
+        return _pro_svg(px, f'<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="{body}" stroke="#000000"/>'
+                            f'<path d="M14.5 1.5V6.5H19.5Z" fill="{fold}" stroke="#000000"/>'
+                            '<path d="M7.5 11.5H16.5M7.5 15H16.5M7.5 18.5H13.5" fill="none" stroke="#ffffff"/>')
     return draw
 
 
@@ -3140,10 +3146,12 @@ def _browser_www(px, mode):  # pylint: disable=unused-argument
     line; with a WWW tag on large icons."""
     colour = TYPE_COLOURS["blue"]
     body, light = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+    if _with_letters():
+        return _pro_svg(px, '<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
+                            f'<rect x="2.5" y="3.5" width="19" height="4" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                        + _tag_band("WWW", colour, px, 9.5, 10))
     shape = (f'<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="{light}" stroke="#000000"/>'
              f'<rect x="2.5" y="3.5" width="19" height="4" fill="{body}" stroke="#000000"/>')
-    if _with_letters():
-        return _pro_svg(px, shape + _tag_band("WWW", colour, px, 9.5, 10))
     return _pro_svg(px, shape + f'<circle cx="12" cy="14" r="4.5" fill="{body}" stroke="#000000"/>'
                                 '<path d="M7.5 14H16.5M12 9.5C10 11 10 17 12 18.5M12 9.5C14 11 14 17 12 18.5" '
                                 'fill="none" stroke="#000000"/>')
@@ -3196,14 +3204,14 @@ def _database_tag(label, colour):
     those are trademarks)."""
     colour = TYPE_COLOURS[colour]
     body, lid = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
-    drum = (f'<path d="M3 4.5V19.5A9 3.5 0 0 0 21 19.5V4.5" fill="{body}" stroke="#000000"/>'
-            f'<ellipse cx="12" cy="4.5" rx="9" ry="3.5" fill="{lid}" stroke="#000000"/>')
+    drum = ('<path d="M3 4.5V19.5A9 3.5 0 0 0 21 19.5V4.5" fill="{}" stroke="#000000"/>'
+            '<ellipse cx="12" cy="4.5" rx="9" ry="3.5" fill="{}" stroke="#000000"/>')
 
     def draw(px, mode):  # pylint: disable=unused-argument
         if _with_letters():
-            return _pro_svg(px, drum + _tag_band(label, colour, px))
-        return _pro_svg(px, drum + '<path d="M3 10A9 3.5 0 0 0 21 10M3 15A9 3.5 0 0 0 21 15" fill="none" '
-                                   'stroke="#000000"/>')
+            return _pro_svg(px, drum.format(PLAIN_BLUE, PLAIN_BLUE_LIGHT) + _tag_band(label, colour, px))
+        return _pro_svg(px, drum.format(body, lid) + '<path d="M3 10A9 3.5 0 0 0 21 10M3 15A9 3.5 0 0 0 21 15" '
+                                                     'fill="none" stroke="#000000"/>')
     return draw
 
 
@@ -3212,14 +3220,14 @@ def _globe_tag(label, colour):
     name in a tag on large icons."""
     colour = TYPE_COLOURS[colour]
     body = _mix(colour, "#ffffff", TYPE_BODY)
-    ball = f'<circle cx="12" cy="12" r="10.5" fill="{body}" stroke="#000000"/>'
+    ball = '<circle cx="12" cy="12" r="10.5" fill="{}" stroke="#000000"/>'
     meridians = "M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5"
 
     def draw(px, mode):  # pylint: disable=unused-argument
         if _with_letters():
-            return _pro_svg(px, ball + f'<path d="{meridians}" fill="none" stroke="#000000"/>'
+            return _pro_svg(px, ball.format(PLAIN_BLUE) + f'<path d="{meridians}" fill="none" stroke="#000000"/>'
                             + _tag_band(label, colour, px))
-        return _pro_svg(px, ball + f'<path d="{meridians}M1.5 12H22.5M3.5 6.5H20.5M3.5 17.5H20.5" fill="none" '
+        return _pro_svg(px, ball.format(body) + f'<path d="{meridians}M1.5 12H22.5M3.5 6.5H20.5M3.5 17.5H20.5" fill="none" '
                                    'stroke="#000000"/>')
     return draw
 
