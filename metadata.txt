@@ -31,7 +31,7 @@ changelog=
           - Colourful Pro: SpatiaLite a database with a LITE tag; WMS/WMTS, WFS and WCS a globe with the service's name; Vector a polygon, a line and a point; tag letters larger and the tags across the middle, clear of the corner dot.
           - Colourful Pro: Add Layer actions (Data Source Manager, Add Vector/Raster/... Layer) have no green dot; badge dots are flat (no dark rim).
           - Colourful Pro: large icons (30 px and up, the ribbon's large buttons) have a 2 px outer outline in a lighter shade; inner lines stay 1 px; on high-density screens outlines keep the screen's line width.
-          - Colourful Pro: tag letters (PG, ORA, MS, WMS, CSV, PDF...) on icons under 28 px are crisp pixel letters, readable on large low-density screens; larger icons keep the Inter letters.
+          - Colourful Pro: tag letters (PG, ORA, MS, WMS, CSV, PDF...) larger, in clear Inter letters at every size; database drums and globes larger. Ribbon: a little more room between small buttons' icons and labels.
           - Browser, Layers and Processing Toolbox icons larger: 22 px (20 px on compact screens; were 20 and 16), so provider and file letters read on large screens.
           - Colourful Pro: database drums and service globes lighter, their tags darker: white letters at least 4.5:1 contrast.
 
