@@ -3227,33 +3227,46 @@ def _tag(text, colour):
     return draw
 
 
+def _shape_letters(label, cx, cy, width, font_max):
+    """White letters centred on (cx, cy), as large as fit `width` units
+    (at most `font_max`)."""
+    letters = label.replace("&lt;", "<").replace("&gt;", ">")
+    font = round(min(font_max, width / sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)), 2)
+    return (f'<text x="{cx}" y="{cy + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" {_FONT} '
+            f'fill="#ffffff" stroke="none">{label}</text>')
+
+
+# Databases and web services: the drum or the globe itself in the type's
+# colour (darkened for white letters, _tag_colour), its name in large white
+# letters on it: no band across the shape (letters, no vendor logos: those
+# are trademarks).
+DB_FONT_MAX, GLOBE_FONT_MAX = 12, 11.5
+
+
 def _database_tag(label, colour):
-    """A database provider: a pale blue database across the whole square,
-    a narrow lid on top (so it reads as a database at a glance), a tag in
-    its type's colour with its short name centred on the body (letters, no
-    vendor logos: those are trademarks)."""
+    """A database provider: a drum in its type's colour, a lighter lid, its
+    short name in white on the body."""
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<path d="M1.5 3.5V20.5A10.5 2.5 0 0 0 22.5 20.5V3.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="3.5" rx="10.5" ry="2.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
-                            # Its rings, above and below the tag.
-                            '<path d="M1.5 6.5A10.5 2.5 0 0 0 22.5 6.5M1.5 17.5A10.5 2.5 0 0 0 22.5 17.5" fill="none" '
-                            'stroke="#000000"/>'
-                        + _tag_band(label, colour, px, 10, 9.5))
+        body, lid = _tag_colour(colour), _mix(colour, "#ffffff", 0.55)
+        return _pro_svg(px, f'<path d="M1.5 4.5V19.5A10.5 3 0 0 0 22.5 19.5V4.5" fill="{body}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3" fill="{lid}" stroke="#000000"/>'
+                        + _shape_letters(label, 12, 14.3, 19, DB_FONT_MAX))
     return draw
 
 
 def _globe_tag(label, colour):
-    """A web service: a pale blue globe filling the square, its meridians
-    and two parallels showing around a tag with the service's name."""
+    """A web service: a globe in its type's colour, lighter meridians and
+    parallels, the service's name in white across it."""
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+        body, grid = _tag_colour(colour), _mix(colour, "#ffffff", 0.35)
+        return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{body}" stroke="#000000"/>'
                             '<path d="M12 .5C7 4.5 7 19.5 12 23.5M12 .5C17 4.5 17 19.5 12 23.5M2.5 5H21.5M2.5 19H21.5" '
-                            'fill="none" stroke="#000000"/>'
-                        + _tag_band(label, colour, px))
+                            f'fill="none" stroke="{grid}"/>'
+                        + _shape_letters(label, 12, 12, 19.5, GLOBE_FONT_MAX))
     return draw
 
 
