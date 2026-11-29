@@ -3092,7 +3092,7 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
 # the same at every size).
 TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal": "#2a9494", "green": "#4f9a4f",
                 "purple": "#8462bd"}
-LETTERS_FROM = 24
+LETTERS_FROM = 20
 # Body and lid / fold: the type's colour lightened this much (soft:
 # full-strength colours read too strong).
 TYPE_BODY, TYPE_LIGHT = 0.45, 0.75

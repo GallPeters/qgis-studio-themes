@@ -117,10 +117,11 @@ COMPACT_MENU_BAR_EXTRA_PT = 0.5
 # IconSwapper._panel_toolbar: a stylesheet size would undo the steps
 # whenever Qt polishes a panel again).
 DOCK_ICON_SIZE = 20
-# On large low-density (compact) screens: 24 px, so provider and file icons
-# show their names (studio_icons.LETTERS_FROM) and read as large as on a
-# laptop.
-COMPACT_DOCK_ICON_SIZE = 24
+# On large low-density (compact) screens too (QGIS's 16 px read small
+# there; 24 px looked oversized next to the ribbon's 20 px buttons): the
+# provider and file icons show their names from 20 px
+# (studio_icons.LETTERS_FROM).
+COMPACT_DOCK_ICON_SIZE = 20
 PANEL_ICON_RULES = (
     "QgsBrowserTreeView, QgsLayerTreeView, QgsProcessingToolboxTreeView"
     " { qproperty-iconSize: 20px 20px; }"
@@ -2631,7 +2632,7 @@ class SettingsDialog(QDialog):
         ("short", "Short (up to four letters)"),
     )
     PANEL_ICONS = (
-        ("auto", "Auto: 20 px, 24 on large monitors, larger with QGIS's icon size (default)"),
+        ("auto", "Auto: 20 px, larger with QGIS's icon size (default)"),
         ("24", "At least 24 px"),
         ("28", "At least 28 px"),
         ("32", "At least 32 px"),
@@ -2980,9 +2981,7 @@ class QgisStudioThemesPlugin:
             # With the 2 px focus ring: 1 px less, so the text stays put.
             "@control_padding_y_focus": "2px" if compact else "3px",
             "@search_radius": "13px" if compact else "14px",
-            # Compact screens: no stylesheet size (24 px is set in code, see
-            # _panel_base; a 20 px rule would undo it when Qt polishes again).
-            "@panel_icon_rules": "" if compact else PANEL_ICON_RULES,
+            "@panel_icon_rules": PANEL_ICON_RULES,
             # Toolbar name strips and handles, a rule per size (see
             # studio_toolbars).
             "@toolbar_name_rules": name_rules(),
