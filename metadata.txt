@@ -28,6 +28,9 @@ changelog=
           - Colourful Pro: symbols in real letters: Help ?, Info and About i, warnings !, code </> (also as a page with a </> tag for scripts), console >_, expressions fx, variables (x), JSON { }, binary 01, decimal .00, sum, percent, same values =, REST API and SQL tags (also Virtual Layer), regex .*, case-sensitive Aa, text tools A, TT, A+ and A−, Edit Help a speech bubble with ?, the QGIS provider a hexagon with Q, Web a browser with a WWW tag.
           - Colourful Pro, GIS drawings: raster layers a coloured grid, mesh layers a triangle mesh, Raster, Mesh and Field Calculator a grid, a mesh and a table with a small calculator; PostgreSQL, Oracle, MS SQL and SAP HANA a database with a PG, ORA, MS or HANA tag.
           - Colourful Pro: field type icons redrawn: coloured chips for text (Aa), integer (123), decimal (1.5), binary (01), JSON ({}) and lists ([]), a calendar for dates (with a clock for date and time), a clock for time, a switch for booleans and a polygon for geometry.
+          - Colourful Pro: SpatiaLite a database with a LITE tag; WMS/WMTS, WFS and WCS a globe with the service's name; Vector a polygon, a line and a point; tag letters larger and the tags across the middle, clear of the corner dot.
+          - Colourful Pro: Add Layer actions (Data Source Manager, Add Vector/Raster/... Layer) have no green dot; badge dots are flat (no dark rim).
+          - Colourful Pro: large icons (30 px and up, the ribbon's large buttons) have a 2 px outer outline.
 
      ** v1.6 (25.11.2026):
           - New defaults: ribbon interface, Colourful Pro icons, compact ribbon density, group names auto, 9 px names.

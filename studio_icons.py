@@ -61,25 +61,25 @@ ICON_MAP = {
     "mIconExpand.svg": "chevron-right",
     # ---- Data sources -----------------------------------------------------
     "mActionDataSourceManager.svg": "database",
-    "mActionAddOgrLayer.svg": "vector-triangle+plus",
-    "mActionAddRasterLayer.svg": "raster-grid+plus",
-    "mActionAddMeshLayer.svg": "mesh-tin+plus",
-    "mActionAddDelimitedTextLayer.svg": "file-type-csv+plus",
-    "mActionAddSpatiaLiteLayer.svg": "feather+plus",
-    "mActionAddVirtualLayer.svg": "sql-raised+plus",
-    "mActionAddPostgisLayer.svg": "db-postgres+plus",
-    "mActionAddMssqlLayer.svg": "db-mssql+plus",
-    "mActionAddHanaLayer.svg": "db-hana+plus",
-    "mActionAddWmsLayer.svg": "world+plus",
-    "mActionAddWcsLayer.svg": "world-download",
-    "mActionAddWfsLayer.svg": "world-share",
-    "mActionAddAfsLayer.svg": "cloud+plus",
-    "mActionAddXyzLayer.svg": "map-2+plus",
-    "mActionAddVectorTileLayer.svg": "layout-grid+plus",
-    "mActionAddStacLayer.svg": "stack-3+plus",
+    "mActionAddOgrLayer.svg": "vector-layer",
+    "mActionAddRasterLayer.svg": "raster-grid",
+    "mActionAddMeshLayer.svg": "mesh-tin",
+    "mActionAddDelimitedTextLayer.svg": "file-type-csv",
+    "mActionAddSpatiaLiteLayer.svg": "db-spatialite",
+    "mActionAddVirtualLayer.svg": "sql-raised",
+    "mActionAddPostgisLayer.svg": "db-postgres",
+    "mActionAddMssqlLayer.svg": "db-mssql",
+    "mActionAddHanaLayer.svg": "db-hana",
+    "mActionAddWmsLayer.svg": "web-wms",
+    "mActionAddWcsLayer.svg": "web-wcs",
+    "mActionAddWfsLayer.svg": "web-wfs",
+    "mActionAddAfsLayer.svg": "cloud",
+    "mActionAddXyzLayer.svg": "map-2",
+    "mActionAddVectorTileLayer.svg": "layout-grid",
+    "mActionAddStacLayer.svg": "stack-3",
     "mActionNewVectorLayer.svg": "shp-raised+star",
     "mActionNewGeoPackageLayer.svg": "package+star",
-    "mActionNewSpatiaLiteLayer.svg": "feather+star",
+    "mActionNewSpatiaLiteLayer.svg": "db-spatialite+star",
     "mActionCreateMemory.svg": "cpu+star",
     "mActionNewMeshLayer.svg": "mesh-tin+star",
     "mActionNewVirtualLayer.svg": "sql-raised+star",
@@ -140,7 +140,7 @@ ICON_MAP = {
     "mIconFolderHome.svg": "home",
     "mIconFavorites.svg": "star",
     "mIconGeoPackage.svg": "package",
-    "mIconSpatialite.svg": "feather",
+    "mIconSpatialite.svg": "db-spatialite",
     "mIconPostgis.svg": "db-postgres",
     "mIconZip.svg": "file-zip",
     "mIconFile.svg": "file",
@@ -465,13 +465,13 @@ ICON_MAP = {
     "cadtools/parallel.svg": "equal",
     "cadtools/perpendicular.svg": "border-corner-square",
     # ---- Data sources / browser ------------------------------------------
-    "mActionAddLayer.svg": "stack-2+plus",
-    "mActionAddGeoPackageLayer.svg": "package+plus",
-    "mActionAddGpsLayer.svg": "gps+plus",
-    "mActionAddOracleLayer.svg": "db-oracle+plus",
-    "mActionAddPointCloudLayer.svg": "grain+plus",
-    "mActionAddSensorThingsLayer.svg": "antenna+plus",
-    "mActionAddTiledSceneLayer.svg": "buildings+plus",
+    "mActionAddLayer.svg": "stack-2",
+    "mActionAddGeoPackageLayer.svg": "package",
+    "mActionAddGpsLayer.svg": "gps",
+    "mActionAddOracleLayer.svg": "db-oracle",
+    "mActionAddPointCloudLayer.svg": "grain",
+    "mActionAddSensorThingsLayer.svg": "antenna",
+    "mActionAddTiledSceneLayer.svg": "buildings",
     "mActionNewGpx.svg": "gps+star",
     "mGeoPackage.svg": "package",
     "mIconCloud.svg": "cloud",
@@ -481,11 +481,11 @@ ICON_MAP = {
     "mIconSensorThings.svg": "antenna",
     "mIconStac.svg": "stack-3",
     "mIconTiledScene.svg": "buildings",
-    "mIconWcs.svg": "world-download",
-    "mIconWfs.svg": "world-share",
-    "mIconWms.svg": "world",
+    "mIconWcs.svg": "web-wcs",
+    "mIconWfs.svg": "web-wfs",
+    "mIconWms.svg": "web-wms",
     "mIconXyz.svg": "map-2",
-    "mIconVector.svg": "vector-triangle",
+    "mIconVector.svg": "vector-layer",
     "mIconAnnotationLayer.svg": "note",
     "dbmanager.svg": "database-cog",
     "mIconQueryHistory.svg": "history",
@@ -769,7 +769,7 @@ ICON_MAP = {
     "grass_mapset_search.svg": "folder-open",
     "labelingCalloutCurved.svg": "vector-spline", "labelingCalloutManhattan.svg": "corner-down-right",
     "labelingCalloutSimple.svg": "line", "locked_repeating.svg": "repeat",
-    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "world+plus",
+    "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "world",
     "mActionAddExpression.svg": "math-function+plus", "mActionCaptureCurveFromFeature.svg": "vector-spline",
     "mActionCircle2TangentsPoint.svg": "circle", "mActionCircle3Points.svg": "circle-dashed",
     "mActionCircle3Tangents.svg": "circles", "mActionCircleCenterPoint.svg": "circle-dot",
@@ -939,7 +939,7 @@ ICON_MAP = {
     "ribbon/panels.svg": "layout-sidebar",
     "ribbon/full-screen.svg": "maximize",
     "ribbon/map-only.svg": "arrows-maximize",
-    "ribbon/add-layer.svg": "stack-2+plus",
+    "ribbon/add-layer.svg": "stack-2",
     "ribbon/create-layer.svg": "stack-2+star",
     "ribbon/embed.svg": "box-multiple",
     "ribbon/layer-definition.svg": "file-code",
@@ -1491,7 +1491,8 @@ for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("laye
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
-    "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
+    "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
+    "vector-layer": "vector-triangle", "raster-grid": "photo", "mesh-tin": "triangle-square-circle",
     "calc-raster": "math", "calc-mesh": "calculator", "calc-field": "calculator",
     "field-text": "letter-case", "field-int": "number-123", "field-real": "decimal", "field-binary": "binary",
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
@@ -3044,15 +3045,32 @@ def _pro_svg(px, body, grid=24):
             f'stroke-width="{grid / px:.4f}" stroke-linejoin="round">{body}</svg>')
 
 
+# Tags: a band across the middle (TAG_TOP, TAG_HEIGHT units), leaving the
+# lower right corner to a badge dot; letters as large as fit its width
+# (TAG_WIDTH units of TAG_FONT_MAX at most), from the letters' widths in
+# Inter SemiBold (em): wide, narrow, the rest.
+TAG_TOP, TAG_HEIGHT, TAG_WIDTH, TAG_FONT_MAX = 7.5, 10, 20.5, 10.5
+_WIDE, _NARROW = {"W": 0.98, "M": 0.86, "H": 0.74, "O": 0.78}, {"I": 0.3, "/": 0.4, ".": 0.3, "1": 0.45}
+
+
+def _tag_band(label, colour, top=TAG_TOP, height=TAG_HEIGHT):
+    """A coloured tag across the whole square from `top`, its label in
+    white letters as large as fits."""
+    letters = label.replace("&lt;", "<").replace("&gt;", ">")
+    width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
+    font = round(min(TAG_FONT_MAX, TAG_WIDTH / width), 2)
+    return (f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
+            f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" {_FONT} '
+            f'fill="#ffffff" stroke="none">{label}</text>')
+
+
 def _page_tag(label, colour):
     """A page with a coloured tag across it, its label in white letters."""
     def draw(px, mode):  # pylint: disable=unused-argument
         return _pro_svg(px,
-                        '<path d="M5.5 2.5H14.5L19.5 7.5V21.5H5.5Z" fill="#ffffff" stroke="#000000"/>'
-                        '<path d="M14.5 2.5V7.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                        f'<rect x="2.5" y="11.5" width="19" height="8" rx="1" fill="{colour}" stroke="#000000"/>'
-                        f'<text x="12" y="17.9" text-anchor="middle" font-size="6.2" {_FONT} fill="#ffffff" '
-                        f'stroke="none">{label}</text>')
+                        '<path d="M5.5 1.5H14.5L19.5 6.5V22.5H5.5Z" fill="#ffffff" stroke="#000000"/>'
+                        '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
+                        + _tag_band(label, colour))
     return draw
 
 
@@ -3078,9 +3096,7 @@ def _browser_www(px, mode):  # pylint: disable=unused-argument
     return _pro_svg(px,
                     '<rect x="3.5" y="3.5" width="17" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
                     '<rect x="3.5" y="3.5" width="17" height="2" fill="#6193c9" stroke="#000000"/>'
-                    '<rect x="1.5" y="10.5" width="21" height="8" rx="1" fill="#2f6fb5" stroke="#000000"/>'
-                    f'<text x="12" y="16.9" text-anchor="middle" font-size="6.2" {_FONT} fill="#ffffff" '
-                    'stroke="none">WWW</text>')
+                    + _tag_band("WWW", "#2f6fb5"))
 
 
 # ---- v1.7: symbols as real letters, GIS drawings ---------------------------
@@ -3120,22 +3136,31 @@ def _panel(text, panel, colour, size=9):
 def _tag(text, colour):
     """A coloured tag across the square, its label in white letters."""
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<rect x="1.5" y="6.5" width="21" height="11" rx="1.5" fill="{colour}" stroke="#000000"/>'
-                            + _letters(text, 7.4, 14.7, "#ffffff"))
+        return _pro_svg(px, _tag_band(text, colour, 6, 12))
     return draw
 
 
-_CYLINDER = ('<path d="M4.5 5.5V18.5A7.5 3 0 0 0 19.5 18.5V5.5" fill="#5b8fd0" stroke="#000000"/>'
-             '<ellipse cx="12" cy="5.5" rx="7.5" ry="3" fill="#a9c6ea" stroke="#000000"/>')
+_CYLINDER = ('<path d="M4.5 4.5V19.5A7.5 3 0 0 0 19.5 19.5V4.5" fill="#5b8fd0" stroke="#000000"/>'
+             '<ellipse cx="12" cy="4.5" rx="7.5" ry="3" fill="#a9c6ea" stroke="#000000"/>')
 
 
 def _database_tag(label, colour):
     """A database provider: the blue database, a tag with its short name
     (letters, no vendor logos: those are trademarks)."""
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _CYLINDER
-                        + f'<rect x="1.5" y="10.5" width="21" height="11" rx="1.5" fill="{colour}" stroke="#000000"/>'
-                        + _letters(label, 8 if len(label) < 4 else 6.6, 18.9 if len(label) < 4 else 18.4, "#ffffff"))
+        return _pro_svg(px, _CYLINDER + _tag_band(label, colour))
+    return draw
+
+
+_GLOBE = ('<circle cx="12" cy="12" r="10.5" fill="#5b8fd0" stroke="#000000"/>'
+          '<path d="M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5M3.5 5.5H20.5M3.5 18.5H20.5" '
+          'fill="none" stroke="#000000"/>')
+
+
+def _globe_tag(label, colour):
+    """A web service: the globe, a tag with the service's name."""
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, _GLOBE + _tag_band(label, colour))
     return draw
 
 
@@ -3170,6 +3195,20 @@ def _mesh(points, triangles, colours):
 
 
 _MESH_GREENS = ("#7fb8e0", "#a9d79a", "#5b9bd0", "#cde6a6", "#8cc9a9")
+
+
+def _vector_layer(px, mode):  # pylint: disable=unused-argument
+    """Vector data: a polygon (its vertices marked), a line and a point."""
+    polygon = ((1.5, 8), (9, 1.5), (16, 5.5), (13.5, 14.5), (3.5, 14))
+    line = ((2.5, 21.5), (9, 17.5), (15, 20), (22.5, 12.5))
+    d = "M" + "L".join(f"{x} {y}" for x, y in polygon) + "Z"
+    return _pro_svg(px, f'<path d="{d}" fill="#8cc9a9" stroke="#000000"/>'
+                    + "".join(f'<rect x="{x - 1.4}" y="{y - 1.4}" width="2.8" height="2.8" fill="#ffffff" '
+                              'stroke="#000000"/>' for x, y in polygon)
+                    + '<path d="M' + "L".join(f"{x} {y}" for x, y in line) + '" fill="none" stroke="#2f6fb5" '
+                    'stroke-linecap="round" stroke-linejoin="round"/>'
+                    + "".join(f'<circle cx="{x}" cy="{y}" r="1.5" fill="#2f6fb5" stroke="none"/>' for x, y in line)
+                    + '<circle cx="20" cy="4.5" r="3" fill="#d9534a" stroke="#000000"/>')
 
 
 def _raster_grid(px, mode):  # pylint: disable=unused-argument
@@ -3291,7 +3330,13 @@ PRO_DRAWN = {
     "db-oracle": _database_tag("ORA", "#c74634"),
     "db-mssql": _database_tag("MS", "#c9822b"),
     "db-hana": _database_tag("HANA", "#1f8a8a"),
+    "db-spatialite": _database_tag("LITE", "#4d9a4f"),
+    # Web services: the globe with the service's name.
+    "web-wms": _globe_tag("WMS", "#e0873a"),
+    "web-wfs": _globe_tag("WFS", "#4d9a4f"),
+    "web-wcs": _globe_tag("WCS", "#7d5bb5"),
     # GIS data and their calculators.
+    "vector-layer": _vector_layer,
     "raster-grid": _raster_grid,
     "mesh-tin": _mesh_tin,
     "calc-raster": _calc_raster,

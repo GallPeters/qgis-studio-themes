@@ -97,8 +97,11 @@ DARK_GREY_LIFT = 0.05
 # The pixel added inside the outline: how far it takes the outline's
 # colour (the rest stays fill): all of it, a full 2 px line.
 EXTERIOR_INNER = 1.0
-# v1.7: no pixel is added inside the outline (every outline 1 px).
+# v1.7: no pixel is added inside the outline (every outline 1 px), except
+# on large icons (RING_FROM px and up: the ribbon's large buttons), whose
+# exterior outline is 2 px.
 EXTERIOR_RING = False
+RING_FROM = 30
 # Free lines (no fill of their own and none under them: a clock, arrows, a
 # sigma, in the theme's ink or a colour) from FREE_LINE_FROM px: drawn
 # 2 px wide, moved half a pixel so the even width covers whole pixels
@@ -188,8 +191,9 @@ def shadow_for(fill, small=False):
 
 
 def _badge_edge(fill):
-    h, _l, s = _hls(fill)
-    return _from_hls(h, 0.28, s)
+    """A badge dot's edge: its own colour (flat dots, no dark rim; the hole
+    around them sets them apart)."""
+    return fill
 
 
 # ---- SVG elements ------------------------------------------------------------
@@ -290,7 +294,7 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
         # A pixel to spare (right and bottom) where free lines widen
         # (FREE_LINE_FROM), so they are not cut off at the edge.
         big, svg, box = _filling(draw, size, svg, size - 1 if size >= FREE_LINE_FROM else size)
-    image = _upgrade(svg, big, ink, bright, line, shade, firm, marks, text, dark)
+    image = _upgrade(svg, big, ink, bright, line, shade, firm, marks, text, dark, ring=size >= RING_FROM)
     if box is not None and big > size:
         x0, y0, x1, y1 = box
         # Centred, an odd spare pixel on the right and at the bottom.
@@ -329,7 +333,7 @@ def _filling(draw, size, svg, room=None):
 
 
 def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, marks=False, text=False,
-             dark=False):
+             dark=False, ring=False):
     gradients = dict(GRADIENT.findall(svg))
     # Each gradient as one flat colour: the average of its stops.
     flat = {}
@@ -480,7 +484,7 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
         # solid colour, not a lighter rim like a shadow.
         alone = ~_dilated(top >= 0) & (out[..., 3] < 1)
         out[..., 3] = np.where(alone, np.clip((out[..., 3] - FIRM_LOW) / (1 - 2 * FIRM_LOW), 0, 1), out[..., 3])
-    out = _exterior(out, size, top, fills, badges, line_px, firm)
+    out = _exterior(out, size, top, fills, badges, line_px, firm, ring)
     # Firmer outer edges: the smoothed pixels around the drawing.
     alpha = out[..., 3]
     out[..., 3] = np.where((alpha > 0) & (alpha < 1), np.clip((alpha - EDGE_FIRM) / (1 - 2 * EDGE_FIRM), 0, 1),
@@ -577,7 +581,7 @@ def _dilated(mask, steps=_EIGHT):
     return result
 
 
-def _exterior(out, size, top, fills, badges, line_px=1, firm=False):
+def _exterior(out, size, top, fills, badges, line_px=1, firm=False, ring_on=False):
     """The exterior outline (where the drawing meets the background) one
     pixel thicker, inwards, in one colour per shape: a darker shade of the
     fill it surrounds (_exterior_color), on the whole band (the outline,
@@ -611,7 +615,7 @@ def _exterior(out, size, top, fills, badges, line_px=1, firm=False):
     # beyond it within two pixels (corners included), so a bar a few pixels
     # wide is not all outline.
     ring = inner & ~core & known & _dilated(_dilated(core))
-    if not EXTERIOR_RING:
+    if not (EXTERIOR_RING or ring_on):
         ring &= False
     # Small shapes (a vector's corner squares, a few pixels across) keep a
     # 1 px outline: the added pixel left them all outline.
