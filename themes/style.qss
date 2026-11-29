@@ -1608,8 +1608,8 @@ QgsDevToolsPanelWidget QListWidget#mOptionsListWidget {
     border: none;
     border-right: 1px solid @divider;
     padding: 4px;
-    /* A minimum only: the rail can be widened or narrowed. */
-    min-width: 48px;
+    /* No width here: the plugin gives the rail a minimum wide enough for
+     * its icons (IconSwapper._size_page_list); it can still be widened. */
 }
 QgsLayerStylingWidget QListWidget#mOptionsListWidget::item,
 QgsDevToolsPanelWidget QListWidget#mOptionsListWidget::item {
