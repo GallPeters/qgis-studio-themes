@@ -98,10 +98,13 @@ DARK_GREY_LIFT = 0.05
 # colour (the rest stays fill): all of it, a full 2 px line.
 EXTERIOR_INNER = 1.0
 # v1.7: no pixel is added inside the outline (every outline 1 px), except
-# on large icons (RING_FROM px and up: the ribbon's large buttons), whose
-# exterior outline is 2 px.
+# on large icons on screens whose line width is 1 px (RING_FROM px and up:
+# the ribbon's large buttons): their exterior outline (only it; inner lines
+# stay 1 px) is 2 px, RING_LIGHTER lighter and its cap RING_CAP higher (a
+# line twice as wide in the same shade read twice as dark).
 EXTERIOR_RING = False
 RING_FROM = 30
+RING_LIGHTER, RING_CAP = 0.11, 0.10
 # Free lines (no fill of their own and none under them: a clock, arrows, a
 # sigma, in the theme's ink or a colour) from FREE_LINE_FROM px: drawn
 # 2 px wide, moved half a pixel so the even width covers whole pixels
@@ -294,7 +297,7 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
         # A pixel to spare (right and bottom) where free lines widen
         # (FREE_LINE_FROM), so they are not cut off at the edge.
         big, svg, box = _filling(draw, size, svg, size - 1 if size >= FREE_LINE_FROM else size)
-    image = _upgrade(svg, big, ink, bright, line, shade, firm, marks, text, dark, ring=size >= RING_FROM)
+    image = _upgrade(svg, big, ink, bright, line, shade, firm, marks, text, dark, ring=size >= RING_FROM and line == 1)
     if box is not None and big > size:
         x0, y0, x1, y1 = box
         # Centred, an odd spare pixel on the right and at the bottom.
@@ -599,7 +602,7 @@ def _exterior(out, size, top, fills, badges, line_px=1, firm=False, ring_on=Fals
         # Thin shapes (a text line, a bar a pixel or two high) keep their
         # own colour: an outline turned them dark and heavy.
         if where.any() and _eroded(where).any():
-            colour[where] = np.array(_rgb(_exterior_color(fill, firm)), np.float32)
+            colour[where] = np.array(_rgb(_exterior_color(fill, firm, ring_on)), np.float32)
             known |= where
     known &= ~badges
     if not known.any():
@@ -648,15 +651,19 @@ def _exterior(out, size, top, fills, badges, line_px=1, firm=False, ring_on=Fals
     return out
 
 
-def _exterior_color(fill, firm=False):
+def _exterior_color(fill, firm=False, wide=False):
     """The exterior outline on a shape filled `fill` (hex): the fill's own
     colour darker (EXTERIOR_DARKER, the brightest channel at most
     EXTERIOR_MAX so white and pale fills still get a visible edge), then
-    more saturated at that lightness (greys stay grey); `firm`: darker."""
+    more saturated at that lightness (greys stay grey); `firm`: darker;
+    `wide` (a 2 px outline): lighter."""
     rgb = _rgb(fill)
     darker, cap = (FIRM_DARKER, FIRM_MAX) if firm else (EXTERIOR_DARKER, EXTERIOR_MAX)
+    pale = PALE_MAX
+    if wide:
+        darker, cap, pale = darker + RING_LIGHTER, cap + RING_CAP, pale + RING_CAP
     if max(rgb) > PALE_FILL and colorsys.rgb_to_hls(*rgb)[2] < UNSHADED_SATURATION:
-        cap = min(cap, PALE_MAX)
+        cap = min(cap, pale)
     factor = min(darker, cap / max(max(rgb), 1e-3))
     h, l, sat = colorsys.rgb_to_hls(*(v * factor for v in rgb))  # noqa: E741
     if sat >= GREY:
