@@ -81,16 +81,16 @@ UNSHADED_LIGHTNESS, UNSHADED_SATURATION = 0.9, 0.25
 # The exterior outline's colour: its fill's colour times EXTERIOR_DARKER,
 # the brightest channel at most EXTERIOR_MAX, then more saturated
 # (EXTERIOR_SATURATE, same lightness) so it reads in the object's colour.
-EXTERIOR_DARKER, EXTERIOR_MAX = 0.72, 0.61
+EXTERIOR_DARKER, EXTERIOR_MAX = 0.68, 0.57
 # White and pale shapes (brightest channel above PALE_FILL, little colour):
 # their outline capped darker, as a light grey edge melted into light
 # backgrounds and their curves read blurred.
-PALE_FILL, PALE_MAX = 0.85, 0.52
+PALE_FILL, PALE_MAX = 0.85, 0.48
 # The drawing's smoothed outer edge pixels firmer (coverage below this
 # cleared, above 1 - it solid), so curves read sharper on large pixels.
 EDGE_FIRM = 0.12
 # Firm outlines (upgrade(firm=True)): this much darker and capped.
-FIRM_DARKER, FIRM_MAX = 0.79, 0.63
+FIRM_DARKER, FIRM_MAX = 0.76, 0.60
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
@@ -115,9 +115,9 @@ CAP_LINES = True
 # Lines inside a fill stay 1 px, this much darker (lightness) than the
 # outline shade; small details (under DETAIL_SHARE of the icon wide and
 # high) DETAIL_DARKER.
-INNER_DARKER = 0.13
+INNER_DARKER = 0.15
 DETAIL_SHARE = 0.45
-DETAIL_DARKER = 0.15
+DETAIL_DARKER = 0.17
 # Their smoothed edges: coverage below this cleared, above 1 - it solid.
 FIRM_LOW = 0.15
 

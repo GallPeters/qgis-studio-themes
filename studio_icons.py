@@ -3192,14 +3192,18 @@ def _tag(text, colour):
 
 def _database_tag(label, colour):
     """A database provider: a pale blue database across the whole square,
-    its lid above a tag in its type's colour with its short name (letters,
-    no vendor logos: those are trademarks)."""
+    a narrow lid on top (so it reads as a database at a glance), a tag in
+    its type's colour with its short name centred on the body (letters, no
+    vendor logos: those are trademarks)."""
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<path d="M1.5 4.5V19.5A10.5 3.5 0 0 0 22.5 19.5V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
-                        + _tag_band(label, colour, px))
+        return _pro_svg(px, f'<path d="M1.5 3.5V20.5A10.5 2.5 0 0 0 22.5 20.5V3.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="3.5" rx="10.5" ry="2.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
+                            # Its rings, above and below the tag.
+                            '<path d="M1.5 6.5A10.5 2.5 0 0 0 22.5 6.5M1.5 17.5A10.5 2.5 0 0 0 22.5 17.5" fill="none" '
+                            'stroke="#000000"/>'
+                        + _tag_band(label, colour, px, 10, 9.5))
     return draw
 
 
