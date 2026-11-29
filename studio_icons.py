@@ -3053,15 +3053,76 @@ TAG_TOP, TAG_HEIGHT, TAG_WIDTH, TAG_FONT_MAX = 7.5, 10, 20.5, 10.5
 _WIDE, _NARROW = {"W": 0.98, "M": 0.86, "H": 0.74, "O": 0.78}, {"I": 0.3, "/": 0.4, ".": 0.3, "1": 0.45}
 
 
-def _tag_band(label, colour, top=TAG_TOP, height=TAG_HEIGHT):
+# ---- Pixel letters ---------------------------------------------------------
+# Below PIXEL_BELOW px (the icon's final size) a tag's or chip's letters
+# are drawn on whole device pixels from this 5 px high letter set (1 px
+# strokes, 1 px apart): smoothed letters about 5 px high blurred into grey,
+# above all on large low-density screens. Larger icons use Inter.
+PIXEL_BELOW = 28
+PIXEL_FONT = {
+    "A": (".#.", "#.#", "###", "#.#", "#.#"), "C": (".##", "#..", "#..", "#..", ".##"),
+    "D": ("##.", "#.#", "#.#", "#.#", "##."), "E": ("###", "#..", "##.", "#..", "###"),
+    "F": ("###", "#..", "##.", "#..", "#.."), "G": (".##", "#..", "#.#", "#.#", ".##"),
+    "H": ("#.#", "#.#", "###", "#.#", "#.#"), "I": ("#", "#", "#", "#", "#"),
+    "L": ("#..", "#..", "#..", "#..", "###"), "M": ("#...#", "##.##", "#.#.#", "#...#", "#...#"),
+    "N": ("#..#", "##.#", "#.##", "#..#", "#..#"), "O": (".#.", "#.#", "#.#", "#.#", ".#."),
+    "P": ("##.", "#.#", "##.", "#..", "#.."), "Q": (".#.", "#.#", "#.#", "#.#", ".##"),
+    "R": ("##.", "#.#", "##.", "#.#", "#.#"), "S": (".##", "#..", ".#.", "..#", "##."),
+    "T": ("###", ".#.", ".#.", ".#.", ".#."), "V": ("#...#", "#...#", ".#.#.", ".#.#.", "..#.."),
+    "W": ("#...#", "#...#", "#.#.#", "#.#.#", ".#.#."), "a": ("...", ".##", "#.#", "#.#", ".##"),
+    "0": ("###", "#.#", "#.#", "#.#", "###"), "1": (".#.", "##.", ".#.", ".#.", "###"),
+    "2": ("##.", "..#", ".#.", "#..", "###"), "3": ("##.", "..#", ".#.", "..#", "##."),
+    "5": ("###", "#..", "##.", "..#", "##."), ".": (".", ".", ".", ".", "#"),
+    "<": ("..#", ".#.", "#..", ".#.", "..#"), ">": ("#..", ".#.", "..#", ".#.", "#.."),
+    "/": ("..#", "..#", ".#.", "#..", "#.."), "*": ("...", "#.#", ".#.", "#.#", "..."),
+    "{": (".##", ".#.", "#..", ".#.", ".##"), "}": ("##.", ".#.", "..#", ".#.", "##."),
+    "[": ("##", "#.", "#.", "#.", "##"), "]": ("##", ".#", ".#", ".#", "##"),
+}
+# The icon's final size while its drawing is made (drawings are made a
+# little larger and cropped, so their px is not it): per thread.
+_PIXEL_TARGET = threading.local()
+
+
+def _pixel_letters(text):
+    """Whether `text` is drawn in pixel letters at the current size."""
+    target = getattr(_PIXEL_TARGET, "size", None)
+    return target is not None and target < PIXEL_BELOW and all(c in PIXEL_FONT for c in text)
+
+
+def _pixel_label(text, px, top, height, colour="#ffffff"):
+    """`text` in pixel letters centred in the band from `top` to `top +
+    height` units of a `px` pixel drawing, on whole device pixels; a group
+    studio_pro paints on top as drawn, like real letters."""
+    unit = 24 / px
+    glyphs = [PIXEL_FONT[c] for c in text]
+    # 1 px between letters, none when the label is wider than the band
+    # inside its edges (WWW, WMS on 16 px icons).
+    gap = 1 if sum(len(g[0]) for g in glyphs) + len(glyphs) - 1 <= round(23 / unit) - 2 else 0
+    width = sum(len(g[0]) for g in glyphs) + (len(glyphs) - 1) * gap
+    x = round(px / 2 - width / 2)
+    y = round((top + height / 2) / unit - 2.5)
+    rects = []
+    for glyph in glyphs:
+        for row, line in enumerate(glyph):
+            for col, cell in enumerate(line):
+                if cell == "#":
+                    rects.append(f'<rect x="{(x + col) * unit:.4f}" y="{(y + row) * unit:.4f}" '
+                                 f'width="{unit:.4f}" height="{unit:.4f}"/>')
+        x += len(glyph[0]) + gap
+    return f'<g data-letters="1" fill="{colour}" stroke="none">{"".join(rects)}</g>'
+
+
+def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
     """A coloured tag across the whole square from `top`, its label in
-    white letters as large as fits."""
+    white letters as large as fits (pixel letters on small icons)."""
     letters = label.replace("&lt;", "<").replace("&gt;", ">")
+    band = f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
+    if _pixel_letters(letters):
+        return band + _pixel_label(letters, px, top, height)
     width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
     font = round(min(TAG_FONT_MAX, TAG_WIDTH / width), 2)
-    return (f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
-            f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" {_FONT} '
-            f'fill="#ffffff" stroke="none">{label}</text>')
+    return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
+            f'{_FONT} fill="#ffffff" stroke="none">{label}</text>')
 
 
 def _page_tag(label, colour):
@@ -3070,7 +3131,7 @@ def _page_tag(label, colour):
         return _pro_svg(px,
                         '<path d="M5.5 1.5H14.5L19.5 6.5V22.5H5.5Z" fill="#ffffff" stroke="#000000"/>'
                         '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                        + _tag_band(label, colour))
+                        + _tag_band(label, colour, px))
     return draw
 
 
@@ -3096,7 +3157,7 @@ def _browser_www(px, mode):  # pylint: disable=unused-argument
     return _pro_svg(px,
                     '<rect x="3.5" y="3.5" width="17" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
                     '<rect x="3.5" y="3.5" width="17" height="2" fill="#6193c9" stroke="#000000"/>'
-                    + _tag_band("WWW", "#2f6fb5"))
+                    + _tag_band("WWW", "#2f6fb5", px))
 
 
 # ---- v1.7: symbols as real letters, GIS drawings ---------------------------
@@ -3136,7 +3197,7 @@ def _panel(text, panel, colour, size=9):
 def _tag(text, colour):
     """A coloured tag across the square, its label in white letters."""
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _tag_band(text, colour, 6, 12))
+        return _pro_svg(px, _tag_band(text, colour, px, 6, 12))
     return draw
 
 
@@ -3148,7 +3209,7 @@ def _database_tag(label, colour):
     """A database provider: the blue database, a tag with its short name
     (letters, no vendor logos: those are trademarks)."""
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _CYLINDER + _tag_band(label, colour))
+        return _pro_svg(px, _CYLINDER + _tag_band(label, colour, px))
     return draw
 
 
@@ -3160,7 +3221,7 @@ _GLOBE = ('<circle cx="12" cy="12" r="10.5" fill="#5b8fd0" stroke="#000000"/>'
 def _globe_tag(label, colour):
     """A web service: the globe, a tag with the service's name."""
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _GLOBE + _tag_band(label, colour))
+        return _pro_svg(px, _GLOBE + _tag_band(label, colour, px))
     return draw
 
 
@@ -3241,6 +3302,8 @@ def _calc_field(px, mode):  # pylint: disable=unused-argument
 def _chip(text, colour, size=12):
     """A value type: a coloured chip, its type in white letters."""
     def draw(px, mode):  # pylint: disable=unused-argument
+        # Inter at every size: a chip is tall enough for larger letters
+        # than a tag's (pixel letters read smaller there).
         return _pro_svg(px, f'<rect x="1.5" y="3" width="21" height="18" rx="2.5" fill="{colour}" stroke="#000000"/>'
                             + _letters(text, size, 12 + 0.36 * size, "#ffffff"))
     return draw
@@ -3830,8 +3893,12 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
                 body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
                                           fill=False, line=line, dark=mode == "dark")
                 return _pro_holed(body, size)
-            body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
-                                      dark=mode == "dark")
+            _PIXEL_TARGET.size = size
+            try:
+                body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
+                                          dark=mode == "dark")
+            finally:
+                _PIXEL_TARGET.size = None
             return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
         if glyph in PRO_PIXEL and not badge:
             return studio_pro.upgrade(lambda px: _tree_px(glyph == "tree-expand", px, mode), size, pro_ink,
