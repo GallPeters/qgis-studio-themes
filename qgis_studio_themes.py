@@ -105,6 +105,75 @@ PANEL_ICON_SETTING = "studio_themes/panelIconSize"
 PANEL_ICON_SIZES = ("auto", "24", "28", "32")
 
 
+# The Layer Styling and Dev Tools rails' width, as last dragged (px; 0:
+# just wide enough for their icons).
+RAIL_WIDTH_SETTING = "studio_themes/railWidth"
+RAIL_MAX_WIDTH = 320
+
+
+class RailGrip(QObject):
+    """Drag a panel rail's right edge (its divider line) to widen or narrow
+    it: QGIS gives the Layer Styling and Dev Tools rails a fixed width and
+    no splitter. The width is remembered (RAIL_WIDTH_SETTING); never
+    narrower than `minimum` (the icons and their padding)."""
+
+    EDGE = 5
+
+    def __init__(self, rail, minimum):
+        super().__init__(rail)
+        self._rail = rail
+        self.minimum = minimum
+        self._drag = None
+        for widget in (rail, rail.viewport()):
+            widget.setMouseTracking(True)
+            widget.installEventFilter(self)
+
+    def remove(self):
+        for widget in (self._rail, self._rail.viewport()):
+            widget.removeEventFilter(self)
+        self._rail.unsetCursor()
+
+    def eventFilter(self, obj, event):  # pylint: disable=invalid-name
+        kind = event.type()
+        rail = self._rail
+        if kind == QEvent.Type.Leave:
+            if self._drag is None:
+                rail.unsetCursor()
+            return False
+        if kind not in (QEvent.Type.MouseMove, QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+            return False
+        point = event.position().toPoint()
+        x = point.x() if obj is rail else obj.mapTo(rail, point).x()
+        near = x >= rail.width() - self.EDGE
+        if kind == QEvent.Type.MouseButtonPress and near and event.button() == Qt.MouseButton.LeftButton:
+            self._drag = (event.globalPosition().x(), rail.width())
+            return True
+        if kind == QEvent.Type.MouseMove:
+            if self._drag is not None:
+                start, width = self._drag
+                set_rail_width(rail, width + event.globalPosition().x() - start, self.minimum)
+                return True
+            if near:
+                rail.setCursor(Qt.CursorShape.SplitHCursor)
+            else:
+                rail.unsetCursor()
+            return False
+        if kind == QEvent.Type.MouseButtonRelease and self._drag is not None:
+            start, width = self._drag
+            set_rail_width(rail, width + event.globalPosition().x() - start, self.minimum)
+            self._drag = None
+            QgsSettings().setValue(RAIL_WIDTH_SETTING, rail.width())
+            return True
+        return False
+
+
+def set_rail_width(rail, width, minimum):
+    """Give a rail `width` px (within `minimum` and RAIL_MAX_WIDTH)."""
+    width = int(max(minimum, min(RAIL_MAX_WIDTH, width)))
+    rail.setMinimumWidth(width)
+    rail.setMaximumWidth(width)
+
+
 def panel_icon_minimum():
     """The smallest panel icon size set (0: Auto)."""
     value = QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str)
@@ -1006,7 +1075,8 @@ class IconSwapper(QObject):
         # picker text fields (see _hook_picker).
         self._page_lists = {}
         # Page lists that are a panel's rail (RAILS), by id: their own
-        # minimum width, given back with the theme.
+        # minimum and maximum width, given back with the theme, and their
+        # grip (RailGrip).
         self._rails = {}
         self._pickers = {}
         # Main panel trees given the icon size setting's size (_panel_tree),
@@ -1333,7 +1403,7 @@ class IconSwapper(QObject):
             if parent is None:
                 break
             if any(parent.inherits(name) for name in self.RAILS):
-                self._rails[id(widget)] = widget.minimumWidth()
+                self._rails[id(widget)] = (widget.minimumWidth(), widget.maximumWidth(), RailGrip(widget, 0))
                 break
             parent = parent.parentWidget()
         self._page_lists[id(widget)] = (widget, widget.iconSize())
@@ -1345,7 +1415,10 @@ class IconSwapper(QObject):
         if widget.iconSize() != QSize(size, size):
             widget.setIconSize(QSize(size, size))
         if rail:
-            widget.setMinimumWidth(max(self._rails[id(widget)], size + self.RAIL_EXTRA))
+            grip = self._rails[id(widget)][2]
+            grip.minimum = size + self.RAIL_EXTRA
+            saved = QgsSettings().value(RAIL_WIDTH_SETTING, 0, type=int)
+            set_rail_width(widget, saved, grip.minimum)
 
     def needed_png_sizes(self):
         """(pixel size, line width) of the masks these screens need."""
@@ -2536,7 +2609,10 @@ class IconSwapper(QObject):
             if not sip.isdeleted(widget):
                 widget.setIconSize(size)
                 if key in self._rails:
-                    widget.setMinimumWidth(self._rails[key])
+                    minimum, maximum, grip = self._rails[key]
+                    grip.remove()
+                    widget.setMinimumWidth(minimum)
+                    widget.setMaximumWidth(maximum)
         self._page_lists = {}
         self._rails = {}
         for view, size in self._trees.values():

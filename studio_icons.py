@@ -1165,6 +1165,8 @@ def _disc_badge(mark, mode, size):
     the outlines (_look)."""
     c, _hole = _badge_hole(size)
     color = BADGE_COLORS[BADGE_KINDS.get(mark, "other")]
+    if mark in ARROW_MARKS:
+        return _arrow_badge(mark, c, _badge_size(size), color)
     share = _look()[0]
     edge = OUTLINE if share is None else _mix(color, "#000000", share)
     r = _badge_size(size) / 2 - 0.5
@@ -2595,8 +2597,8 @@ DETAILED = {
         "",
         '<rect x="9.5" y="24.5" width="16" height="4" fill="#ffffff" stroke="#7d8792"/>'
         '<path d="M27 26H10M27 27.5H10" stroke="#c6ccd3" stroke-width=".6"/>'
-        '<rect x="6.5" y="3.5" width="19" height="21" fill="#4a86c8" stroke="#1d4677"/>'
-        '<rect x="6.5" y="3.5" width="3.5" height="25" fill="#2f659f" stroke="#1d4677"/>'
+        '<rect x="6.5" y="3.5" width="19" height="21" fill="#5c9ade" stroke="#1d4677"/>'
+        '<rect x="6.5" y="3.5" width="3.5" height="25" fill="#3f7fc4" stroke="#1d4677"/>'
         '<rect x="13" y="8" width="9.5" height="4" fill="#ffffff"/>',
     ),
     # Support: a lifebuoy, four red bands on a white ring.
@@ -3172,7 +3174,9 @@ def _sign(shape, text, size, y, fill="#ffffff"):
     return draw
 
 
-_CIRCLE = '<circle cx="12" cy="12" r="10.5" fill="#3d7cc4" stroke="#000000"/>'
+# Signs: a bright blue (the darker #3d7cc4 read heavy).
+SIGN_BLUE = "#4f92dc"
+_CIRCLE = f'<circle cx="12" cy="12" r="10.5" fill="{SIGN_BLUE}" stroke="#000000"/>'
 
 
 def _text_only(text, size, y, fill, style=""):
@@ -3401,7 +3405,7 @@ PRO_DRAWN = {
     # Signs: their marks in letters.
     "help-circle": _sign(_CIRCLE, "?", 15, 17.4),
     "info-circle": _sign(_CIRCLE, "i", 15, 17.4),
-    "info-square-rounded": _sign('<rect x="1.5" y="1.5" width="21" height="21" rx="2.5" fill="#3d7cc4" '
+    "info-square-rounded": _sign(f'<rect x="1.5" y="1.5" width="21" height="21" rx="2.5" fill="{SIGN_BLUE}" '
                                  'stroke="#000000"/>', "i", 15, 17.4),
     "alert-triangle": _sign('<path d="M12 1.5L22.5 21.5H1.5Z" fill="#e8b04a" stroke="#000000"/>', "!", 13, 19.6,
                             "#2b2b2b"),
@@ -3459,7 +3463,7 @@ PRO_DRAWN = {
     "text-increase": _text_only('A<tspan fill="#4d9a4f">+</tspan>', 16, 17.8, "ink"),
     "text-decrease": _text_only('A<tspan fill="#d9534a">−</tspan>', 16, 17.8, "ink"),
     "message-question": _sign('<path d="M3 2.5H21A1.5 1.5 0 0 1 22.5 4V16A1.5 1.5 0 0 1 21 17.5H11L5.5 22V17.5H3'
-                              'A1.5 1.5 0 0 1 1.5 16V4A1.5 1.5 0 0 1 3 2.5Z" fill="#3d7cc4" stroke="#000000"/>', "?", 13, 14.7),
+                              'A1.5 1.5 0 0 1 1.5 16V4A1.5 1.5 0 0 1 3 2.5Z" fill="' + SIGN_BLUE + '" stroke="#000000"/>', "?", 13, 14.7),
     "hexagon-letter-q": _sign('<path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7Z" fill="#589632" stroke="#000000"/>', "Q", 12,
                               16.4),
     "sql-raised": _database_tag("SQL", "purple"),
@@ -4003,13 +4007,37 @@ def _pro_badged(body, badge, size):
     if image is None:  # no numpy: plain Colourful
         return body
     center, hole = _badge_hole(size)
-    color = BADGE_COLORS[BADGE_KINDS.get(COLOR_BADGE_MARKS[badge], "other")]
-    r = _badge_size(size) / 2 - 0.5
+    mark = COLOR_BADGE_MARKS[badge]
+    color = BADGE_COLORS[BADGE_KINDS.get(mark, "other")]
+    if mark in ARROW_MARKS:
+        sign = _arrow_badge(mark, center, _badge_size(size), color)
+    else:
+        r = _badge_size(size) / 2 - 0.5
+        sign = (f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(r)}" fill="{color}" '
+                f'stroke="{studio_pro._badge_edge(color)}" stroke-width="1"/>')  # pylint: disable=protected-access
     return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
             f'width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
-            + _badge_mask(center, hole, size) + f'<g mask="url(#b)">{image.group(0)}</g>'
-            f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(r)}" fill="{color}" '
-            f'stroke="{studio_pro._badge_edge(color)}" stroke-width="1"/></svg>')  # pylint: disable=protected-access
+            + _badge_mask(center, hole, size) + f'<g mask="url(#b)">{image.group(0)}</g>' + sign + '</svg>')
+
+
+# Badges for a direction: an arrow in the badge's corner, not a dot, so
+# import and export (download and upload) differ: down (import,
+# download) points down, out and up (export, upload) point up.
+ARROW_MARKS = {"down": 1, "out": -1, "up": -1}
+
+
+def _arrow_badge(mark, center, d, color):
+    """A solid arrow `d` px high and wide centred on `center` (the badge
+    dot's place), pointing down or up (ARROW_MARKS), on whole pixels."""
+    half = d / 2
+    stem = max(0.5, round(d / 3) / 2)
+    way = ARROW_MARKS[mark]
+    # The stem on one half, the head (as wide as the badge) on the other.
+    tip, base, tail = center + way * half, center, center - way * half
+    c = center
+    path = (f"M{_num(c - stem)} {_num(tail)}H{_num(c + stem)}V{_num(base)}H{_num(c + half)}"
+            f"L{_num(c)} {_num(tip)}L{_num(c - half)} {_num(base)}H{_num(c - stem)}Z")
+    return f'<path d="{path}" fill="{color}" stroke="none"/>'
 
 
 def _render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode):
