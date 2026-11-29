@@ -293,15 +293,15 @@ ICON_MAP = {
     # ---- Labels / annotations ---------------------------------------------
     "mActionLabeling.svg": "abc",
     "mActionShowPinnedLabels.svg": "pin",
-    "mActionShowUnplacedLabel.svg": "abc+dot",
+    "mActionShowUnplacedLabel.svg": "label-unplaced",
     "mActionPinLabels.svg": "pinned",
-    "mActionShowHideLabels.svg": "abc+check",
+    "mActionShowHideLabels.svg": "label-eye",
     "mActionMoveLabel.svg": "arrows-move",
     "mActionRotateLabel.svg": "rotate",
     "mActionChangeLabelProperties.svg": "adjustments",
-    "mActionText.svg": "typography",
-    "mActionTextAlongLine.svg": "text-direction-ltr",
-    "mActionTextInsideRect.svg": "text-size",
+    "mActionText.svg": "text-point",
+    "mActionTextAlongLine.svg": "text-line",
+    "mActionTextInsideRect.svg": "text-rect",
     "mActionAddMarker.svg": "anno-marker+plus",
     "mActionAddPolyline.svg": "anno-line+plus",
     "mActionAddPolygon.svg": "anno-polygon+plus",
@@ -1497,7 +1497,8 @@ GLYPH_ALIASES = {
     "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
-    "annotation": "note", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
+    "annotation": "note", "label-eye": "eye", "label-unplaced": "abc", "text-point": "typography",
+    "text-line": "text-direction-ltr", "text-rect": "text-size", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
     "calc-raster": "math", "calc-mesh": "math-function", "calc-field": "calculator",
     "field-text": "letter-case", "field-int": "number-123", "field-real": "decimal", "field-binary": "binary",
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
@@ -2086,6 +2087,7 @@ COLOR_RECIPES.update({
     "arrows-move": ("blueS/",),
     "html": ("orangeS/",),
     "pin": ("redS!", "ink", "redS/"),
+    "pinned": ("redS!", "ink", "redS/"),
     "crop": ("blueS/", "ink"),
     "adjustments": ("blueS", "ink", "ink", "blueS", "ink", "ink", "blueS", "ink", "ink"),
     "sql": ("blueS/",),
@@ -3150,6 +3152,38 @@ def _annotation(px, mode):  # pylint: disable=unused-argument
                         '<circle cx="4" cy="20.5" r="2.5" fill="#d9534a" stroke="#000000"/>')
 
 
+def _label_tag(fill):
+    """A label tag in the upper half (the lower right left to a sign)."""
+    return (f'<path d="M1.5 2.5H16.5L20.5 8L16.5 13.5H1.5Z" fill="{fill}" stroke="#000000"/>'
+            f'<text x="9" y="10.4" text-anchor="middle" font-size="7" {_FONT} fill="#26292d" '
+            'stroke="none">abc</text>')
+
+
+def _label_eye(px, mode):  # pylint: disable=unused-argument
+    """Show/Hide Labels: the label and an eye."""
+    return _pro_svg(px, _label_tag("#eccc78")
+                    + '<path d="M8.5 18Q15.5 10.5 22.5 18Q15.5 25.5 8.5 18Z" fill="#ffffff" stroke="#000000"/>'
+                    '<circle cx="15.5" cy="18" r="2.8" fill="#2f6fb5" stroke="#000000"/>')
+
+
+def _label_unplaced(px, mode):  # pylint: disable=unused-argument
+    """Show Unplaced Labels: the label in red (QGIS draws them red), a
+    dashed frame where it found no room."""
+    return _pro_svg(px, '<path d="M8.5 13.5H22.5V22.5H8.5Z" fill="none" stroke="#d9534a" stroke-dasharray="2 1.5"/>'
+                    + _label_tag("#ef9a92"))
+
+
+# Text annotations, drawn like the other annotation items: the text (a
+# blue A) where their callout sits, the item it follows below.
+_TEXT_A = '<text x="17" y="12.3" text-anchor="middle" font-size="14" {font} fill="#2f6fb5" stroke="none">A</text>'
+
+
+def _text_anno(item):
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return _pro_svg(px, item + _TEXT_A.format(font=_FONT))
+    return draw
+
+
 # ---- v1.7: symbols as real letters, GIS drawings ---------------------------
 def _letters(text, size, y, fill, x=12, style=""):
     """Letters centred on x; `text` may hold <tspan>s of their own colour."""
@@ -3739,6 +3773,11 @@ PRO_DRAWN = {
     "world-www": _browser_www,
     # The icon audit: GIS drawings.
     "anno-line": _drawn(_ANNO_LINE), "anno-polygon": _drawn(_ANNO_POLYGON), "anno-marker": _drawn(_ANNO_MARKER),
+    "label-eye": _label_eye, "label-unplaced": _label_unplaced,
+    "text-point": _text_anno(_ANNO_MARKER[len(_CALLOUT):]),
+    "text-line": _text_anno(_ANNO_LINE[len(_CALLOUT):]),
+    "text-rect": _text_anno('<rect x="1.5" y="13.5" width="11" height="9" fill="#ffffff" stroke="#000000"/>'
+                            '<path d="M4 16.5H10M4 19.5H8.5" fill="none" stroke="#000000"/>'),
     "intersection": _drawn(_INTERSECTION), "clip": _drawn(_CLIP), "ring-polygon": _drawn(_RING),
     "inverted-polygon": _drawn(_INVERTED), "vector-tiles": _drawn(_VECTOR_TILES), "mesh-edit": _mesh_edit,
     "layers-symdiff": _drawn(_SYMDIFF), "dissolve": _drawn(_DISSOLVE), "buffer": _drawn(_BUFFER),
@@ -3765,11 +3804,12 @@ PRO_FIRM = frozenset(("stack-2", "stack-2-small"))
 PRO_FLAT = frozenset(("tree-expand", "tree-collapse", "package", "packages"))
 # Colourful Pro drawings whose marks keep their own dark colour (a
 # warning's !, a label's letters), not the fill's shade.
-PRO_MARKS = frozenset(("alert-triangle", "abc"))
+PRO_MARKS = frozenset(("alert-triangle", "abc", "label-eye", "label-unplaced"))
 # Colourful Pro drawings of letters: their lines are not widened nor
 # sharpened (that distorted the letters).
 PRO_TEXT = frozenset(("file-type-pdf", "file-type-csv", "file-type-svg", "html", "world-www", "api",
-                      "binary", "decimal", "number-123", "abc"))
+                      "binary", "decimal", "number-123", "abc", "label-eye", "label-unplaced", "text-point",
+                      "text-line", "text-rect"))
 # Colourful Pro symbols drawn straight in device pixels (_tree_px), so they
 # are exactly symmetric at every size.
 PRO_PIXEL = frozenset(("tree-expand", "tree-collapse"))
