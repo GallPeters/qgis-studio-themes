@@ -104,13 +104,9 @@ COMPACT_MENU_BAR_EXTRA_PT = 0.5
 # IconSwapper._panel_toolbar: a stylesheet size would undo the steps
 # whenever Qt polishes a panel again).
 DOCK_ICON_SIZE = 20
-# The main panel trees (Browser, Layers, Processing Toolbox): 22 px icons
-# (20 on compact screens; QGIS's own are 16), so the letters on provider
-# and file icons read on large screens too.
-TREE_ICON_SIZE, COMPACT_TREE_ICON_SIZE = 22, 20
 PANEL_ICON_RULES = (
     "QgsBrowserTreeView, QgsLayerTreeView, QgsProcessingToolboxTreeView"
-    " { qproperty-iconSize: 22px 22px; }"
+    " { qproperty-iconSize: 20px 20px; }"
 )
 
 # QGIS adds these rules to the main window's own stylesheet when it starts
@@ -1231,14 +1227,14 @@ class IconSwapper(QObject):
 
     # The main panel trees (Browser, Layers, Processing Toolbox): their
     # icons follow QGIS's toolbar icon size, which QGIS applies to toolbars
-    # only, from the theme's own size for them (TREE_ICON_SIZE 22 px, 20 on
-    # compact screens), a step larger per larger setting.
+    # only, from the theme's own size for them (PANEL_ICON_RULES: 20 px,
+    # QGIS's 16 on compact screens), a step larger per larger setting.
     PANEL_TREES = ("QgsBrowserTreeView", "QgsLayerTreeView", "QgsProcessingToolboxTreeView")
     TREE_STEPS = ((24, 0), (32, 4), (48, 8))  # (toolbar size up to, extra px); above: 16
 
     def _tree_size(self):
         """Icon size of the main panel trees for QGIS's toolbar icon size."""
-        base = COMPACT_TREE_ICON_SIZE if self._compact_screens else TREE_ICON_SIZE
+        base = 16 if self._compact_screens else DOCK_ICON_SIZE
         return base + self._size_step()
 
     def _panel_tree(self, view):

@@ -3081,13 +3081,41 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
             f'{_FONT} fill="#ffffff" stroke="none">{label}</text>')
 
 
+# ---- Types by colour ---------------------------------------------------------
+# Databases (a drum), web services (a globe) and files (a page) are told
+# apart by colour: the shape says what kind of thing it is, the colour
+# which one, the same colour for the same type everywhere. Their short
+# names (a tag) are added only on icons of LETTERS_FROM px and up, where
+# the letters read; the colours never change with the size.
+TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal": "#2a9494", "green": "#4f9a4f",
+                "purple": "#8462bd"}
+LETTERS_FROM = 28
+# Body and lid / fold: the type's colour lightened this much.
+TYPE_BODY, TYPE_LIGHT = 0.18, 0.62
+# The icon's final size while its drawing is made (drawings are made a
+# little larger, then cropped, so their px is not it): per thread.
+_ICON_TARGET = threading.local()
+
+
+def _with_letters():
+    """Whether the icon being drawn is large enough for its tag."""
+    target = getattr(_ICON_TARGET, "size", None)
+    return target is not None and target >= LETTERS_FROM
+
+
 def _page_tag(label, colour):
-    """A page with a coloured tag across it, its label in white letters."""
+    """A file: a page in its type's colour, a few white lines on it; with
+    its short name in a tag on large icons."""
+    colour = TYPE_COLOURS[colour]
+    body, fold = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px,
-                        '<path d="M5.5 1.5H14.5L19.5 6.5V22.5H5.5Z" fill="#ffffff" stroke="#000000"/>'
-                        '<path d="M14.5 1.5V6.5H19.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                        + _tag_band(label, colour, px))
+        shape = (f'<path d="M4.5 1.5H14.5L19.5 6.5V22.5H4.5Z" fill="{body}" stroke="#000000"/>'
+                 f'<path d="M14.5 1.5V6.5H19.5Z" fill="{fold}" stroke="#000000"/>')
+        if _with_letters():
+            return _pro_svg(px, shape + _tag_band(label, colour, px))
+        return _pro_svg(px, shape + '<path d="M7.5 11.5H16.5M7.5 15H16.5M7.5 18.5H13.5" fill="none" '
+                                    'stroke="#ffffff"/>')
     return draw
 
 
@@ -3108,12 +3136,17 @@ def _label_abc(px, mode):  # pylint: disable=unused-argument
 
 
 def _browser_www(px, mode):  # pylint: disable=unused-argument
-    """QGIS Home Page: a browser window, a thin blue line along its top and a
-    blue tag with white WWW (like the file types' tags)."""
-    return _pro_svg(px,
-                    '<rect x="3.5" y="3.5" width="17" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
-                    '<rect x="3.5" y="3.5" width="17" height="2" fill="#6193c9" stroke="#000000"/>'
-                    + _tag_band("WWW", "#2f6fb5", px))
+    """QGIS Home Page: a blue browser window, its title bar and a globe
+    line; with a WWW tag on large icons."""
+    colour = TYPE_COLOURS["blue"]
+    body, light = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+    shape = (f'<rect x="2.5" y="3.5" width="19" height="17" rx="1" fill="{light}" stroke="#000000"/>'
+             f'<rect x="2.5" y="3.5" width="19" height="4" fill="{body}" stroke="#000000"/>')
+    if _with_letters():
+        return _pro_svg(px, shape + _tag_band("WWW", colour, px, 9.5, 10))
+    return _pro_svg(px, shape + f'<circle cx="12" cy="14" r="4.5" fill="{body}" stroke="#000000"/>'
+                                '<path d="M7.5 14H16.5M12 9.5C10 11 10 17 12 18.5M12 9.5C14 11 14 17 12 18.5" '
+                                'fill="none" stroke="#000000"/>')
 
 
 # ---- v1.7: symbols as real letters, GIS drawings ---------------------------
@@ -3157,27 +3190,37 @@ def _tag(text, colour):
     return draw
 
 
-_CYLINDER = ('<path d="M2 4.5V19.5A10 3.5 0 0 0 22 19.5V4.5" fill="#a3c4eb" stroke="#000000"/>'
-             '<ellipse cx="12" cy="4.5" rx="10" ry="3.5" fill="#dbe8f7" stroke="#000000"/>')
-
-
 def _database_tag(label, colour):
-    """A database provider: the blue database, a tag with its short name
-    (letters, no vendor logos: those are trademarks)."""
+    """A database provider: a database in its type's colour, its bands;
+    with its short name in a tag on large icons (letters, no vendor logos:
+    those are trademarks)."""
+    colour = TYPE_COLOURS[colour]
+    body, lid = _mix(colour, "#ffffff", TYPE_BODY), _mix(colour, "#ffffff", TYPE_LIGHT)
+    drum = (f'<path d="M3 4.5V19.5A9 3.5 0 0 0 21 19.5V4.5" fill="{body}" stroke="#000000"/>'
+            f'<ellipse cx="12" cy="4.5" rx="9" ry="3.5" fill="{lid}" stroke="#000000"/>')
+
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _CYLINDER + _tag_band(label, colour, px))
+        if _with_letters():
+            return _pro_svg(px, drum + _tag_band(label, colour, px))
+        return _pro_svg(px, drum + '<path d="M3 10A9 3.5 0 0 0 21 10M3 15A9 3.5 0 0 0 21 15" fill="none" '
+                                   'stroke="#000000"/>')
     return draw
 
 
-_GLOBE = ('<circle cx="12" cy="12" r="11.5" fill="#a3c4eb" stroke="#000000"/>'
-          '<path d="M12 .5C7 4.5 7 19.5 12 23.5M12 .5C17 4.5 17 19.5 12 23.5M2.5 5H21.5M2.5 19H21.5" '
-          'fill="none" stroke="#000000"/>')
-
-
 def _globe_tag(label, colour):
-    """A web service: the globe, a tag with the service's name."""
+    """A web service: a globe in its type's colour; with the service's
+    name in a tag on large icons."""
+    colour = TYPE_COLOURS[colour]
+    body = _mix(colour, "#ffffff", TYPE_BODY)
+    ball = f'<circle cx="12" cy="12" r="10.5" fill="{body}" stroke="#000000"/>'
+    meridians = "M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5"
+
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, _GLOBE + _tag_band(label, colour, px))
+        if _with_letters():
+            return _pro_svg(px, ball + f'<path d="{meridians}" fill="none" stroke="#000000"/>'
+                            + _tag_band(label, colour, px))
+        return _pro_svg(px, ball + f'<path d="{meridians}M1.5 12H22.5M3.5 6.5H20.5M3.5 17.5H20.5" fill="none" '
+                                   'stroke="#000000"/>')
     return draw
 
 
@@ -3313,11 +3356,11 @@ FIELD_TEXT, FIELD_INT, FIELD_REAL = "#d9772f", "#2f6fb5", "#2a8a8a"
 
 # Glyph: draw(px, mode) for Colourful Pro (and its scalable fallback).
 PRO_DRAWN = {
-    "file-type-pdf": _page_tag("PDF", "#d9534a"),
-    "file-type-csv": _page_tag("CSV", "#4d9a4f"),
-    "file-type-svg": _page_tag("SVG", "#e0873a"),
-    "file-code": _page_tag("&lt;/&gt;", "#2f6fb5"),
-    "shp-raised": _page_tag("SHP", "#2f8a7a"),
+    "file-type-pdf": _page_tag("PDF", "red"),
+    "file-type-csv": _page_tag("CSV", "green"),
+    "file-type-svg": _page_tag("SVG", "orange"),
+    "file-code": _page_tag("&lt;/&gt;", "blue"),
+    "shp-raised": _page_tag("SHP", "teal"),
     "html": _html,
     "number-123": _numbers,
     "abc": _label_abc,
@@ -3343,17 +3386,17 @@ PRO_DRAWN = {
     "percentage": _text_only("%", 16, 17.8, "#2f6fb5"),
     "equal": _text_only("=", 18, 18.3, "ink"),
     "api": _tag("API", "#5b6fc4"),
-    "sql": _database_tag("SQL", "#7d5bb5"),
+    "sql": _database_tag("SQL", "purple"),
     # Database providers: the database with the provider's short name.
-    "db-postgres": _database_tag("PG", "#336791"),
-    "db-oracle": _database_tag("ORA", "#c74634"),
-    "db-mssql": _database_tag("MS", "#c9822b"),
-    "db-hana": _database_tag("HANA", "#1f8a8a"),
-    "db-spatialite": _database_tag("LITE", "#4d9a4f"),
+    "db-postgres": _database_tag("PG", "blue"),
+    "db-oracle": _database_tag("ORA", "red"),
+    "db-mssql": _database_tag("MS", "orange"),
+    "db-hana": _database_tag("HANA", "teal"),
+    "db-spatialite": _database_tag("LITE", "green"),
     # Web services: the globe with the service's name.
-    "web-wms": _globe_tag("WMS", "#e0873a"),
-    "web-wfs": _globe_tag("WFS", "#4d9a4f"),
-    "web-wcs": _globe_tag("WCS", "#7d5bb5"),
+    "web-wms": _globe_tag("WMS", "orange"),
+    "web-wfs": _globe_tag("WFS", "green"),
+    "web-wcs": _globe_tag("WCS", "purple"),
     # GIS data and their calculators.
     "vector-layer": _vector_layer,
     "raster-grid": _raster_grid,
@@ -3386,7 +3429,7 @@ PRO_DRAWN = {
                               'A1.5 1.5 0 0 1 1.5 16V4A1.5 1.5 0 0 1 3 2.5Z" fill="#3d7cc4" stroke="#000000"/>', "?", 13, 14.7),
     "hexagon-letter-q": _sign('<path d="M12 1.5L21.5 7V17L12 22.5L2.5 17V7Z" fill="#589632" stroke="#000000"/>', "Q", 12,
                               16.4),
-    "sql-raised": _database_tag("SQL", "#7d5bb5"),
+    "sql-raised": _database_tag("SQL", "purple"),
     "world-www": _browser_www,
 }
 
@@ -3842,16 +3885,11 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
         glyph, badge = _color_spec(spec)
         line = stroke_px(size) if width is None else width
         if glyph in PRO_DRAWN:
-            drawn = PRO_DRAWN[glyph]
-            if badge and badge not in COLOR_BADGE_MARKS:
-                # A badge drawn in the accent masks (an active dot): the
-                # drawing in the badged place, the hole cut, no dot here.
-                body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
-                                          fill=False, line=line, dark=mode == "dark")
-                return _pro_holed(body, size)
-            body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
-                                      dark=mode == "dark")
-            return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
+            _ICON_TARGET.size = size
+            try:
+                return _pro_drawn(glyph, badge, size, pro_ink, line, mode)
+            finally:
+                _ICON_TARGET.size = None
         if glyph in PRO_PIXEL and not badge:
             return studio_pro.upgrade(lambda px: _tree_px(glyph == "tree-expand", px, mode), size, pro_ink,
                                       fill=False, line=line, shade=False)
@@ -3875,6 +3913,24 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
 
 
 _IMAGE = re.compile(r"<image\b[^>]*/>")
+
+
+def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
+    """render_icon_color_px for a PRO_DRAWN glyph in Colourful Pro."""
+    try:
+        from . import studio_pro  # pylint: disable=import-outside-toplevel
+    except ImportError:  # imported on its own (tools/)
+        import studio_pro  # pylint: disable=import-outside-toplevel
+    drawn = PRO_DRAWN[glyph]
+    if badge and badge not in COLOR_BADGE_MARKS:
+        # A badge drawn in the accent masks (an active dot): the drawing in
+        # the badged place, the hole cut, no dot here.
+        body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
+                                  fill=False, line=line, dark=mode == "dark")
+        return _pro_holed(body, size)
+    body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
+                              dark=mode == "dark")
+    return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
 
 
 _SVG_OPEN = re.compile(r"(<svg\b[^>]*>)(.*)(</svg>)", re.S)
