@@ -17,13 +17,17 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v1.7 (26.11.2026):
+     ** v1.7 (29.11.2026):
           - Colourful Pro: every outline 1 px (outer outlines a darker shade of the icon's colour, inner lines, line icons, letters and the few thicker details: magnifier handles, the lock's shackle, the hidden-eye slash), for sharper icons on large screens; the inner shadow a touch lighter.
           - Colourful Pro: curved icons sharper (firmer outer edges), white and pale shapes with a clearer outline; styling icons (Style Manager, Symbology, Layer Styling, colours) are a brush instead of a palette; the Browser's properties button a details list.
           - Colourful Pro: lines inside a shape stop at its edge (none sticks out).
           - Drop-down lists have the menu colour and a border (Layer Styling's renderer list read as part of the panel); Layer Styling's icon rail is no longer fixed at 48 px.
           - No more black-outlined icons for a few seconds after installing or on new screens: the stand-in shown while Colourful Pro is prepared has its soft outlines, and the preparation starts sooner.
-          - Colourful Pro: letters and numbers in real Inter letters (PDF, CSV and SVG as coloured tags, HTML, abc, 123); QGIS Home Page a browser window with a WWW tag.
+          - Colourful Pro: letters and numbers in real Inter letters (PDF, CSV, SVG and SHP as coloured tags, HTML, abc, 123); QGIS Home Page a browser window with a WWW tag.
+          - Colourful Pro: outlines a little brighter (still 1 px).
+          - Colourful Pro: symbols in real letters: Help ?, Info and About i, warnings !, code </> (also as a page with a </> tag for scripts), console >_, expressions fx, variables (x), JSON { }, binary 01, decimal .00, sum, percent, same values =, REST API and SQL tags (also Virtual Layer), regex .*, case-sensitive Aa, text tools A, TT, A+ and A−, Edit Help a speech bubble with ?, the QGIS provider a hexagon with Q, Web a browser with a WWW tag.
+          - Colourful Pro, GIS drawings: raster layers a coloured grid, mesh layers a triangle mesh, Raster, Mesh and Field Calculator a grid, a mesh and a table with a small calculator; PostgreSQL, Oracle, MS SQL and SAP HANA a database with a PG, ORA, MS or HANA tag.
+          - Colourful Pro: field type icons redrawn: coloured chips for text (Aa), integer (123), decimal (1.5), binary (01), JSON ({}) and lists ([]), a calendar for dates (with a clock for date and time), a clock for time, a switch for booleans and a polygon for geometry.
 
      ** v1.6 (25.11.2026):
           - New defaults: ribbon interface, Colourful Pro icons, compact ribbon density, group names auto, 9 px names.
