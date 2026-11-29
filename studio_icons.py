@@ -3112,10 +3112,26 @@ def _pixel_label(text, px, top, height, colour="#ffffff"):
     return f'<g data-letters="1" fill="{colour}" stroke="none">{"".join(rects)}</g>'
 
 
+# A tag's colour darkened (in steps of TAG_STEP towards black) until its
+# white letters have TAG_CONTRAST:1 contrast at least (4.5:1 or more once
+# shaded).
+TAG_CONTRAST, TAG_STEP = 5.0, 0.04
+
+
+@functools.lru_cache(maxsize=None)
+def _tag_colour(colour):
+    for step in range(25):
+        darker = _mix(colour, "#000000", step * TAG_STEP)
+        if _contrast(darker, "#ffffff") >= TAG_CONTRAST:
+            return darker
+    return darker
+
+
 def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
     """A coloured tag across the whole square from `top`, its label in
     white letters as large as fits (pixel letters on small icons)."""
     letters = label.replace("&lt;", "<").replace("&gt;", ">")
+    colour = _tag_colour(colour)
     band = f'<rect x=".5" y="{top}" width="23" height="{height}" rx="1.5" fill="{colour}" stroke="#000000"/>'
     if _pixel_letters(letters):
         return band + _pixel_label(letters, px, top, height)
@@ -3201,8 +3217,8 @@ def _tag(text, colour):
     return draw
 
 
-_CYLINDER = ('<path d="M4.5 4.5V19.5A7.5 3 0 0 0 19.5 19.5V4.5" fill="#5b8fd0" stroke="#000000"/>'
-             '<ellipse cx="12" cy="4.5" rx="7.5" ry="3" fill="#a9c6ea" stroke="#000000"/>')
+_CYLINDER = ('<path d="M4.5 4.5V19.5A7.5 3 0 0 0 19.5 19.5V4.5" fill="#86b0e2" stroke="#000000"/>'
+             '<ellipse cx="12" cy="4.5" rx="7.5" ry="3" fill="#c6dbf3" stroke="#000000"/>')
 
 
 def _database_tag(label, colour):
@@ -3213,7 +3229,7 @@ def _database_tag(label, colour):
     return draw
 
 
-_GLOBE = ('<circle cx="12" cy="12" r="10.5" fill="#5b8fd0" stroke="#000000"/>'
+_GLOBE = ('<circle cx="12" cy="12" r="10.5" fill="#86b0e2" stroke="#000000"/>'
           '<path d="M12 1.5C7.5 5 7.5 19 12 22.5M12 1.5C16.5 5 16.5 19 12 22.5M3.5 5.5H20.5M3.5 18.5H20.5" '
           'fill="none" stroke="#000000"/>')
 
