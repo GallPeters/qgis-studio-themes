@@ -1005,6 +1005,9 @@ class IconSwapper(QObject):
         # Page lists with their own icon size (see _page_list), and feature
         # picker text fields (see _hook_picker).
         self._page_lists = {}
+        # Page lists that are a panel's rail (RAILS), by id: their own
+        # minimum width, given back with the theme.
+        self._rails = {}
         self._pickers = {}
         # Main panel trees given the icon size setting's size (_panel_tree),
         # and panel toolbars given their larger icons (_panel_toolbar), with
@@ -1223,7 +1226,8 @@ class IconSwapper(QObject):
     # icons instead of QGIS's toolbar size plus 4 (28 px at the default 24).
     # (20 px let a 760 px Layer Properties dialog show all its pages without
     # scrolling, but read small; the lists scroll.) The Layer Styling and
-    # Dev Tools rails share the list's name and keep their own size. Larger
+    # Dev Tools rails share the list's name and take the panels' size
+    # (_tree_size: the Panel icons setting too), wide enough for it. Larger
     # icon size settings make them a step larger, as the panel trees
     # (TREE_STEPS).
     # The Options dialog (and others built like it) shows its pages in a
@@ -1310,25 +1314,38 @@ class IconSwapper(QObject):
         for toolbar, _size in list(self._panel_bars.values()):
             if not sip.isdeleted(toolbar):
                 self._panel_toolbar(toolbar)
-        size = self._list_size()
         for widget, _size in list(self._page_lists.values()):
-            if not sip.isdeleted(widget) and widget.iconSize() != QSize(size, size):
-                widget.setIconSize(QSize(size, size))
+            if not sip.isdeleted(widget):
+                self._size_page_list(widget)
+
+    # A rail's width beyond its icons: the list's and items' padding, its
+    # divider (style.qss) and a little room.
+    RAIL_EXTRA = 26
 
     def _page_list(self, widget):
-        """Give a dialog page list its icon size (see PAGE_LISTS)."""
+        """Give a dialog page list its icon size (see PAGE_LISTS); a panel's
+        rail (Layer Styling, Dev Tools) the panels' size, wide enough for
+        its icons."""
         if widget.objectName() not in self.PAGE_LISTS or id(widget) in self._page_lists:
             return
         parent = widget.parentWidget()
         for _ in range(6):
             if parent is None:
                 break
-            if any(parent.inherits(rail) for rail in self.RAILS):
-                return
+            if any(parent.inherits(name) for name in self.RAILS):
+                self._rails[id(widget)] = widget.minimumWidth()
+                break
             parent = parent.parentWidget()
-        size = self._list_size()
         self._page_lists[id(widget)] = (widget, widget.iconSize())
-        widget.setIconSize(QSize(size, size))
+        self._size_page_list(widget)
+
+    def _size_page_list(self, widget):
+        rail = id(widget) in self._rails
+        size = self._tree_size() if rail else self._list_size()
+        if widget.iconSize() != QSize(size, size):
+            widget.setIconSize(QSize(size, size))
+        if rail:
+            widget.setMinimumWidth(max(self._rails[id(widget)], size + self.RAIL_EXTRA))
 
     def needed_png_sizes(self):
         """(pixel size, line width) of the masks these screens need."""
@@ -1365,6 +1382,7 @@ class IconSwapper(QObject):
                       self._searches):
             for key in [key for key, entry in table.items() if not alive(entry[0])]:
                 del table[key]
+        self._rails = {key: width for key, width in self._rails.items() if key in self._page_lists}
         self._names = dict(self._base_names)
         self._names.update(dict.fromkeys(self._ours))
         self._compact_at = max(self.COMPACT_MIN, 2 * (len(self._scanned) + len(self._swapped)))
@@ -2514,10 +2532,13 @@ class IconSwapper(QObject):
             if not sip.isdeleted(button):
                 button.clicked.disconnect(clicked)
         self._toggles = {}
-        for widget, size in self._page_lists.values():
+        for key, (widget, size) in self._page_lists.items():
             if not sip.isdeleted(widget):
                 widget.setIconSize(size)
+                if key in self._rails:
+                    widget.setMinimumWidth(self._rails[key])
         self._page_lists = {}
+        self._rails = {}
         for view, size in self._trees.values():
             if not sip.isdeleted(view):
                 view.setIconSize(size)
