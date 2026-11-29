@@ -3242,24 +3242,48 @@ _CALC = ('<rect x="13.5" y="10.5" width="9" height="12" rx="1" fill="#5d6874" st
 _RAMP = ("#2b83ba", "#7fbfd4", "#abdda4", "#ffffbf", "#fdc274", "#f08a4b", "#d7191c")
 
 
-def _raster_cells(x0, y0, width, cells):
-    """A raster: `cells` x `cells` coloured cells, thin lines between."""
-    step = width / cells
-    parts = [f'<rect x="{x0 + i * step:.3f}" y="{y0 + j * step:.3f}" width="{step + .05:.3f}" '
-             f'height="{step + .05:.3f}" fill="{_RAMP[round((i + j) * (len(_RAMP) - 1) / (2 * cells - 2))]}" '
-             'stroke="none"/>' for j in range(cells) for i in range(cells)]
-    lines = "".join(f'M{x0 + k * step:.3f} {y0}V{y0 + width}M{x0} {y0 + k * step:.3f}H{x0 + width}'
+def _raster_cells(x0, y0, width, cells, px):
+    """A raster: `cells` x `cells` coloured cells on whole device pixels of
+    a `px` pixel drawing, 1 px white lines between them (a grid of
+    smoothed lines between pixels blurred grey at small sizes)."""
+    unit = 24 / px
+    first, last = round(x0 / unit), round((x0 + width) / unit)
+    top = round(y0 / unit)
+    edges = [round(first + k * (last - first) / cells) for k in range(cells + 1)]
+    rows = [top + e - first for e in edges]
+    parts = [f'<rect x="{edges[i] * unit:.4f}" y="{rows[j] * unit:.4f}" width="{(edges[i + 1] - edges[i]) * unit:.4f}" '
+             f'height="{(rows[j + 1] - rows[j]) * unit:.4f}" '
+             f'fill="{_RAMP[round((i + j) * (len(_RAMP) - 1) / (2 * cells - 2))]}" stroke="none"/>'
+             for j in range(cells) for i in range(cells)]
+    lines = "".join(f'M{(edges[k] + .5) * unit:.4f} {rows[0] * unit:.4f}V{rows[-1] * unit:.4f}'
+                    f'M{edges[0] * unit:.4f} {(rows[k] + .5) * unit:.4f}H{edges[-1] * unit:.4f}'
                     for k in range(1, cells))
-    parts.append(f'<path d="{lines}" fill="none" stroke="#000000"/>')
-    parts.append(f'<rect x="{x0}" y="{y0}" width="{width}" height="{width}" fill="none" stroke="#000000"/>')
+    parts.append(f'<path d="{lines}" fill="none" stroke="#ffffff"/>')
+    parts.append(f'<rect x="{(edges[0] + .5) * unit:.4f}" y="{(rows[0] + .5) * unit:.4f}" '
+                 f'width="{(edges[-1] - edges[0] - 1) * unit:.4f}" height="{(rows[-1] - rows[0] - 1) * unit:.4f}" '
+                 'fill="none" stroke="#000000"/>')
     return "".join(parts)
 
 
-def _mesh(points, triangles, colours):
-    """A mesh (TIN): its triangles shaded, a dot on every vertex."""
+def _mesh(points, triangles, colours, px):
+    """A mesh (TIN): its triangles shaded, the edges they share as thin
+    white lines (dark ones read heavy), the outer edge outlined; a dot on
+    every vertex from 24 px (smaller, they turned into blobs)."""
+    def segment(a, b):
+        return f"M{points[a][0]} {points[a][1]}L{points[b][0]} {points[b][1]}"
+    counts = {}
+    for tri in triangles:
+        for a, b in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])):
+            key = (min(a, b), max(a, b))
+            counts[key] = counts.get(key, 0) + 1
     parts = [f'<path d="M{points[a][0]} {points[a][1]}L{points[b][0]} {points[b][1]}L{points[c][0]} {points[c][1]}Z" '
-             f'fill="{colour}" stroke="#000000"/>' for (a, b, c), colour in zip(triangles, colours)]
-    parts += [f'<circle cx="{x}" cy="{y}" r="1.1" fill="#26292d" stroke="none"/>' for x, y in points]
+             f'fill="{colour}" stroke="none"/>' for (a, b, c), colour in zip(triangles, colours)]
+    inner = "".join(segment(a, b) for (a, b), n in counts.items() if n > 1)
+    outer = "".join(segment(a, b) for (a, b), n in counts.items() if n == 1)
+    parts.append(f'<path d="{inner}" fill="none" stroke="#ffffff" stroke-linecap="round"/>')
+    parts.append(f'<path d="{outer}" fill="none" stroke="#000000" stroke-linejoin="round"/>')
+    if (getattr(_ICON_TARGET, "size", None) or px) >= 24:
+        parts += [f'<circle cx="{x}" cy="{y}" r="1" fill="#26292d" stroke="none"/>' for x, y in points]
     return "".join(parts)
 
 
@@ -3281,21 +3305,21 @@ def _vector_layer(px, mode):  # pylint: disable=unused-argument
 
 
 def _raster_grid(px, mode):  # pylint: disable=unused-argument
-    return _pro_svg(px, _raster_cells(1.5, 1.5, 21, 4))
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 21, 4, px))
 
 
 def _mesh_tin(px, mode):  # pylint: disable=unused-argument
     points = ((1.5, 14), (9, 1.5), (22.5, 4), (13, 12), (6, 22.5), (20, 21))
-    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 4), (3, 2, 5), (4, 3, 5)), _MESH_GREENS))
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 4), (3, 2, 5), (4, 3, 5)), _MESH_GREENS, px))
 
 
 def _calc_raster(px, mode):  # pylint: disable=unused-argument
-    return _pro_svg(px, _raster_cells(1.5, 1.5, 15, 3) + _CALC)
+    return _pro_svg(px, _raster_cells(1.5, 1.5, 15, 3, px) + _CALC)
 
 
 def _calc_mesh(px, mode):  # pylint: disable=unused-argument
     points = ((1.5, 10), (7.5, 1.5), (18, 2.5), (11.5, 9), (2, 21), (10.5, 18.5))
-    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 5), (0, 5, 4)), _MESH_GREENS) + _CALC)
+    return _pro_svg(px, _mesh(points, ((0, 1, 3), (1, 2, 3), (0, 3, 5), (0, 5, 4)), _MESH_GREENS, px) + _CALC)
 
 
 def _calc_field(px, mode):  # pylint: disable=unused-argument
