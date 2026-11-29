@@ -396,7 +396,7 @@ ICON_FALLBACKS = {
     "mAddLayerMenu": "ribbon/add-layer.svg", "mNewLayerMenu": "ribbon/create-layer.svg",
     "mActionEmbedLayers": "ribbon/embed.svg", "mActionAddLayerDefinition": "ribbon/layer-definition.svg",
     "mMenuFilterTable": "ribbon/filter.svg", "mActionLayerSaveAs": "ribbon/export.svg",
-    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg", "mActionSetLayerScaleVisibility": "ribbon/preview.svg",
+    "mActionSaveLayerDefinition": "ribbon/layer-definition.svg", "mActionSetLayerScaleVisibility": "ribbon/scale-visibility.svg",
     "mActionSetLayerCRS": "ribbon/crs.svg", "mActionSetProjectCRSFromLayer": "ribbon/project-crs.svg",
     "mActionLayerProperties": "ribbon/properties.svg", "mActionLayerSubsetString": "ribbon/filter.svg",
     "mUserProfileMenu": "ribbon/profiles.svg", "mActionShowMeshCalculator": "ribbon/calculator.svg",
