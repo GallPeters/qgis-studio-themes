@@ -3227,20 +3227,49 @@ def _tag(text, colour):
     return draw
 
 
-def _shape_letters(label, cx, cy, width, font_max):
-    """White letters centred on (cx, cy), as large as fit `width` units
-    (at most `font_max`)."""
-    letters = label.replace("&lt;", "<").replace("&gt;", ">")
-    font = round(min(font_max, width / sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)), 2)
-    return (f'<text x="{cx}" y="{cy + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" {_FONT} '
-            f'fill="#ffffff" stroke="none">{label}</text>')
+# Inter SemiBold's capitals and digits (em): left bearing and ink width,
+# measured with QRawFont (studio_icons has no Qt: masks are drawn in threads).
+_INK = {"A": (0.024, 0.679), "B": (0.073, 0.542), "C": (0.05, 0.64), "D": (0.073, 0.598), "E": (0.073, 0.475),
+        "F": (0.073, 0.466), "G": (0.05, 0.646), "H": (0.073, 0.599), "I": (0.073, 0.13), "J": (0.038, 0.469),
+        "K": (0.073, 0.604), "L": (0.073, 0.452), "M": (0.073, 0.776), "N": (0.073, 0.613), "O": (0.05, 0.668),
+        "P": (0.073, 0.528), "Q": (0.05, 0.668), "R": (0.073, 0.555), "S": (0.046, 0.558), "T": (0.041, 0.579),
+        "U": (0.073, 0.59), "V": (0.024, 0.679), "W": (0.024, 0.971), "X": (0.026, 0.668), "Y": (0.024, 0.665),
+        "Z": (0.057, 0.54), "0": (0.05, 0.559), "1": (0.046, 0.304), "2": (0.062, 0.501), "3": (0.052, 0.534),
+        "4": (0.052, 0.565), "5": (0.051, 0.511), "6": (0.05, 0.539), "7": (0.041, 0.495), "8": (0.05, 0.54),
+        "9": (0.05, 0.539)}
+
+
+def _shape_letters(label, cx, cy, width, cap, px):
+    """White capitals centred on (cx, cy) filling the shape: each letter
+    placed on its own with a gap of at least LETTER_GAP_PX device pixels
+    (or LETTER_GAP em) between their inks, so they never run together at
+    16 px; as large as `width` units allow, then stretched up (at most
+    LETTER_STRETCH) until they are `cap` units high."""
+    final = getattr(_ICON_TARGET, "size", None) or px
+    inks = [_INK.get(c, (0.05, 0.6)) for c in label]
+    font = cap / CAP_HEIGHT
+    for _ in range(3):  # the em gap depends on the font size
+        gap = max(LETTER_GAP_PX * 24 / final, LETTER_GAP * font)
+        font = min(cap / CAP_HEIGHT, (width - gap * (len(label) - 1)) / sum(w for _l, w in inks))
+    gap = max(LETTER_GAP_PX * 24 / final, LETTER_GAP * font)
+    stretch = min(LETTER_STRETCH, cap / (CAP_HEIGHT * font))
+    x = -(font * sum(w for _l, w in inks) + gap * (len(label) - 1)) / 2
+    out = []
+    for c, (left, ink) in zip(label, inks):
+        out.append(f'<text x="{x - left * font:.2f}" y="{CAP_HEIGHT * font / 2:.2f}" font-size="{font:.2f}" '
+                   f'{_FONT} fill="#ffffff" stroke="none">{c}</text>')
+        x += ink * font + gap
+    return f'<g transform="translate({cx} {cy}) scale(1 {stretch:.3f})">' + "".join(out) + "</g>"
 
 
 # Databases and web services: the drum or the globe itself in the type's
 # colour (darkened for white letters, _tag_colour), its name in large white
-# letters on it: no band across the shape (letters, no vendor logos: those
-# are trademarks).
-DB_FONT_MAX, GLOBE_FONT_MAX = 12, 11.5
+# letters filling it: no band across the shape (letters, no vendor logos:
+# those are trademarks). Inter's capital height (em), the most the letters
+# are stretched up, the least gap between letters (px, em), and the
+# letters' box on the drum and on the globe (width, capital height, units).
+CAP_HEIGHT, LETTER_STRETCH, LETTER_GAP_PX, LETTER_GAP = 0.727, 1.5, 1.2, 0.12
+DB_LETTERS, GLOBE_LETTERS = (19.5, 10), (20, 9.5)
 
 
 def _database_tag(label, colour):
@@ -3252,7 +3281,7 @@ def _database_tag(label, colour):
         body, lid = _tag_colour(colour), _mix(colour, "#ffffff", 0.55)
         return _pro_svg(px, f'<path d="M1.5 4.5V19.5A10.5 3 0 0 0 22.5 19.5V4.5" fill="{body}" stroke="#000000"/>'
                             f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3" fill="{lid}" stroke="#000000"/>'
-                        + _shape_letters(label, 12, 14.3, 19, DB_FONT_MAX))
+                        + _shape_letters(label, 12, 15, *DB_LETTERS, px))
     return draw
 
 
@@ -3264,9 +3293,11 @@ def _globe_tag(label, colour):
     def draw(px, mode):  # pylint: disable=unused-argument
         body, grid = _tag_colour(colour), _mix(colour, "#ffffff", 0.35)
         return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{body}" stroke="#000000"/>'
-                            '<path d="M12 .5C7 4.5 7 19.5 12 23.5M12 .5C17 4.5 17 19.5 12 23.5M2.5 5H21.5M2.5 19H21.5" '
+                            # Meridians and parallels above and below the letters only.
+                            '<path d="M12 .5A5 11.5 0 0 0 7.61 6.5M12 .5A5 11.5 0 0 1 16.39 6.5M12 23.5A5 11.5 0 0 1 '
+                            '7.61 17.5M12 23.5A5 11.5 0 0 0 16.39 17.5M2.5 5H21.5M2.5 19H21.5" '
                             f'fill="none" stroke="{grid}"/>'
-                        + _shape_letters(label, 12, 12, 19.5, GLOBE_FONT_MAX))
+                        + _shape_letters(label, 12, 12, *GLOBE_LETTERS, px))
     return draw
 
 
