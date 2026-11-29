@@ -3777,7 +3777,13 @@ def render_icon_color(spec, colors, scale=SCALE, mode="light", outline=None):
     # soft outlines in each object's own colour, close to Colourful Pro (the
     # medium look's dark outlines flashed black on every new install).
     if outline == PRO_OUTLINE and _color_spec(spec)[0] in PRO_DRAWN:
-        return PRO_DRAWN[_color_spec(spec)[0]](24, mode)
+        # With the tags (named types) as on the finished icons: panels and
+        # the ribbon are 20 px and larger.
+        _ICON_TARGET.size = LETTERS_FROM
+        try:
+            return PRO_DRAWN[_color_spec(spec)[0]](24, mode)
+        finally:
+            _ICON_TARGET.size = None
     with _outlined(PRO_FALLBACK if outline == PRO_OUTLINE else outline):
         return _render_color(spec, colors, scale, mode)
 
