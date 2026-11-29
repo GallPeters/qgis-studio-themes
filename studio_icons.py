@@ -3578,6 +3578,16 @@ _SYSTEM = ('<rect x="1.5" y="2.5" width="21" height="14.5" rx="1.2" fill="#5d687
            '<path d="M6 21.5H18" fill="none" stroke="#000000"/>')
 
 
+def _zip_file(px, mode):  # pylint: disable=unused-argument
+    """A zip archive: a white page with a zipper down its middle (teeth
+    and a pull tab) and an amber ZIP tag, like the other file types."""
+    teeth = "".join(f'<rect x="{11 if i % 2 else 12}" y="{y}" width="1.2" height="1" fill="#5d6874" stroke="none"/>'
+                    for i, y in enumerate((1.5, 2.8, 4.1, 5.4, 6.7, 18.5, 19.8, 21.1, 22.4)))
+    return _pro_svg(px, '<path d="M3.5 .5H15.5L20.5 5.5V23.5H3.5Z" fill="#ffffff" stroke="#000000"/>'
+                        '<path d="M15.5 .5V5.5H20.5Z" fill="#dfe4ea" stroke="#000000"/>'
+                    + teeth + _tag_band("ZIP", "#b07a2a", px))
+
+
 def _mesh_edit(px, mode):  # pylint: disable=unused-argument
     """Mesh digitizing: a mesh and a pencil."""
     points = ((1.5, 9), (8, 1.5), (16, 3), (10, 9.5), (2.5, 17), (9, 15))
@@ -3739,7 +3749,7 @@ PRO_DRAWN = {
     "elev-below": _drawn(_ELEV_BELOW), "hull-convex": _drawn(_HULL_CONVEX), "hull-concave": _drawn(_HULL_CONCAVE),
     "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
-    "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
+    "file-zip": _zip_file, "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},

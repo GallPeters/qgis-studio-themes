@@ -38,7 +38,7 @@ changelog=
           - Colourful Pro: Help, About and the documentation books in a brighter blue.
           - Colourful Pro: the annotation layer icon is a yellow callout pinned to a point on the map; database icons with a narrow lid and rings, their name centred on the body; outlines darker.
           - Icons reviewed for meaning: annotation tools in the callout family; intersections, clip, rings, inverted polygons, vector tiles, buffer, dissolve, symmetrical difference, hulls, centroids, simplify, tracing, Voronoi, interpolation, scale bar, measure area, snapping to middle and end, elevation fills, mesh editing and temporary layers with drawings of their own; CRS, raster and annotation drawn one way everywhere; each shape digitizing tool shows the points that define it; layout distribute and resize tools, invert selection, reverse line, all-layers edits, cumulative cut stretches and the georeferencer links tell apart.
-          - Colourful Pro: CRS icons (ribbon, status bar, options) a globe with meridians and parallels; Keyboard Shortcuts a detailed keyboard; Options > System a computer (it shared General's gear).
+          - Colourful Pro: CRS icons (ribbon, status bar, options) a globe with meridians and parallels; Keyboard Shortcuts a detailed keyboard; Options > System a computer (it shared General's gear); zip archives and Install from ZIP a page with a zipper and a ZIP tag.
           - Colourful Pro: the stand-in icons shown while the icons are prepared also show the databases', services' and files' names.
           - Colourful Pro: raster and mesh icons (layers, Raster and Mesh Calculator) sharp at every size: raster cells on whole pixels with thin white lines, mesh edges thin and white, vertex dots from 24 px.
 
