@@ -52,9 +52,6 @@ HEX = re.compile(r"#[0-9a-f]{6}")
 URL = re.compile(r"url\(#(\w+)\)")
 # Letters (real text in a drawing): no shape of their own.
 TEXT = re.compile(r"<text\b.*?</text>", re.S)
-# Pixel letters (studio_icons._pixel_label): squares on whole device
-# pixels, kept out of the shapes and painted on top as drawn, like text.
-PIXEL_LETTERS = re.compile(r'<g data-letters="1"[^>]*>.*?</g>', re.S)
 # Badge dots (studio_icons.BADGE_COLORS) keep their colours and get no shading.
 BADGES = frozenset(("#36a447", "#e5463c", "#2f7fe0"))
 BLACK = "#000000"
@@ -340,8 +337,6 @@ def _filling(draw, size, svg, room=None):
 
 def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, marks=False, text=False,
              dark=False, ring=False):
-    pixel_letters = PIXEL_LETTERS.findall(svg)
-    svg = PIXEL_LETTERS.sub("", svg)
     gradients = dict(GRADIENT.findall(svg))
     # Each gradient as one flat colour: the average of its stops.
     flat = {}
@@ -505,12 +500,6 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
         top_alpha = a + out[..., 3:4] * (1 - a)
         out[..., :3] = (letters[..., :3] * a + out[..., :3] * out[..., 3:4] * (1 - a)) / np.maximum(top_alpha, 1e-6)
         out[..., 3:4] = top_alpha
-    if pixel_letters:
-        root = re.match(r"<svg\b[^>]*>", svg).group(0)
-        letters = _raster(root + "".join(pixel_letters) + "</svg>", size)
-        solid = letters[..., 3] > 0.5
-        out[..., :3][solid] = letters[..., :3][solid]
-        out[..., 3][solid] = 1.0
     return out
 
 

@@ -530,6 +530,11 @@ def _key(action):
     return menu.objectName() if menu is not None else ""
 
 
+# Small buttons: a space before the label, so it does not touch an icon
+# that fills its square (Qt leaves about 2 px between them).
+LABEL_LEAD = " "
+
+
 class _Button(QToolButton):
     """A ribbon button. With a fixed `label`, it keeps it when its action
     changes (QToolButton takes the action's text again on every change)."""
@@ -537,6 +542,7 @@ class _Button(QToolButton):
     def __init__(self, kind, label="", parent=None):
         super().__init__(parent)
         self._label = label
+        self._lead = LABEL_LEAD if kind == "small" else ""
         self._placeholder = None
         self.setProperty("studioRibbon", kind)
         # Compact rows are 2 px lower: less padding (style.qss). Set before
@@ -550,8 +556,8 @@ class _Button(QToolButton):
         super().actionEvent(event)
         if event.type() != QEvent.Type.ActionChanged:
             return
-        if self._label and self.text() != self._label:
-            self.setText(self._label)
+        if self._label and self.text() != self._lead + self._label:
+            self.setText(self._lead + self._label)
         if self._placeholder is not None and self.icon().isNull():
             self.setIcon(self._placeholder)
 
@@ -566,7 +572,7 @@ class _Button(QToolButton):
     def set_label(self, label):
         self._label = label
         if label:
-            self.setText(label)
+            self.setText(self._lead + label)
 
     def follow(self, source):
         """As a clone of QGIS's tool button `source`: show the tool it holds
