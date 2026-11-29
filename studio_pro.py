@@ -81,16 +81,16 @@ UNSHADED_LIGHTNESS, UNSHADED_SATURATION = 0.9, 0.25
 # The exterior outline's colour: its fill's colour times EXTERIOR_DARKER,
 # the brightest channel at most EXTERIOR_MAX, then more saturated
 # (EXTERIOR_SATURATE, same lightness) so it reads in the object's colour.
-EXTERIOR_DARKER, EXTERIOR_MAX = 0.68, 0.57
+EXTERIOR_DARKER, EXTERIOR_MAX = 0.62, 0.52
 # White and pale shapes (brightest channel above PALE_FILL, little colour):
 # their outline capped darker, as a light grey edge melted into light
 # backgrounds and their curves read blurred.
-PALE_FILL, PALE_MAX = 0.85, 0.48
+PALE_FILL, PALE_MAX = 0.85, 0.44
 # The drawing's smoothed outer edge pixels firmer (coverage below this
 # cleared, above 1 - it solid), so curves read sharper on large pixels.
 EDGE_FIRM = 0.12
 # Firm outlines (upgrade(firm=True)): this much darker and capped.
-FIRM_DARKER, FIRM_MAX = 0.76, 0.60
+FIRM_DARKER, FIRM_MAX = 0.72, 0.56
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
@@ -103,7 +103,7 @@ EXTERIOR_INNER = 1.0
 # stay 1 px) is 2 px, RING_LIGHTER lighter and its cap RING_CAP higher (a
 # line twice as wide in the same shade read twice as dark).
 EXTERIOR_RING = False
-RING_FROM = 30
+RING_FROM = 10 ** 6  # never: every outline 1 px (user, 29.11.2026)
 RING_LIGHTER, RING_CAP = 0.11, 0.10
 # Free lines (no fill of their own and none under them: a clock, arrows, a
 # sigma, in the theme's ink or a colour) from FREE_LINE_FROM px: drawn
@@ -115,9 +115,9 @@ CAP_LINES = True
 # Lines inside a fill stay 1 px, this much darker (lightness) than the
 # outline shade; small details (under DETAIL_SHARE of the icon wide and
 # high) DETAIL_DARKER.
-INNER_DARKER = 0.15
+INNER_DARKER = 0.17
 DETAIL_SHARE = 0.45
-DETAIL_DARKER = 0.17
+DETAIL_DARKER = 0.19
 # Their smoothed edges: coverage below this cleared, above 1 - it solid.
 FIRM_LOW = 0.15
 
