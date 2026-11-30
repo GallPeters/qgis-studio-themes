@@ -59,11 +59,10 @@ HIDDEN_SETTING = "studio_themes/ribbonHiddenToolbars"
 QWIDGETSIZE_MAX = (1 << 24) - 1
 
 # Sizes (logical px): icons, the rows of small buttons and the groups'
-# room. By default they follow QGIS's toolbar icon size (Settings > Options
-# > General > Icon size), as the toolbars the ribbon stands for would; the
-# ribbon's own size and density settings (RIBBON_SIZES, DENSITIES) can
-# override that. Set by set_sizes, these values are those of QGIS's
-# default 24 in standard density.
+# room. They follow QGIS's toolbar icon size (Settings > Options > General
+# > Icon size) by one rule (size_for), the density setting (DENSITIES)
+# sets the room around them. Set by set_sizes; the values here are only
+# initial.
 LARGE_ICON = 32
 SMALL_ICON = 20
 ROW_HEIGHT = 24
@@ -92,14 +91,6 @@ LARGE_PADDING = {"standard": (4, 3), "compact": (3, 2)}
 STANDARD_MARGINS = (6, 9, 6, 7)
 COMPACT_MARGINS = (6, 6, 6, 6)
 GROUP_MARGINS = COMPACT_MARGINS
-# The ribbon's size (Settings > Ribbon size): "auto" follows QGIS's toolbar
-# icon size (small buttons a sixth smaller, see ribbon_sizes); "qgis" too,
-# its small buttons exactly that size (the large ones as in "auto"); the
-# others stand for that size set to 16, 24 or 32.
-RIBBON_SIZES = {"auto": None, "qgis": None, "small": 16, "medium": 24, "large": 32}
-# Small buttons exactly at QGIS's toolbar size (Ribbon size "qgis"): no cap
-# on the corner's buttons either (CORNER_ICON). Set by set_sizes.
-EXACT = False
 # Its density (Settings > Ribbon density): compact by default, keeping the
 # icons' sizes and taking less room around them (rows, group margins, tabs),
 # about as high as other ribbons; standard gives them more room.
@@ -120,41 +111,47 @@ SIDE_GAP = 6
 CORNER_ICON = 20
 
 
-def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL, exact=False):
+def size_for(base, toolbar):
+    """An icon `base` px at QGIS's default icon size (24) for QGIS's icon
+    size `toolbar`: in proportion, on a 4 px step, at least 16. The one
+    rule for every icon the plugin sizes."""
+    return max(16, round(base * toolbar / 24 / 4) * 4)
+
+
+# The ribbon's icons at QGIS's default icon size: small buttons QGIS's
+# toolbar size, large ones 32; the corner's buttons (Help) at most 20.
+SMALL_BASE, LARGE_BASE, CORNER_BASE = 24, 32, 20
+
+
+def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL):
     """(small icon, large icon, row height, row spacing, large button
-    minimum width) for a toolbar icon size `toolbar`: small buttons a sixth
-    smaller than a toolbar's (on a 4 px step, never below 16), large ones
-    12 px larger (8 for the smallest), rows 4 px taller than their icons
-    (2 px when `compact`). The rows are set further apart where a large
+    minimum width) for QGIS's toolbar icon size `toolbar` (size_for: 24
+    gives 24 and 32, 32 gives 32 and 44, 48 gives 48 and 64); rows 4 px
+    taller than their icons (2 px when `compact`), as close as their
+    padding allows. The rows are set further apart only where a large
     button's icon and two-line label (`label` px high, by the UI font) need
-    more than their height, so a label is never cut short. 16 gives 16, 24
-    and 20; 24 gives 20, 32 and 24; 32 gives 28, 40 and 32. `exact`: small
-    buttons at `toolbar` itself, the large ones as without it (at least 8
-    px larger): 24 gives 24 and 32."""
-    small = max(16, round(toolbar * 5 / 6 / 4) * 4)
-    large = small + (12 if small >= 20 else 8)
-    if exact:
-        small = max(16, toolbar)
-        large = max(large, small + 8)
+    more than their height, so a label is never cut short; compact rows
+    have no gap otherwise (the ribbon no higher than its buttons need)."""
+    small = size_for(SMALL_BASE, toolbar)
+    large = max(size_for(LARGE_BASE, toolbar), small + 4)
     row = small + (2 if compact else 4)
     need = large + LABEL_ROOM + label
-    spacing = max(SPACING, -(-(need - ROWS * row) // (ROWS - 1)))
+    spacing = max(0 if compact else SPACING, -(-(need - ROWS * row) // (ROWS - 1)))
     return small, large, row, spacing, large + 24
 
 
-def set_sizes(toolbar, density="standard", label=DEFAULT_LABEL, exact=False):
+def set_sizes(toolbar, density="standard", label=DEFAULT_LABEL):
     """Use the sizes for toolbar icon size `toolbar` in `density` with
     two-line labels `label` px high (see ribbon_sizes); True when they
     changed."""
     global SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, BODY, LARGE_MIN_WIDTH  # pylint: disable=global-statement
-    global GROUP_MARGINS, DENSITY, LABEL_LINE, EXACT  # pylint: disable=global-statement
+    global GROUP_MARGINS, DENSITY, LABEL_LINE, CORNER_ICON  # pylint: disable=global-statement
     LABEL_LINE = label // 2
     compact = density == "compact"
-    sizes = ribbon_sizes(toolbar, compact, label, exact)
-    if (sizes == (SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, LARGE_MIN_WIDTH) and density == DENSITY
-            and exact == EXACT):
+    sizes = ribbon_sizes(toolbar, compact, label)
+    if sizes == (SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, LARGE_MIN_WIDTH) and density == DENSITY:
         return False
-    EXACT = exact
+    CORNER_ICON = size_for(CORNER_BASE, toolbar)
     SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, LARGE_MIN_WIDTH = sizes
     BODY = ROWS * ROW_HEIGHT + (ROWS - 1) * ROW_SPACING
     GROUP_MARGINS = COMPACT_MARGINS if compact else STANDARD_MARGINS
@@ -976,8 +973,7 @@ class StudioRibbon(QObject):
         self._caption_position = CAPTION_POSITION
         self._caption_names = CAPTION_NAMES
         self._shorts_taken = set()
-        # The ribbon's size and density settings (RIBBON_SIZES, DENSITIES).
-        self._size_choice = "auto"
+        # The ribbon's density setting (DENSITIES).
         self._density = DEFAULT_DENSITY
         self._corner = None
 
@@ -999,25 +995,21 @@ class StudioRibbon(QObject):
     def set_style(self, position, names, size, weight, ribbon_size="auto", density=DEFAULT_DENSITY):
         """The groups' names (where they go, which name shows, their font:
         studio_toolbars.POSITIONS, NAME_STYLES, TITLE_SIZES, WEIGHTS) and
-        the ribbon's size and density (RIBBON_SIZES, DENSITIES), as set in
-        the settings dialog. Pages are built again when any changed."""
+        the ribbon's density (DENSITIES), as set in the settings dialog
+        (`ribbon_size`: no longer used, sizes follow QGIS's icon size). Pages
+        are built again when any changed."""
         position = position if position in studio_toolbars.POSITIONS else CAPTION_POSITION
         names = names if names in studio_toolbars.NAME_STYLES else CAPTION_NAMES
         font = studio_toolbars.title_font(size, weight)
-        ribbon_size = ribbon_size if ribbon_size in RIBBON_SIZES else "auto"
         density = density if density in DENSITIES else DEFAULT_DENSITY
         changed = (font, position, names) != (self._caption_font, self._caption_position, self._caption_names)
         self._caption_font, self._caption_position, self._caption_names = font, position, names
-        self._size_choice, self._density = ribbon_size, density
+        self._density = density
         if self._ribbon is not None:
             self._apply_sizes(force=changed)
 
     def _toolbar_size(self):
-        """The toolbar icon size the ribbon's sizes stand for: its own size
-        setting, or QGIS's toolbar icon size."""
-        fixed = RIBBON_SIZES.get(self._size_choice)
-        if fixed is not None:
-            return fixed
+        """QGIS's toolbar icon size, which the ribbon's sizes follow."""
         window = self._window
         return window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
 
@@ -1035,8 +1027,7 @@ class StudioRibbon(QObject):
     def _apply_sizes(self, force=False):
         """Use the sizes and density set (set_sizes); every page is built
         again when they changed (or `force`)."""
-        changed = set_sizes(self._toolbar_size(), self._density, self._label_height(),
-                            self._size_choice == "qgis")
+        changed = set_sizes(self._toolbar_size(), self._density, self._label_height())
         if self._ribbon is None:
             return
         self._ribbon.set_density(self._density)
@@ -1066,7 +1057,7 @@ class StudioRibbon(QObject):
         self._window = window
         # Buttons in the sizes of QGIS's toolbar icon size (followed live)
         # or the ribbon's own size, in the density set.
-        set_sizes(self._toolbar_size(), self._density, self._label_height(), self._size_choice == "qgis")
+        set_sizes(self._toolbar_size(), self._density, self._label_height())
         window.iconSizeChanged.connect(self._icon_size_changed)
         self._hidden = []
         hidden_before = QgsSettings().value(HIDDEN_SETTING, [], type=list) or []
@@ -1683,7 +1674,7 @@ class StudioRibbon(QObject):
             widget = self._widget(self._corner, action, toolbar, "icon")
             if widget is None:
                 continue
-            if isinstance(widget, QToolButton) and SMALL_ICON > CORNER_ICON and not EXACT:
+            if isinstance(widget, QToolButton) and SMALL_ICON > CORNER_ICON:
                 # In the tab row: never taller than the medium size's.
                 widget.setIconSize(QSize(CORNER_ICON, CORNER_ICON))
                 widget.setFixedHeight(CORNER_ICON + ROW_HEIGHT - SMALL_ICON)
