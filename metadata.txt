@@ -43,7 +43,7 @@ changelog=
           - Colourful Pro: raster and mesh icons (layers, Raster and Mesh Calculator) sharp at every size: raster cells on whole pixels with thin white lines, mesh edges thin and white, vertex dots from 24 px.
           - Colourful Pro: label tools tell apart: Show/Hide Labels a label with an eye, Unplaced Labels a red label with a dashed frame (both showed the same label with a blue dot); Pin/Unpin a red upright pin (it was an empty outline).
           - Colourful Pro: text annotations drawn like the other annotation tools: a blue A with the point, the line or the box it is placed on.
-          - Colourful Pro: databases and web services drawn like the files: a pale blue database or globe behind (its lid or dome in view), the tag with the name in front, standing out past its sides.
+          - Colourful Pro: databases and web services drawn like the files: a pale blue database or globe behind (its lid or dome in view), the tag with the name in front, standing out past its sides; both fill the icon square, the tag the full width with larger letters (they read small in the Browser).
           - Colourful Pro: GIS drawings in one sober style: polygons in a muted sage, white square vertices, the point a tool is about in amber, where a feature was dashed grey; annotations are white callout cards; elevation a profile chart (axes, terrain line, earth-tone ground); a polygon with a hole a parcel with a lake-shaped ring.
           - Colourful Pro: Modify tools drawn on features: Move, Rotate and Scale show the feature before and after, Offset Curve, Chamfer/Fillet, Trim/Extend, Split Features and Parts, Reshape, Add and Delete Part.
           - Colourful Pro: every icon's outer outline a little darker (still 1 px).
