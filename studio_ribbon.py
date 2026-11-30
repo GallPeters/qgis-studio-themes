@@ -118,15 +118,16 @@ def size_for(base, toolbar):
     return max(16, round(base * toolbar / 24 / 4) * 4)
 
 
-# The ribbon's icons at QGIS's default icon size: small buttons QGIS's
-# toolbar size, large ones 32; the corner's buttons (Help) at most 20.
-SMALL_BASE, LARGE_BASE, CORNER_BASE = 24, 32, 20
+# The ribbon's icons at QGIS's default icon size: small buttons 16, large
+# ones 24 (as other ribbons: 1 : 1.5); the corner's buttons (Help) at most
+# the small ones' size.
+SMALL_BASE, LARGE_BASE, CORNER_BASE = 16, 24, 16
 
 
 def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL):
     """(small icon, large icon, row height, row spacing, large button
     minimum width) for QGIS's toolbar icon size `toolbar` (size_for: 24
-    gives 24 and 32, 32 gives 32 and 44, 48 gives 48 and 64); rows 4 px
+    gives 16 and 24, 32 gives 20 and 32, 48 gives 32 and 48); rows 4 px
     taller than their icons (2 px when `compact`), as close as their
     padding allows. The rows are set further apart only where a large
     button's icon and two-line label (`label` px high, by the UI font) need
