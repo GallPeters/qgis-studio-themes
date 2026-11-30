@@ -47,6 +47,7 @@ changelog=
           - Colourful Pro: GIS drawings in one sober style: polygons in a muted sage, white square vertices, the point a tool is about in amber, where a feature was dashed grey; annotations are white callout cards; elevation a profile chart (axes, terrain line, earth-tone ground); a polygon with a hole a parcel with a lake-shaped ring.
           - Colourful Pro: Modify tools drawn on features: Move, Rotate and Scale show the feature before and after, Offset Curve, Chamfer/Fillet, Trim/Extend, Split Features and Parts, Reshape, Add and Delete Part.
           - Colourful Pro: every icon's outer outline a little darker (still 1 px).
+          - Settings: Panel icons and Ribbon size have a Follow QGIS icon size choice: panels, their toolbars and dialog page lists keep QGIS's own sizes, the ribbon's small buttons are exactly QGIS's toolbar size (its large buttons stay large). With both set, icons are sized as in QGIS itself. Defaults unchanged (Auto).
 
      ** v1.6 (25.11.2026):
           - New defaults: ribbon interface, Colourful Pro icons, compact ribbon density, group names auto, 9 px names.
