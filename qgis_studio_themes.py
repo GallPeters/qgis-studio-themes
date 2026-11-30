@@ -44,7 +44,8 @@ from qgis.PyQt.QtWidgets import (
 from . import studio_icons, studio_pro, studio_toolbars
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, RIBBON_SIZES, StudioRibbon
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
+from .studio_ribbon import size_for as studio_ribbon_size_for
 from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
 from .studio_tokens import code_editor_ini, is_dark, parse_color, parse_tokens, render, resolve_tokens
 
@@ -85,8 +86,8 @@ INTERFACE_SETTING = "studio_themes/interface"
 INTERFACES = ("toolbars", "ribbon")
 WEIGHT_SETTING = "studio_themes/toolbarNameWeight"
 # The ribbon's group names: where they go and which name shows, set apart
-# from the toolbar names' (the font is shared), and the ribbon's size and
-# density (studio_ribbon RIBBON_SIZES, DENSITIES).
+# from the toolbar names' (the font is shared), and the ribbon's density
+# (studio_ribbon DENSITIES). (RIBBON_SIZE_SETTING: no longer used.)
 RIBBON_POSITION_SETTING = "studio_themes/ribbonNamePosition"
 RIBBON_NAMES_SETTING = "studio_themes/ribbonNameText"
 RIBBON_SIZE_SETTING = "studio_themes/ribbonSize"
@@ -97,14 +98,12 @@ COMPACT_SETTING = "studio_themes/compactSizes"
 # Below this many (logical) pixels per inch every pixel is physically large,
 # e.g. a 1920x1200 desktop monitor (~95 PPI) against a 14" laptop (~160).
 COMPACT_MAX_PPI = 120
-# The panels' icons (Browser, Layers, Processing Toolbox and the panels'
-# toolbars), Settings > Panel icons: "auto" (DOCK_ICON_SIZE, a step larger
-# per larger icon size setting, on every screen) or at least that many px,
-# for large low-density screens where 20 px icons read small; or "qgis":
-# QGIS's own sizes (panel trees, panels' toolbars and dialog page lists as
-# QGIS draws them, the plugin sets none).
-PANEL_ICON_SETTING = "studio_themes/panelIconSize"
-PANEL_ICON_SIZES = ("auto", "qgis", "24", "28", "32")
+# Icon sizes follow QGIS's Icon size (Settings > Options > General) by one
+# rule (icon_size_for): each kind of icon has its size at QGIS's default
+# 24 (QGIS's own: panels 16, dialog page lists 28; the ribbon's small
+# buttons 24, large 32) and grows in proportion. (The Panel icons and
+# Ribbon size settings of earlier v1.7 builds are gone; their stored
+# values are ignored.)
 
 
 # The Layer Styling and Dev Tools rails' width, as last dragged (px; 0:
@@ -176,36 +175,17 @@ def set_rail_width(rail, width, minimum):
     rail.setMaximumWidth(width)
 
 
-def panel_icon_minimum():
-    """The smallest panel icon size set (0: Auto)."""
-    value = QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str)
-    return int(value) if value.isdigit() and value in PANEL_ICON_SIZES else 0
-
-
-def panel_icons_follow_qgis():
-    """Settings > Panel icons is "Follow QGIS icon size"."""
-    return QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str) == "qgis"
+def icon_size_for(base, toolbar):
+    """An icon `base` px at QGIS's default icon size (24) for QGIS's icon
+    size `toolbar`: in proportion, on a 4 px step, at least 16."""
+    return studio_ribbon_size_for(base, toolbar)
 
 MENU_BAR_EXTRA_PT = 1
 COMPACT_MENU_BAR_EXTRA_PT = 0.5
-# Icon size of toolbars inside panels (QGIS uses 16 px there), on every
-# screen, a step larger per larger icon size setting (set in code, see
-# IconSwapper._panel_toolbar: a stylesheet size would undo the steps
-# whenever Qt polishes a panel again).
-DOCK_ICON_SIZE = 20
-# On large low-density (compact) screens too (QGIS's 16 px read small
-# there; 24 px looked oversized next to the ribbon's 20 px buttons): the
-# provider and file icons show their names from 20 px
-# (studio_icons.LETTERS_FROM).
-COMPACT_DOCK_ICON_SIZE = 20
-# Only trees the plugin sizes (studioPanelIcons="theme", set by
-# IconSwapper._panel_tree): with Panel icons "Follow QGIS icon size" they are
-# marked "qgis" and keep QGIS's own size when Qt polishes them again.
-PANEL_ICON_RULES = (
-    'QgsBrowserTreeView[studioPanelIcons="theme"], QgsLayerTreeView[studioPanelIcons="theme"], '
-    'QgsProcessingToolboxTreeView[studioPanelIcons="theme"]'
-    " { qproperty-iconSize: 20px 20px; }"
-)
+# The panels' icon sizes are set in code only (IconSwapper._panel_tree,
+# _panel_toolbar): a stylesheet size would undo them whenever Qt polishes a
+# panel again.
+PANEL_ICON_RULES = ""
 
 # QGIS adds these rules to the main window's own stylesheet when it starts
 # with a theme that is not registered yet (ours register a moment later).
@@ -1124,7 +1104,7 @@ class IconSwapper(QObject):
         self._masks = {}
         # QGIS's toolbar and dialog page list icon sizes, which get PNGs of
         # their own.
-        self._extra_sizes = (24, self.PAGE_LIST_ICON)
+        self._extra_sizes = (24, self.PAGE_LIST_ICON, self.PANEL_ICON)
         self._main_window = None
         self._scanned = []
         self._names = {}
@@ -1303,73 +1283,50 @@ class IconSwapper(QObject):
         toolbar = window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
         return toolbar, self._list_size(), self._tree_size()
 
-    # Dialog page lists (Layer Properties, Data Source Manager...): 24 px
-    # icons instead of QGIS's toolbar size plus 4 (28 px at the default 24).
-    # (20 px let a 760 px Layer Properties dialog show all its pages without
-    # scrolling, but read small; the lists scroll.) The Layer Styling and
-    # Dev Tools rails share the list's name and take the panels' size
-    # (_tree_size: the Panel icons setting too), wide enough for it. Larger
-    # icon size settings make them a step larger, as the panel trees
-    # (TREE_STEPS).
+    # Dialog page lists (Layer Properties, Data Source Manager...): QGIS's
+    # 28 px at its default icon size, growing with it (icon_size_for). The
+    # Layer Styling and Dev Tools rails share the list's name and take the
+    # panels' size (_tree_size), wide enough for it.
     # The Options dialog (and others built like it) shows its pages in a
     # tree, mOptionsTreeView: the same size.
     PAGE_LISTS = frozenset({"mOptionsListWidget", "mOptListWidget", "mOptionsTreeView"})
-    PAGE_LIST_ICON = 24
+    PAGE_LIST_ICON = 28
     RAILS = ("QgsLayerStylingWidget", "QgsDevToolsPanelWidget")
 
-    def _list_size(self):
-        """Icon size of dialog page lists, as set by _page_list (Panel icons
-        "Follow QGIS icon size": QGIS's own, its toolbar size plus 4)."""
-        if panel_icons_follow_qgis():
-            window = self._main_window
-            return (window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24) + 4
-        return QgsApplication.scaleIconSize(self.PAGE_LIST_ICON) + self._size_step()
-
-    def _size_step(self):
-        """How much larger than at the default the lists and trees are for
-        QGIS's toolbar icon size (TREE_STEPS)."""
+    def _toolbar(self):
+        """QGIS's toolbar icon size (Settings > Options > General)."""
         window = self._main_window
-        toolbar = window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
-        return next((px for limit, px in self.TREE_STEPS if toolbar <= limit), 16)
+        return window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
 
-    # The main panel trees (Browser, Layers, Processing Toolbox): their
-    # icons follow QGIS's toolbar icon size, which QGIS applies to toolbars
-    # only, from the theme's own size for them (PANEL_ICON_RULES: 20 px on
-    # every screen; compact screens' 16 px read small on large monitors),
-    # a step larger per larger setting, at least the Panel icons setting.
+    def _list_size(self):
+        """Icon size of dialog page lists (PAGE_LIST_ICON at QGIS's default)."""
+        return icon_size_for(self.PAGE_LIST_ICON, self._toolbar())
+
+    # The main panel trees (Browser, Layers, Processing Toolbox) and the
+    # panels' toolbars: PANEL_ICON at QGIS's default icon size (QGIS's own
+    # 16), growing with it (QGIS keeps the trees at 16 at every size).
     PANEL_TREES = ("QgsBrowserTreeView", "QgsLayerTreeView", "QgsProcessingToolboxTreeView")
-    TREE_STEPS = ((24, 0), (32, 4), (48, 8))  # (toolbar size up to, extra px); above: 16
-
-    def _panel_base(self):
-        """Panel icons' size at QGIS's default icon size (Auto)."""
-        return COMPACT_DOCK_ICON_SIZE if self._compact_screens else DOCK_ICON_SIZE
+    PANEL_ICON = 16
 
     def _tree_size(self):
-        """Icon size of the main panel trees for QGIS's toolbar icon size
-        (Panel icons "Follow QGIS icon size": QGIS's 16 px)."""
-        if panel_icons_follow_qgis():
-            return 16
-        return max(self._panel_base() + self._size_step(), panel_icon_minimum())
+        """Icon size of the main panel trees and the panels' toolbars."""
+        return icon_size_for(self.PANEL_ICON, self._toolbar())
 
     def _panel_tree(self, view):
-        """Give a main panel tree the icon size of QGIS's icon size setting
-        (see _tree_size); its own size is restored with the theme."""
+        """Give a main panel tree its size for QGIS's icon size setting (see
+        _tree_size); its own size is restored with the theme."""
         if not any(view.inherits(name) for name in self.PANEL_TREES):
             return
         if id(view) not in self._trees:
             self._trees[id(view)] = (view, view.iconSize())
-        follow = panel_icons_follow_qgis()
-        view.setProperty("studioPanelIcons", "qgis" if follow else "theme")
-        target = self._trees[id(view)][1] if follow else QSize(self._tree_size(), self._tree_size())
-        if view.iconSize() != target:
-            view.setIconSize(target)
+        size = self._tree_size()
+        if view.iconSize() != QSize(size, size):
+            view.setIconSize(QSize(size, size))
 
     def _panel_toolbar(self, toolbar):
-        """A panel's toolbar (Browser, Layers, Identify Results...): icons of
-        at least DOCK_ICON_SIZE, a step larger per larger icon size setting
-        (QGIS gives them 16 px at the default, small beside everything else),
-        on every screen; never smaller than QGIS's own size for them. Its
-        own size is restored with the theme."""
+        """A panel's toolbar (Browser, Layers, Identify Results...): the
+        panel trees' size (see _tree_size). Its own size is restored with
+        the theme."""
         parent = toolbar.parentWidget()
         while parent is not None and not isinstance(parent, QDockWidget):
             parent = parent.parentWidget()
@@ -1377,12 +1334,8 @@ class IconSwapper(QObject):
             return
         if id(toolbar) not in self._panel_bars:
             self._panel_bars[id(toolbar)] = (toolbar, toolbar.iconSize())
-        if panel_icons_follow_qgis():  # QGIS's own size for them
-            if toolbar.iconSize() != self._panel_bars[id(toolbar)][1]:
-                toolbar.setIconSize(self._panel_bars[id(toolbar)][1])
-            return
-        size = max(self._panel_base() + self._size_step(), panel_icon_minimum())
-        if toolbar.iconSize().width() < size:
+        size = self._tree_size()
+        if toolbar.iconSize() != QSize(size, size):
             toolbar.setIconSize(QSize(size, size))
 
     def _panel_search(self, field):
@@ -1435,10 +1388,7 @@ class IconSwapper(QObject):
 
     def _size_page_list(self, widget):
         rail = id(widget) in self._rails
-        if panel_icons_follow_qgis():  # QGIS's own size, as it was
-            size = self._page_lists[id(widget)][1].width()
-        else:
-            size = self._tree_size() if rail else self._list_size()
+        size = self._tree_size() if rail else self._list_size()
         if widget.iconSize() != QSize(size, size):
             widget.setIconSize(QSize(size, size))
         if rail:
@@ -2730,13 +2680,6 @@ class SettingsDialog(QDialog):
         ("color_pro", "Colourful Pro"),
         ("classic", "QGIS classic"),
     )
-    RIBBON_SIZES = (
-        ("auto", "Auto: from QGIS's icon size (default)"),
-        ("qgis", "Follow QGIS icon size (small buttons at QGIS's size)"),
-        ("small", "Small"),
-        ("medium", "Medium"),
-        ("large", "Large"),
-    )
     DENSITIES = (
         ("compact", "Compact (default)"),
         ("standard", "Standard"),
@@ -2756,13 +2699,6 @@ class SettingsDialog(QDialog):
         ("full", "Full"),
         ("short", "Short (up to four letters)"),
     )
-    PANEL_ICONS = (
-        ("auto", "Auto: 20 px, larger with QGIS's icon size (default)"),
-        ("qgis", "Follow QGIS icon size (as QGIS draws them)"),
-        ("24", "At least 24 px"),
-        ("28", "At least 28 px"),
-        ("32", "At least 32 px"),
-    )
     WEIGHTS = (
         ("bold", "Bold"),
         ("regular", "Regular"),
@@ -2779,7 +2715,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("QGIS Studio Themes Settings")
         self.setMinimumWidth(460)
         _position, _names, size, weight = plugin.label_style()
-        _position, _names, _size, _weight, ribbon_size, density = plugin.ribbon_style()
+        _position, _names, _size, _weight, _ribbon_size, density = plugin.ribbon_style()
         self._interface = self._combo(self.INTERFACES, plugin.interface())
         self._icon_style = self._combo(self.ICON_STYLES, plugin.icon_style())
         self._icon_style.setToolTip(
@@ -2787,20 +2723,7 @@ class SettingsDialog(QDialog):
             "objects' own soft colours, outlines in each object's colour and a flat shadow. "
             "QGIS classic: QGIS's own icons."
         )
-        self._ribbon_size = self._combo(self.RIBBON_SIZES, ribbon_size)
-        self._ribbon_size.setToolTip(
-            "The ribbon's icons and rows: Auto derives them from QGIS's toolbar icon size (Options > "
-            "General), small buttons a little smaller; Follow QGIS icon size gives the small buttons "
-            "exactly that size (the large ones stay large); or a size of their own."
-        )
         self._density = self._combo(self.DENSITIES, density)
-        self._panel_icons = self._combo(
-            self.PANEL_ICONS, QgsSettings().value(PANEL_ICON_SETTING, "auto", type=str))
-        self._panel_icons.setToolTip(
-            "The icons of the Browser, Layers and Processing Toolbox panels, of the panels' "
-            "toolbars and of dialogs' page lists. Follow QGIS icon size keeps QGIS's own sizes. "
-            "On a large monitor (big pixels), a larger size reads sharper and clearer."
-        )
         self._density.setToolTip(
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
@@ -2815,8 +2738,6 @@ class SettingsDialog(QDialog):
         self._form = form = QFormLayout()
         form.addRow("Interface", self._interface)
         form.addRow("Icons", self._icon_style)
-        form.addRow("Panel icons", self._panel_icons)
-        form.addRow("Ribbon size", self._ribbon_size)
         form.addRow("Ribbon density", self._density)
         form.addRow("Toolbar name position", self._position)
         form.addRow("Toolbar name", self._names)
@@ -2837,12 +2758,10 @@ class SettingsDialog(QDialog):
         layout.addWidget(buttons)
         self._load_names()
         self._fit_names()
-        for combo in (self._position, self._names, self._size, self._weight, self._ribbon_size, self._density):
+        for combo in (self._position, self._names, self._size, self._weight, self._density):
             combo.currentIndexChanged.connect(self._changed)
         self._interface.currentIndexChanged.connect(self._interface_changed)
         self._icon_style.currentIndexChanged.connect(self._icon_style_changed)
-        self._panel_icons.currentIndexChanged.connect(
-            lambda _index: self._plugin.set_panel_icon_size(self._panel_icons.currentData()))
 
     @staticmethod
     def _combo(choices, current):
@@ -2887,7 +2806,7 @@ class SettingsDialog(QDialog):
         if self._ribbon():
             self._plugin.set_label_font(size, weight)
             self._plugin.set_ribbon_style(
-                position, names, self._ribbon_size.currentData(), self._density.currentData())
+                position, names, "auto", self._density.currentData())
         else:
             self._plugin.set_label_style(position, names, size, weight)
         self._plugin.settings_changed()
@@ -2907,7 +2826,6 @@ class SettingsDialog(QDialog):
                 label.setText(text)
         self._position.setItemText(
             self._position.findData("bottom"), self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"])
-        self._ribbon_size.setEnabled(ribbon)
         self._density.setEnabled(ribbon)
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
@@ -3437,13 +3355,12 @@ class QgisStudioThemesPlugin:
         _position, _names, size, weight = QgisStudioThemesPlugin.label_style()
         position = settings.value(RIBBON_POSITION_SETTING, CAPTION_POSITION, type=str)
         names = settings.value(RIBBON_NAMES_SETTING, CAPTION_NAMES, type=str)
-        ribbon_size = settings.value(RIBBON_SIZE_SETTING, "auto", type=str)
         density = settings.value(RIBBON_DENSITY_SETTING, DEFAULT_DENSITY, type=str)
         return (
             position if position in POSITIONS else CAPTION_POSITION,
             names if names in NAME_STYLES else CAPTION_NAMES,
             size, weight,
-            ribbon_size if ribbon_size in RIBBON_SIZES else "auto",
+            "auto",  # sizes follow QGIS's icon size (Ribbon size setting removed)
             density if density in DENSITIES else DEFAULT_DENSITY,
         )
 
@@ -3667,14 +3584,6 @@ class QgisStudioThemesPlugin:
 
     def _screen_added(self, screen):
         self._hook_screen(screen)
-        self._sizes_changed()
-
-    def set_panel_icon_size(self, value):
-        """Settings > Panel icons: store it and resize the panels' icons
-        (their masks are drawn in the background)."""
-        if value not in PANEL_ICON_SIZES:
-            return
-        QgsSettings().setValue(PANEL_ICON_SETTING, value)
         self._sizes_changed()
 
     def _sizes_changed(self, *_args):
