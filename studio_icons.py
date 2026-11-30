@@ -3686,6 +3686,26 @@ _SYSTEM = ('<rect x="1.5" y="2.5" width="21" height="14.5" rx="1.2" fill="#5d687
            '<rect x="3.5" y="4.5" width="17" height="10.5" fill="#7fb0e0" stroke="none"/>'
            '<path d="M9.5 17L8.5 21.5H15.5L14.5 17Z" fill="#8b96a3" stroke="#000000"/>'
            '<path d="M6 21.5H18" fill="none" stroke="#000000"/>')
+# Drawings that fill the square (the Tabler ones were narrow or spindly:
+# Dev Tools' rail showed them small beside the puzzle piece).
+# A database: a wide blue drum, its lid and two rings.
+_DATABASE = ('<path d="M1.5 4.5V19.5A10.5 3.5 0 0 0 22.5 19.5V4.5" fill="#6193c9" stroke="#000000"/>'
+             '<ellipse cx="12" cy="4.5" rx="10.5" ry="3.5" fill="#a0c0e2" stroke="#000000"/>'
+             '<path d="M1.5 10A10.5 3.5 0 0 0 22.5 10M1.5 15A10.5 3.5 0 0 0 22.5 15" fill="none" stroke="#000000"/>')
+# A network: a large globe on a short stem, joined to a line by a green node.
+_NETWORK = ('<circle cx="12" cy="9" r="8.5" fill="#a0c0e2" stroke="#000000"/>'
+            '<path d="M12 .5C7.5 3.5 7.5 14.5 12 17.5M12 .5C16.5 3.5 16.5 14.5 12 17.5M4.5 5H19.5M3.5 9H20.5'
+            'M4.5 13H19.5M12 17.5V20" fill="none" stroke="#000000"/>'
+            '<rect x="1.5" y="20.2" width="21" height="1.6" fill="#5d6874" stroke="#000000"/>'
+            '<circle cx="12" cy="21" r="2.2" fill="#66a466" stroke="#000000"/>')
+# A stopwatch: a grey bezel round a white face, crown and side button, a hand.
+_STOPWATCH = ('<rect x="9.5" y=".5" width="5" height="2.5" rx=".6" fill="#8b96a3" stroke="#000000"/>'
+              '<path d="M18.2 5.6L20.3 3.5L22.4 5.6L20.3 7.7Z" fill="#8b96a3" stroke="#000000"/>'
+              '<circle cx="12" cy="13" r="10" fill="#8b96a3" stroke="#000000"/>'
+              '<circle cx="12" cy="13" r="8" fill="#ffffff" stroke="#000000"/>'
+              '<path d="M12 6.5V8M12 18V19.5M5.5 13H7M17 13H18.5" fill="none" stroke="#5d6874"/>'
+              '<path d="M12 13L15.5 8.5" fill="none" stroke="#d9534a"/>'
+              '<circle cx="12" cy="13" r="1.3" fill="#3a3d42" stroke="none"/>')
 
 
 def _zip_file(px, mode):  # pylint: disable=unused-argument
@@ -3865,6 +3885,7 @@ PRO_DRAWN = {
     "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
     "file-zip": _zip_file, "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
+    "database": _drawn(_DATABASE), "network": _drawn(_NETWORK), "stopwatch": _drawn(_STOPWATCH),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},
