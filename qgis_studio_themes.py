@@ -100,7 +100,7 @@ COMPACT_SETTING = "studio_themes/compactSizes"
 COMPACT_MAX_PPI = 120
 # Icon sizes follow QGIS's Icon size (Settings > Options > General) by one
 # rule (icon_size_for): each kind of icon has its size at QGIS's default
-# 24 (panels 16 as QGIS, dialog page lists 24; the ribbon's small buttons
+# 24 (panels 16 as QGIS, dialog page lists 16; the ribbon's small buttons
 # 16, large 24) and grows in proportion. (The Panel icons and
 # Ribbon size settings of earlier v1.7 builds are gone; their stored
 # values are ignored.)
@@ -1283,14 +1283,14 @@ class IconSwapper(QObject):
         toolbar = window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
         return toolbar, self._list_size(), self._tree_size()
 
-    # Dialog page lists (Layer Properties, Data Source Manager...): 24 px at
+    # Dialog page lists (Layer Properties, Data Source Manager...): 16 px at
     # QGIS's default icon size (QGIS: 28), growing with it (icon_size_for). The
     # Layer Styling and Dev Tools rails share the list's name and take the
     # panels' size (_tree_size), wide enough for it.
     # The Options dialog (and others built like it) shows its pages in a
     # tree, mOptionsTreeView: the same size.
     PAGE_LISTS = frozenset({"mOptionsListWidget", "mOptListWidget", "mOptionsTreeView"})
-    PAGE_LIST_ICON = 24
+    PAGE_LIST_ICON = 16
     RAILS = ("QgsLayerStylingWidget", "QgsDevToolsPanelWidget")
 
     def _toolbar(self):
