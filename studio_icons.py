@@ -3082,16 +3082,18 @@ def _tag_colour(colour):
     return darker
 
 
-def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT):
+def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT, sides=(TAG_LEFT, TAG_RIGHT),
+              text_width=TAG_WIDTH, font_max=TAG_FONT_MAX):
     """A coloured tag across the whole square from `top`, its label in
     white letters as large as fits (drawn by Qt at the icon's own size,
     clear at every size, as in the ribbon)."""
     letters = label.replace("&lt;", "<").replace("&gt;", ">")
     colour = _tag_colour(colour)
-    band = (f'<rect x="{TAG_LEFT}" y="{top}" width="{TAG_RIGHT - TAG_LEFT}" height="{height}" rx="1.5" '
+    left, right = sides
+    band = (f'<rect x="{left}" y="{top}" width="{right - left}" height="{height}" rx="1.5" '
             f'fill="{colour}" stroke="#000000"/>')
     width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
-    font = round(min(TAG_FONT_MAX, TAG_WIDTH / width), 2)
+    font = round(min(font_max, text_width / width), 2)
     return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
             f'{_FONT} fill="#ffffff" stroke="none">{label}</text>')
 
@@ -3234,10 +3236,18 @@ def _tag(text, colour):
 # Databases and web services, drawn like the files: a plain shape behind (a
 # pale blue database or globe, narrower than the tag so the tag stands out
 # past its sides, as a tag does on a page) and the tag in the type's colour
-# with its short name (letters, no vendor logos: those are trademarks). The
-# tag sits low (STORE_TAG_TOP), leaving the lid of the database and the dome
-# of the globe in view, so the kind reads at a glance.
-STORE_TAG_TOP = 12
+# with its short name (letters, no vendor logos: those are trademarks). Both
+# fill the square (they read small in the Browser at 20 px when they did
+# not): the shape from the top edge down, the tag the full width and low
+# (STORE_TAG_TOP), leaving the lid of the database and the dome of the
+# globe in view, so the kind reads at a glance.
+STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES = 11, 12, (0.5, 23.5)
+STORE_TEXT_WIDTH, STORE_FONT_MAX = 21.5, 12.5
+
+
+def _store_tag(label, colour, px):
+    return _tag_band(label, colour, px, STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES,
+                     STORE_TEXT_WIDTH, STORE_FONT_MAX)
 
 
 def _database_tag(label, colour):
@@ -3246,10 +3256,10 @@ def _database_tag(label, colour):
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<path d="M4 4.5V20A8 2.5 0 0 0 20 20V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="4.5" rx="8" ry="3" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
-                            '<path d="M4 9A8 2.5 0 0 0 20 9" fill="none" stroke="#000000"/>'
-                        + _tag_band(label, colour, px, STORE_TAG_TOP))
+        return _pro_svg(px, f'<path d="M1.5 4.5V20A10.5 3 0 0 0 22.5 20V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
+                            '<path d="M1.5 9A10.5 3 0 0 0 22.5 9" fill="none" stroke="#000000"/>'
+                        + _store_tag(label, colour, px))
     return draw
 
 
@@ -3259,10 +3269,10 @@ def _globe_tag(label, colour):
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<circle cx="12" cy="10.5" r="9" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            '<path d="M12 1.5C8 4.5 8 16.5 12 19.5M12 1.5C16 4.5 16 16.5 12 19.5M12 1.5V19.5'
-                            'M4.2 6H19.8M3 10.5H21" fill="none" stroke="#000000"/>'
-                        + _tag_band(label, colour, px, STORE_TAG_TOP))
+        return _pro_svg(px, f'<circle cx="12" cy="11.5" r="11" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            '<path d="M12 .5C7 4 7 19 12 22.5M12 .5C17 4 17 19 12 22.5M12 .5V22.5'
+                            'M2.6 5.5H21.4M1 11.5H23" fill="none" stroke="#000000"/>'
+                        + _store_tag(label, colour, px))
     return draw
 
 
