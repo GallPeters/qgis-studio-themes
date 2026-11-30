@@ -238,24 +238,24 @@ ICON_MAP = {
     "mActionEditPaste.svg": "clipboard",
     "mActionUndo.svg": "arrow-back-up",
     "mActionRedo.svg": "arrow-forward-up",
-    "mActionMoveFeature.svg": "arrows-move",
-    "mActionMoveFeaturePoint.svg": "arrows-move",
-    "mActionMoveFeatureCopyPoint.svg": "arrows-move+plus",
-    "mActionRotateFeature.svg": "rotate-clockwise",
-    "mActionScaleFeature.svg": "arrows-diagonal",
+    "mActionMoveFeature.svg": "feat-move",
+    "mActionMoveFeaturePoint.svg": "feat-move",
+    "mActionMoveFeatureCopyPoint.svg": "feat-move+plus",
+    "mActionRotateFeature.svg": "feat-rotate",
+    "mActionScaleFeature.svg": "feat-scale",
     "mActionSimplify.svg": "simplify",
     "mActionAddRing.svg": "ring-polygon+plus",
     "mActionFillRing.svg": "ring-polygon+check",
     "mActionDeleteRing.svg": "ring-polygon+x",
-    "mActionAddPart.svg": "squares+plus",
-    "mActionDeletePart.svg": "squares+x",
-    "mActionReshape.svg": "vector-bezier-2",
-    "mActionOffsetCurve.svg": "baseline-density-medium",
-    "mActionChamferFillet.svg": "border-corner-rounded",
+    "mActionAddPart.svg": "feat-parts+plus",
+    "mActionDeletePart.svg": "feat-parts+x",
+    "mActionReshape.svg": "feat-reshape",
+    "mActionOffsetCurve.svg": "feat-offset",
+    "mActionChamferFillet.svg": "feat-chamfer",
     "mActionReverseLine.svg": "reverse-line",
-    "mActionTrimExtendFeature.svg": "arrow-autofit-width",
-    "mActionSplitFeatures.svg": "slice",
-    "mActionSplitParts.svg": "slice+dot",
+    "mActionTrimExtendFeature.svg": "feat-trim",
+    "mActionSplitFeatures.svg": "feat-split",
+    "mActionSplitParts.svg": "feat-split+dot",
     "mActionMergeFeatures.svg": "dissolve",
     "mActionMergeFeatureAttributes.svg": "arrow-merge",
     "mActionRotatePointSymbols.svg": "rotate-dot",
@@ -577,7 +577,7 @@ ICON_MAP = {
     "mActionAddMap.svg": "map+star",
     "mActionAddNodesItem.svg": "vector-spline",
     "mActionAddTable.svg": "table",
-    "mActionElevationProfile.svg": "mountain",
+    "mActionElevationProfile.svg": "elev-below",
     "mActionLabel.svg": "typography",
     "mLayoutItemLabel.svg": "typography",
     "mLayoutItemMap.svg": "map",
@@ -865,7 +865,7 @@ ICON_MAP = {
     "mIndicatorNotes.svg": "notes", "mIndicatorOffline.svg": "cloud+x", "mIndicatorTemporal.svg": "clock",
     "mIndicatorTimeFromProject.svg": "clock", "mItemBookmark.svg": "bookmark",
     "mLayoutItem.svg": "frame", "mLayoutItem3DMap.svg": "cube", "mLayoutItemChart.svg": "chart-bar",
-    "mLayoutItemElevationProfile.svg": "mountain", "mLayoutItemHtml.svg": "html",
+    "mLayoutItemElevationProfile.svg": "elev-below", "mLayoutItemHtml.svg": "html",
     "mLayoutItemLegend.svg": "list-details", "mLayoutItemMarker.svg": "map-pin", "mLayoutItemPicture.svg": "photo",
     "mLayoutItemPolygon.svg": "polygon", "mLayoutItemPolyline.svg": "line", "mLayoutItemScaleBar.svg": "scalebar",
     "mLayoutItemShapeEllipse.svg": "oval", "mLayoutItemShapeRectangle.svg": "rectangle",
@@ -933,7 +933,7 @@ ICON_MAP = {
     "ribbon/3d.svg": "cube",
     "ribbon/filter.svg": "filter",
     "ribbon/measure.svg": "ruler-measure",
-    "ribbon/elevation.svg": "mountain",
+    "ribbon/elevation.svg": "elev-below",
     "ribbon/decorations.svg": "frame",
     "ribbon/preview.svg": "eye", "ribbon/scale-visibility.svg": "eye+search",
     "ribbon/panels.svg": "layout-sidebar",
@@ -1497,6 +1497,10 @@ GLYPH_ALIASES = {
     "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
     "db-postgres": "database", "db-oracle": "database", "db-mssql": "database", "db-hana": "database",
     "db-spatialite": "feather", "web-wms": "world", "web-wfs": "world-share", "web-wcs": "world-download",
+    "feat-move": "arrows-move", "feat-rotate": "rotate-clockwise", "feat-scale": "arrows-diagonal",
+    "feat-offset": "baseline-density-medium", "feat-chamfer": "border-corner-rounded",
+    "feat-trim": "arrow-autofit-width", "feat-split": "slice", "feat-reshape": "vector-bezier-2",
+    "feat-parts": "squares",
     "annotation": "note", "label-eye": "eye", "label-unplaced": "abc", "text-point": "typography",
     "text-line": "text-direction-ltr", "text-rect": "text-size", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
     "calc-raster": "math", "calc-mesh": "math-function", "calc-field": "calculator",
@@ -3144,11 +3148,11 @@ def _browser_www(px, mode):  # pylint: disable=unused-argument
 
 
 def _annotation(px, mode):  # pylint: disable=unused-argument
-    """Annotation layer: a yellow callout with lines of text, its tail
-    pinned to a red point on the map."""
-    return _pro_svg(px, '<path d="M8 1.5H21A1.5 1.5 0 0 1 22.5 3V13A1.5 1.5 0 0 1 21 14.5H13L5 20.5L9 14.5H8'
-                        'A1.5 1.5 0 0 1 6.5 13V3A1.5 1.5 0 0 1 8 1.5Z" fill="#f2cf63" stroke="#000000"/>'
-                        '<path d="M9.5 5.5H19.5M9.5 9H16.5" fill="none" stroke="#000000"/>'
+    """Annotation layer: a white callout card (a pale blue title bar,
+    lines of text), its tail pinned to a red point on the map."""
+    return _pro_svg(px, '<path d="M6.5 1.5H22.5V14.5H13L6 20.5L9 14.5H6.5Z" fill="#ffffff" stroke="#000000"/>'
+                        '<path d="M6.5 1.5H22.5V4.5H6.5Z" fill="#a3c4eb" stroke="#000000"/>'
+                        '<path d="M9 8H20M9 11H16.5" fill="none" stroke="#5d6874"/>'
                         '<circle cx="4" cy="20.5" r="2.5" fill="#d9534a" stroke="#000000"/>')
 
 
@@ -3227,77 +3231,38 @@ def _tag(text, colour):
     return draw
 
 
-# Inter SemiBold's capitals and digits (em): left bearing and ink width,
-# measured with QRawFont (studio_icons has no Qt: masks are drawn in threads).
-_INK = {"A": (0.024, 0.679), "B": (0.073, 0.542), "C": (0.05, 0.64), "D": (0.073, 0.598), "E": (0.073, 0.475),
-        "F": (0.073, 0.466), "G": (0.05, 0.646), "H": (0.073, 0.599), "I": (0.073, 0.13), "J": (0.038, 0.469),
-        "K": (0.073, 0.604), "L": (0.073, 0.452), "M": (0.073, 0.776), "N": (0.073, 0.613), "O": (0.05, 0.668),
-        "P": (0.073, 0.528), "Q": (0.05, 0.668), "R": (0.073, 0.555), "S": (0.046, 0.558), "T": (0.041, 0.579),
-        "U": (0.073, 0.59), "V": (0.024, 0.679), "W": (0.024, 0.971), "X": (0.026, 0.668), "Y": (0.024, 0.665),
-        "Z": (0.057, 0.54), "0": (0.05, 0.559), "1": (0.046, 0.304), "2": (0.062, 0.501), "3": (0.052, 0.534),
-        "4": (0.052, 0.565), "5": (0.051, 0.511), "6": (0.05, 0.539), "7": (0.041, 0.495), "8": (0.05, 0.54),
-        "9": (0.05, 0.539)}
-
-
-def _shape_letters(label, cx, cy, width, cap, px):
-    """White capitals centred on (cx, cy) filling the shape: each letter
-    placed on its own with a gap of at least LETTER_GAP_PX device pixels
-    (or LETTER_GAP em) between their inks, so they never run together at
-    16 px; as large as `width` units allow, then stretched up (at most
-    LETTER_STRETCH) until they are `cap` units high."""
-    final = getattr(_ICON_TARGET, "size", None) or px
-    inks = [_INK.get(c, (0.05, 0.6)) for c in label]
-    font = cap / CAP_HEIGHT
-    for _ in range(3):  # the em gap depends on the font size
-        gap = max(LETTER_GAP_PX * 24 / final, LETTER_GAP * font)
-        font = min(cap / CAP_HEIGHT, (width - gap * (len(label) - 1)) / sum(w for _l, w in inks))
-    gap = max(LETTER_GAP_PX * 24 / final, LETTER_GAP * font)
-    stretch = min(LETTER_STRETCH, cap / (CAP_HEIGHT * font))
-    x = -(font * sum(w for _l, w in inks) + gap * (len(label) - 1)) / 2
-    out = []
-    for c, (left, ink) in zip(label, inks):
-        out.append(f'<text x="{x - left * font:.2f}" y="{CAP_HEIGHT * font / 2:.2f}" font-size="{font:.2f}" '
-                   f'{_FONT} fill="#ffffff" stroke="none">{c}</text>')
-        x += ink * font + gap
-    return f'<g transform="translate({cx} {cy}) scale(1 {stretch:.3f})">' + "".join(out) + "</g>"
-
-
-# Databases and web services: the drum or the globe itself in the type's
-# colour (darkened for white letters, _tag_colour), its name in large white
-# letters filling it: no band across the shape (letters, no vendor logos:
-# those are trademarks). Inter's capital height (em), the most the letters
-# are stretched up, the least gap between letters (px, em), and the
-# letters' box on the drum and on the globe (width, capital height, units).
-CAP_HEIGHT, LETTER_STRETCH, LETTER_GAP_PX, LETTER_GAP = 0.727, 1.5, 1.2, 0.12
-DB_LETTERS, GLOBE_LETTERS = (19.5, 10), (20, 9.5)
+# Databases and web services, drawn like the files: a plain shape behind (a
+# pale blue database or globe, narrower than the tag so the tag stands out
+# past its sides, as a tag does on a page) and the tag in the type's colour
+# with its short name (letters, no vendor logos: those are trademarks). The
+# tag sits low (STORE_TAG_TOP), leaving the lid of the database and the dome
+# of the globe in view, so the kind reads at a glance.
+STORE_TAG_TOP = 12
 
 
 def _database_tag(label, colour):
-    """A database provider: a drum in its type's colour, a lighter lid, its
-    short name in white on the body."""
+    """A database provider: a pale blue database (lid, a ring) behind a tag
+    with its short name."""
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        body, lid = _tag_colour(colour), _mix(colour, "#ffffff", 0.55)
-        return _pro_svg(px, f'<path d="M1.5 4.5V19.5A10.5 3 0 0 0 22.5 19.5V4.5" fill="{body}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3" fill="{lid}" stroke="#000000"/>'
-                        + _shape_letters(label, 12, 15, *DB_LETTERS, px))
+        return _pro_svg(px, f'<path d="M4 4.5V20A8 2.5 0 0 0 20 20V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="4.5" rx="8" ry="3" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
+                            '<path d="M4 9A8 2.5 0 0 0 20 9" fill="none" stroke="#000000"/>'
+                        + _tag_band(label, colour, px, STORE_TAG_TOP))
     return draw
 
 
 def _globe_tag(label, colour):
-    """A web service: a globe in its type's colour, lighter meridians and
-    parallels, the service's name in white across it."""
+    """A web service: a pale blue globe (meridians, parallels) behind a tag
+    with the service's name."""
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        body, grid = _tag_colour(colour), _mix(colour, "#ffffff", 0.35)
-        return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{body}" stroke="#000000"/>'
-                            # Meridians and parallels above and below the letters only.
-                            '<path d="M12 .5A5 11.5 0 0 0 7.61 6.5M12 .5A5 11.5 0 0 1 16.39 6.5M12 23.5A5 11.5 0 0 1 '
-                            '7.61 17.5M12 23.5A5 11.5 0 0 0 16.39 17.5M2.5 5H21.5M2.5 19H21.5" '
-                            f'fill="none" stroke="{grid}"/>'
-                        + _shape_letters(label, 12, 12, *GLOBE_LETTERS, px))
+        return _pro_svg(px, f'<circle cx="12" cy="10.5" r="9" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            '<path d="M12 1.5C8 4.5 8 16.5 12 19.5M12 1.5C16 4.5 16 16.5 12 19.5M12 1.5V19.5'
+                            'M4.2 6H19.8M3 10.5H21" fill="none" stroke="#000000"/>'
+                        + _tag_band(label, colour, px, STORE_TAG_TOP))
     return draw
 
 
@@ -3363,7 +3328,7 @@ def _vector_layer(px, mode):  # pylint: disable=unused-argument
     polygon = ((1.5, 8), (9, 1.5), (16, 5.5), (13.5, 14.5), (3.5, 14))
     line = ((2.5, 21.5), (9, 17.5), (15, 20), (22.5, 12.5))
     d = "M" + "L".join(f"{x} {y}" for x, y in polygon) + "Z"
-    return _pro_svg(px, f'<path d="{d}" fill="#8cc9a9" stroke="#000000"/>'
+    return _pro_svg(px, f'<path d="{d}" fill="{_GREEN_FILL}" stroke="#000000"/>'
                     + "".join(f'<rect x="{x - 1.4}" y="{y - 1.4}" width="2.8" height="2.8" fill="#ffffff" '
                               'stroke="#000000"/>' for x, y in polygon)
                     + '<path d="M' + "L".join(f"{x} {y}" for x, y in line) + '" fill="none" stroke="#2f6fb5" '
@@ -3398,13 +3363,30 @@ def _calc_field(px, mode):  # pylint: disable=unused-argument
                         + _CALC)
 
 
-# ---- GIS drawings for the icon audit (v1.7) --------------------------------
-_BLUE_LINE, _GREEN_FILL, _RED, _YELLOW = "#2f6fb5", "#8cc9a9", "#d9534a", "#f2cf63"
-_PALE_BLUE, _PALE_GREEN = "#a3c4eb", "#cfe6c4"
+# ---- GIS drawings (v1.7) ----------------------------------------------------
+# One sober language for features, as on the raster, mesh and keyboard
+# drawings: polygons in a muted sage (_GREEN_FILL; pale: _PALE_GREEN), lines
+# deep blue, vertices small white squares (_vertex), the one point a tool
+# is about (a snap, a centroid, a crossing) amber (_dot), guides and ghosts
+# dashed slate (_ghost), callouts white cards. Red is kept for map markers.
+_BLUE_LINE, _GREEN_FILL, _RED, _YELLOW = "#2f6fb5", "#a7c19a", "#d9534a", "#f2cf63"
+_PALE_BLUE, _PALE_GREEN = "#a3c4eb", "#d6e3cd"
+_AMBER, _SLATE, _GHOST = "#e3922f", "#5d6874", "#7d8792"
 
 
-def _dot(x, y, r=2.2, fill=_RED):
+def _dot(x, y, r=2.2, fill=_AMBER):
     return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="#000000"/>'
+
+
+def _vertex(x, y, size=3.2, fill="#ffffff"):
+    """A vertex: a small square."""
+    return (f'<rect x="{x - size / 2}" y="{y - size / 2}" width="{size}" height="{size}" fill="{fill}" '
+            'stroke="#000000"/>')
+
+
+def _ghost(d):
+    """Where a feature was (or a guide): dashed slate."""
+    return f'<path d="{d}" fill="none" stroke="{_GHOST}" stroke-dasharray="1.6 1.2"/>'
 
 
 def _drawn(body):
@@ -3414,28 +3396,28 @@ def _drawn(body):
     return draw
 
 
-# Annotation items: a small yellow callout over the item drawn.
-_CALLOUT = (f'<path d="M12 1.5H21A1.5 1.5 0 0 1 22.5 3V9A1.5 1.5 0 0 1 21 10.5H16.5L13.5 13V10.5H12A1.5 1.5 0 0 1 '
-            f'10.5 9V3A1.5 1.5 0 0 1 12 1.5Z" fill="{_YELLOW}" stroke="#000000"/>'
-            '<path d="M13 5H20M13 7.5H18" fill="none" stroke="#000000"/>')
-_ANNO_LINE = _CALLOUT + (f'<path d="M1.5 21L5.5 14L9.5 18L13 12.5" fill="none" stroke="{_BLUE_LINE}" '
-                         'stroke-linecap="round" stroke-linejoin="round"/>')
+# Annotation items: a white callout card over the item drawn.
+_CALLOUT = ('<path d="M10.5 1.5H22.5V10.5H16.5L13.5 13.5V10.5H10.5Z" fill="#ffffff" stroke="#000000"/>'
+            f'<path d="M12.5 4.5H20.5M12.5 7.5H18" fill="none" stroke="{_SLATE}"/>')
+_ANNO_LINE = _CALLOUT + (f'<path d="M2 21.5L6 15L10 18.5L13.5 14" fill="none" stroke="{_BLUE_LINE}" '
+                         'stroke-linejoin="round"/>' + _vertex(2.5, 21, 2.6) + _vertex(13.5, 14, 2.6))
 _ANNO_POLYGON = _CALLOUT + f'<path d="M1.5 14L7 11.5L12 15L10 21.5L3 22.5Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
 _ANNO_MARKER = _CALLOUT + (f'<path d="M5.5 22.5C5.5 22.5 1.5 18 1.5 15.5A4 4 0 0 1 9.5 15.5C9.5 18 5.5 22.5 5.5 22.5Z" '
                            f'fill="{_RED}" stroke="#000000"/><circle cx="5.5" cy="15.5" r="1.4" fill="#ffffff" '
                            'stroke="none"/>')
 
 # Two lines crossing, the crossing point marked.
-_INTERSECTION = (f'<path d="M2 5.5L22 18.5M2 18.5L22 5.5" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>'
+_INTERSECTION = (f'<path d="M2 5.5L22 18.5M2 18.5L22 5.5" fill="none" stroke="{_BLUE_LINE}"/>'
                  + _dot(12, 12, 3))
 # Clip: a polygon (dashed where it is cut away) filled inside the clip
 # square only.
 _CLIP = ('<path d="M1.5 9L9 1.5L19 4L22.5 15L14 22.5L4 19Z" fill="none" stroke="#7d8792" stroke-dasharray="2 1.5"/>'
          f'<path d="M20.3 8L22.5 15L14 22.5L8 20.4V8Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
-         '<path d="M8 8H22.5V22.5H8Z" fill="none" stroke="#000000" stroke-dasharray="2.5 1.5"/>')
-# A polygon with a ring (hole).
-_RING = (f'<path d="M2 6L10 1.5L21 4.5L22.5 15L14 22.5L3 18ZM9 9L15.5 8L16.5 14.5L10 15.5Z" fill="{_GREEN_FILL}" '
-         'fill-rule="evenodd" stroke="#000000"/>')
+         f'<path d="M8 8H22.5V22.5H8Z" fill="none" stroke="{_SLATE}" stroke-dasharray="2.5 1.5"/>')
+# A polygon with a ring (hole): a land parcel with a lake-shaped hole in
+# its middle, large enough to read as a ring at a glance.
+_RING = (f'<path d="M3 5L11.5 1.5L21 4L22.5 13.5L18 21.5L7 22.5L1.5 15ZM9 8.5L14.5 7.5L17 12L14 16.5L8.5 15.5L7 11.5Z" '
+         f'fill="{_GREEN_FILL}" fill-rule="evenodd" stroke="#000000"/>')
 # Inverted polygons: the area outside the polygon shaded.
 _INVERTED = ('<path d="M1.5 1.5H22.5V22.5H1.5ZM6 8L12 4L19 8L17 18L8 19Z" fill="#8aa9c9" fill-rule="evenodd" '
              'stroke="#000000"/>')
@@ -3454,19 +3436,19 @@ _DISSOLVE = (f'<path d="M1.5 4L12 1.5L22.5 5L21 20L11 22.5L2 18Z" fill="{_GREEN_
 # Buffer: a line and the zone around it.
 _BUFFER = (f'<path d="M9.2 21.2L21.2 9.2A4.5 4.5 0 0 0 14.8 2.8L2.8 14.8A4.5 4.5 0 0 0 9.2 21.2Z" fill="#cfe2f5" '
            'stroke="#000000"/>'
-           f'<path d="M6 18L18 6" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(6, 18, 1.6)
-           + _dot(18, 6, 1.6))
+           f'<path d="M6 18L18 6" fill="none" stroke="{_BLUE_LINE}"/>' + _vertex(6, 18, 2.8)
+           + _vertex(18, 6, 2.8))
 # Invert selection: a selected and an unselected shape, swapping.
-_INVERT = (f'<rect x="1.5" y="8" width="9" height="9" rx="1" fill="{_YELLOW}" stroke="#000000"/>'
-           '<rect x="13.5" y="8" width="9" height="9" rx="1" fill="#ffffff" stroke="#000000" stroke-dasharray="2 1.5"/>'
+_INVERT = (f'<rect x="1.5" y="8" width="9" height="9" fill="{_YELLOW}" stroke="#000000"/>'
+           f'<rect x="13.5" y="8" width="9" height="9" fill="#ffffff" stroke="{_SLATE}" stroke-dasharray="2 1.5"/>'
            '<path d="M6 5.5C8 2 16 2 18 5.5M16 3.5L18 5.5L19.5 3M18 19.5C16 23 8 23 6 19.5M8 21.5L6 19.5L4.5 22" '
-           'fill="none" stroke="#3a3d42" stroke-linecap="round" stroke-linejoin="round"/>')
+           f'fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"/>')
 # Reverse line: a line, its direction arrow at the start, a turn arrow.
 _REVERSE = (f'<path d="M2.5 20L8.5 13L14 17L21.5 9" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round" '
             'stroke-linejoin="round"/>'
             f'<path d="M1.5 21.5L2.5 15.5L6.5 19Z" fill="{_BLUE_LINE}" stroke="#000000"/>'
-            '<path d="M13 4.5A4 4 0 1 1 17 8.5M17 8.5L15 6.5M17 8.5L15 10.5" fill="none" stroke="#3a3d42" '
-            'stroke-linecap="round" stroke-linejoin="round"/>')
+            '<path d="M13 4.5A4 4 0 1 1 17 8.5M17 8.5L15 6.5M17 8.5L15 10.5" fill="none" stroke="#5d6874" '
+            'stroke-linejoin="round"/>')
 
 
 def _floppy(x, y):
@@ -3498,26 +3480,30 @@ _SCALEBAR = ('<rect x="1.5" y="10" width="5.25" height="5" fill="#26292d" stroke
              '<path d="M1.5 6.5V10M12 6.5V10M22.5 6.5V10" fill="none" stroke="#3a3d42"/>')
 # Measure area: a polygon over a ruler.
 _MEASURE_AREA = (f'<path d="M3 13L9 2.5L19 5L21 13Z" fill="{_GREEN_FILL}" stroke="#000000"/>'
-                 f'<rect x="1.5" y="15.5" width="21" height="6.5" fill="{_YELLOW}" stroke="#000000"/>'
+                 f'<rect x="1.5" y="15.5" width="21" height="6.5" fill="#c9ced4" stroke="#000000"/>'
                  '<path d="M5 15.5V18.5M9 15.5V19.5M13 15.5V18.5M17 15.5V19.5" fill="none" stroke="#000000"/>')
 # Snapping to a segment's middle or end: the segment, the point marked.
-_SNAP_MIDDLE = f'<path d="M2 19L22 5" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(12, 12, 3)
-_SNAP_END = f'<path d="M2 19L19 7" fill="none" stroke="{_BLUE_LINE}" stroke-linecap="round"/>' + _dot(19.5, 6.5, 3)
-# Elevation profile surfaces: the profile line, filled above or below.
-_PROFILE = "L1.5 16L6 10L11 14L16 6L22.5 12"
-_ELEV_LINE = f'<path d="M{_PROFILE[1:]}" fill="none" stroke="#8a5a2b" stroke-linejoin="round"/>'
-_ELEV_ABOVE = (f'<path d="M22.5 1.5H1.5V16L6 10L11 14L16 6L22.5 12Z" fill="{_PALE_BLUE}" stroke="#000000"/>'
-               + _ELEV_LINE)
-_ELEV_BELOW = (f'<path d="M1.5 22.5V16L6 10L11 14L16 6L22.5 12V22.5Z" fill="#b9d79a" stroke="#000000"/>'
-               + _ELEV_LINE)
+_SNAP_MIDDLE = (f'<path d="M2.5 19L21.5 5" fill="none" stroke="{_BLUE_LINE}"/>' + _vertex(2.5, 19, 2.8)
+                + _vertex(21.5, 5, 2.8) + _dot(12, 12, 3))
+_SNAP_END = (f'<path d="M2.5 19L19 7" fill="none" stroke="{_BLUE_LINE}"/>' + _vertex(2.5, 19, 2.8)
+             + _dot(19, 7, 3))
+# Elevation: a profile chart: slate axes, the terrain's profile line, the
+# ground below it in a muted earth tone or the air above it pale blue.
+_PROFILE = f'<path d="M4 14.5L8 9L12 12L16.5 5L22.5 10" fill="none" stroke="#6b4a2a" stroke-linejoin="round"/>'
+_AXES = f'<path d="M2 1.5V21.5H22.5" fill="none" stroke="{_SLATE}"/>'
+_ELEV_LINE = _AXES + _PROFILE
+_ELEV_ABOVE = (_AXES + '<path d="M4 1.5V14.5L8 9L12 12L16.5 5L22.5 10V1.5Z" fill="#cfdcea" stroke="#000000"/>'
+               + _PROFILE)
+_ELEV_BELOW = (_AXES + '<path d="M4 19.5V14.5L8 9L12 12L16.5 5L22.5 10V19.5Z" fill="#b8a888" stroke="#000000"/>'
+               + _PROFILE)
 
 
 def _construct(shape, dots, lines=""):
     """A digitizing shape tool: the shape, its construction lines dashed and
-    the points that define it in red."""
+    the points that define it as vertices (white squares)."""
     return (shape.format(fill=_PALE_GREEN)
-            + (f'<path d="{lines}" fill="none" stroke="#5d6874" stroke-dasharray="1.5 1.5"/>' if lines else "")
-            + "".join(_dot(x, y, 2) for x, y in dots))
+            + (f'<path d="{lines}" fill="none" stroke="{_SLATE}" stroke-dasharray="1.5 1.5"/>' if lines else "")
+            + "".join(_vertex(x, y, 3.4) for x, y in dots))
 
 
 _CIRC = '<circle cx="12" cy="12" r="9" fill="{fill}" stroke="#000000"/>'
@@ -3600,7 +3586,7 @@ LAYOUT_TOOLS["resize-tallest"] = (_boxes(_transpose([(1.5, 3, 10, 8), (1.5, 14, 
                                   'stroke-linecap="round"/>')
 
 # Hulls: points and the hull around them; centroids: a polygon's centre.
-_HULL_DOTS = "".join(_dot(x, y, 1.6, "#3a3d42") for x, y in ((6, 11), (11, 6), (16, 9), (12, 16), (8, 17)))
+_HULL_DOTS = "".join(_dot(x, y, 1.3, "#3a4654") for x, y in ((6, 11), (11, 6), (16, 9), (12, 16), (8, 17)))
 _HULL_CONVEX = (f'<path d="M3 10L10 2.5L20 5L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
                 + _HULL_DOTS)
 _HULL_CONCAVE = (f'<path d="M3 10L10 2.5L20 5L14 12L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
@@ -3610,18 +3596,19 @@ _CENTROIDS = (f'<path d="M2 8L10 2L21 6L19 19L8 22L3 16Z" fill="{_GREEN_FILL}" s
 _SIMPLIFY = ('<path d="M2 18L4 14L6 16L8 10L10 13L12 7L14 10L16 5L18 8L22 4" fill="none" stroke="#9aa5b1" '
              'stroke-linejoin="round"/>'
              f'<path d="M2 18L12 7L22 4" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"/>'
-             + "".join(_dot(x, y, 1.6) for x, y in ((2, 18), (12, 7), (22, 4))))
+             + "".join(_vertex(x, y, 2.8) for x, y in ((2.5, 18), (12, 7), (21.5, 4.5))))
 # Tracing: a line following a polygon's edges.
 _TRACING = (f'<rect x="3" y="3" width="18" height="18" fill="{_PALE_GREEN}" stroke="#000000"/>'
-            f'<path d="M4.5 19.5V4.5H19.5" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round" '
-            'stroke-linecap="round"/>' + _dot(19.5, 4.5, 2))
+            f'<path d="M4.5 19.5V4.5H19.5" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"/>'
+            + _vertex(4.5, 19.5, 2.8) + _dot(19.5, 4.5, 2.2))
 # Voronoi: cells around points.
-_VORONOI = ('<rect x="1.5" y="1.5" width="21" height="21" fill="#e9f1d9" stroke="#000000"/>'
+_VORONOI = ('<rect x="1.5" y="1.5" width="21" height="21" fill="#e8eef4" stroke="#000000"/>'
             '<path d="M1.5 9L8 11L13 4L12 1.5M8 11L10 18L1.5 20M13 4L19 9L22.5 8M19 9L17 17L10 18M17 17L22.5 20'
             'M17 17L18 22.5M10 18L11 22.5" fill="none" stroke="#5d6874"/>'
-            + "".join(_dot(x, y, 1.4) for x, y in ((5, 5), (17.5, 4.5), (5, 15.5), (14, 12), (20.5, 14.5), (14, 20))))
+            + "".join(_dot(x, y, 1.4, "#3a4654")
+                      for x, y in ((5, 5), (17.5, 4.5), (5, 15.5), (14, 12), (20.5, 14.5), (14, 20))))
 # A temporary (scratch) layer: a layer drawn dashed.
-_TEMP_LAYER = ('<path d="M12 3L22 8.5L12 14L2 8.5Z" fill="#fbe7a1" stroke="#000000" stroke-dasharray="2 1.5"/>'
+_TEMP_LAYER = ('<path d="M12 3L22 8.5L12 14L2 8.5Z" fill="#dfe7ef" stroke="#000000" stroke-dasharray="2 1.5"/>'
                '<path d="M2 13.5L12 19L22 13.5" fill="none" stroke="#3a3d42" stroke-dasharray="2 1.5"/>')
 # Single parts to multipart: parts in one dashed frame; and back apart.
 _PARTS_JOIN = ('<rect x="1.5" y="1.5" width="21" height="21" rx="2" fill="none" stroke="#5d6874" '
@@ -3630,6 +3617,41 @@ _PARTS_JOIN = ('<rect x="1.5" y="1.5" width="21" height="21" rx="2" fill="none" 
                          for x, y in ((4.5, 4.5), (13.5, 6.5), (7.5, 13.5))))
 _PARTS_SPLIT = "".join(f'<rect x="{x}" y="{y}" width="7" height="7" fill="{_GREEN_FILL}" stroke="#000000"/>'
                        for x, y in ((1.5, 1.5), (15.5, 3.5), (6.5, 15.5)))
+
+# Feature editing (the Modify tab): a sage polygon (or a blue line), where
+# it was dashed, the motion a blue arrow.
+_POLY = f'fill="{_GREEN_FILL}" stroke="#000000"'
+_ARROW = f'fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"'
+FEATURE_TOOLS = {
+    "feat-move": (_ghost("M2 8.5L6.5 2L13 4L12 10.5L4.5 12.5Z")
+                  + f'<path d="M10.5 18L15 11.5L21.5 13.5L20.5 20L13 22Z" {_POLY}/>'
+                  + f'<path d="M7.5 7.5L14 14M14 14V10.5M14 14H10.5" {_ARROW}/>'),
+    "feat-rotate": (_ghost("M4 8H16V20H4Z")
+                    + f'<path d="M7.1 6L18 11.1L12.9 22L2 16.9Z" {_POLY}/>'
+                    + f'<path d="M14.5 2A8.5 8.5 0 0 1 22 9M22 9L22.5 5.5M22 9L18.5 8" {_ARROW}/>'),
+    "feat-scale": (f'<path d="M2 7.5H16.5V22H2Z" {_POLY}/>' + _ghost("M2 14.5H9.5V22H2Z")
+                   + f'<path d="M15 9L22 2M22 2H18M22 2V6" {_ARROW}/>'),
+    "feat-offset": (_ghost("M2 13L8 7L14 10L22 3")
+                    + f'<path d="M2 20.5L8 14.5L14 17.5L22 10.5" fill="none" stroke="{_BLUE_LINE}" '
+                    'stroke-linejoin="round"/>' + _vertex(2.5, 20, 2.8) + _vertex(21.5, 11, 2.8)),
+    "feat-chamfer": (_ghost("M3.5 11V3.5H11")
+                     + f'<path d="M3.5 22V11A7.5 7.5 0 0 1 11 3.5H22" fill="none" stroke="{_BLUE_LINE}"/>'
+                     + _vertex(3.5, 21, 2.8) + _vertex(21, 3.5, 2.8)),
+    # Trim / extend: a line drawn on to the edge of a polygon.
+    "feat-trim": (f'<path d="M16.5 1.5H22.5V22.5H16.5Z" {_POLY}/>'
+                  + f'<path d="M2 12H9.5" fill="none" stroke="{_BLUE_LINE}"/>' + _ghost("M9.5 12H16.5")
+                  + _vertex(2.5, 12, 2.8) + _dot(16.5, 12, 2.4)),
+    # Split: a polygon in two pieces along the cut, the cut line amber.
+    "feat-split": (f'<path d="M2 7L9 2.5L10.6 2.9L7.4 21.4L2.5 17.5Z" {_POLY}/>'
+                   + f'<path d="M13 3.4L21.5 5.5L22 17L12 22L9.7 21.7Z" {_POLY}/>'
+                   + f'<path d="M10.8 .5L8.2 23.5" fill="none" stroke="{_AMBER}" stroke-dasharray="2 1.2"/>'),
+    # A multipart feature: two polygons of one feature (Add / Delete Part).
+    "feat-parts": (f'<path d="M2 4.5L9 2L12.5 8L8 13L2 11Z" {_POLY}/>'
+                   + f'<path d="M10.5 14L17.5 10L22 15L18.5 22L11.5 21Z" {_POLY}/>'),
+    "feat-reshape": (f'<path d="M2 9L9 2.5L20 5L21.5 16L12 21.5L3 17Z" {_POLY}/>'
+                     + f'<path d="M11 23L15 13L23 11.5" fill="none" stroke="{_BLUE_LINE}" stroke-linejoin="round"/>'
+                     + _vertex(15, 13, 2.8) + _vertex(21.5, 11.8, 2.8)),
+}
 
 
 def _undo_all(px, mode):
@@ -3729,7 +3751,7 @@ def _field_geom(px, mode):  # pylint: disable=unused-argument
     """Geometry: a polygon, its vertices marked."""
     points = ((2.5, 9), (11, 2.5), (21.5, 7), (19, 20.5), (6, 21.5))
     d = "M" + "L".join(f"{x} {y}" for x, y in points) + "Z"
-    return _pro_svg(px, f'<path d="{d}" fill="#8cc9a9" stroke="#000000"/>'
+    return _pro_svg(px, f'<path d="{d}" fill="{_GREEN_FILL}" stroke="#000000"/>'
                     + "".join(f'<rect x="{x - 1.6}" y="{y - 1.6}" width="3.2" height="3.2" fill="#ffffff" '
                               'stroke="#000000"/>' for x, y in points))
 
@@ -3836,6 +3858,7 @@ PRO_DRAWN = {
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},
+    **{name: _drawn(body) for name, body in FEATURE_TOOLS.items()},
     **{name: _drawn(body) for name, body in LAYOUT_TOOLS.items()},
 }
 
