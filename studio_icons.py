@@ -421,9 +421,9 @@ ICON_MAP = {
     "rendererNullSymbol.svg": "circle-off",
     "rendererEmbeddedSymbol.svg": "file-symlink",
     # ---- Attribute table & fields -----------------------------------------
-    "mActionNewAttribute.svg": "column-insert-right",
-    "mActionDeleteAttribute.svg": "column-remove",
-    "mActionNewTableRow.svg": "row-insert-bottom",
+    "mActionNewAttribute.svg": "table-column+plus",
+    "mActionDeleteAttribute.svg": "table-column+x",
+    "mActionNewTableRow.svg": "table-row+plus",
     "mActionOpenTableInvalid.svg": "table+x",
     "mActionSelectedToTop.svg": "arrow-bar-to-up",
     "mActionHandleStoreFilterExpressionUnchecked.svg": "bookmark",
@@ -1505,6 +1505,7 @@ GLYPH_ALIASES = {
     "feat-offset": "baseline-density-medium", "feat-chamfer": "border-corner-rounded",
     "feat-trim": "arrow-autofit-width", "feat-split": "slice", "feat-reshape": "vector-bezier-2",
     "feat-parts": "squares",
+    "table-column": "table", "table-row": "table",
     "annotation": "note", "label-eye": "eye", "label-unplaced": "abc", "text-point": "typography",
     "text-line": "text-direction-ltr", "text-rect": "text-size", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
     "calc-raster": "math", "calc-mesh": "math-function", "calc-field": "calculator",
@@ -3765,6 +3766,16 @@ _SYSTEM = ('<rect x="1.5" y="2.5" width="21" height="14.5" rx="1.2" fill="#5d687
            '<rect x="3.5" y="4.5" width="17" height="10.5" fill="#7fb0e0" stroke="none"/>'
            '<path d="M9.5 17L8.5 21.5H15.5L14.5 17Z" fill="#8b96a3" stroke="#000000"/>'
            '<path d="M6 21.5H18" fill="none" stroke="#000000"/>')
+# A table (white, a blue header, its grid) with one column or one row
+# highlighted: New / Delete Field and New Row (the Tabler column and row
+# were a bare outline with a small mark, odd in Colourful Pro).
+_TABLE_BODY = '<rect x="1.5" y="3.5" width="21" height="17" rx="1" fill="#ffffff" stroke="#000000"/>'
+_TABLE_GRID = ('<path d="M8.5 7.5V20.5M15.5 7.5V20.5M1.5 12H22.5M1.5 16.5H22.5" fill="none" stroke="#000000"/>'
+               '<rect x="1.5" y="3.5" width="21" height="4" fill="#6193c9" stroke="#000000"/>')
+_TABLE_COLUMN = (_TABLE_BODY + '<rect x="8.5" y="7.5" width="7" height="13" fill="#b9d3f0" stroke="none"/>'
+                 + _TABLE_GRID)
+_TABLE_ROW = (_TABLE_BODY + '<rect x="1.5" y="12" width="21" height="4.5" fill="#b9d3f0" stroke="none"/>'
+              + _TABLE_GRID)
 # Drawings that fill the square (the Tabler ones were narrow or spindly:
 # Dev Tools' rail showed them small beside the puzzle piece).
 # A database: a wide blue drum, its lid and two rings.
@@ -3964,6 +3975,7 @@ PRO_DRAWN = {
     "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
     "file-zip": _zip_file, "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
+    "table-column": _drawn(_TABLE_COLUMN), "table-row": _drawn(_TABLE_ROW),
     "database": _drawn(_DATABASE), "network": _drawn(_NETWORK), "stopwatch": _drawn(_STOPWATCH),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
