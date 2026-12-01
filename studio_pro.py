@@ -120,9 +120,18 @@ CAP_LINES = True
 # Lines inside a fill stay 1 px, this much darker (lightness) than the
 # outline shade; small details (under DETAIL_SHARE of the icon wide and
 # high) DETAIL_DARKER.
-INNER_DARKER = 0.17
+INNER_DARKER = 0.135  # 1.12.2026: from 0.17, half the outlines' lightening
 DETAIL_SHARE = 0.45
-DETAIL_DARKER = 0.19
+DETAIL_DARKER = 0.155  # from 0.19
+# Low-density screens (LOW_DENSITY): inner lines and details a step
+# lighter again, half the outlines' step there.
+LOW_DENSITY_INNER = (0.12, 0.14)
+
+
+def _inner_darker(detail=False):
+    """How much darker than the outline shade lines inside a fill are."""
+    inner, detail_darker = LOW_DENSITY_INNER if LOW_DENSITY else (INNER_DARKER, DETAIL_DARKER)
+    return detail_darker if detail else inner
 # Their smoothed edges: coverage below this cleared, above 1 - it solid.
 FIRM_LOW = 0.15
 
@@ -844,7 +853,7 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
                 edge = outline_for(fills[i], size, bright)
                 if i in details:
                     h, l, s = _hls(edge)  # noqa: E741
-                    edge = _from_hls(h, l - DETAIL_DARKER, s)
+                    edge = _from_hls(h, l - _inner_darker(True), s)
                 tag = _set(tag, "stroke", edge)
             elif stroke_masks[i] is not None:
                 line = stroke_masks[i] > 0.4
@@ -861,7 +870,7 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
                         inner.add(i)
                     edge = outline_for(fills[j], size, bright)
                     h, l, s = _hls(edge)  # noqa: E741
-                    edge = _from_hls(h, l - (DETAIL_DARKER if i in details else INNER_DARKER), s)
+                    edge = _from_hls(h, l - _inner_darker(i in details), s)
                     tag = _set(tag, "stroke", edge)
                 else:
                     tag = _set(tag, "stroke", ink)
