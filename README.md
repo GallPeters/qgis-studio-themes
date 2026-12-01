@@ -61,7 +61,6 @@ Open them in Plugins → QGIS Studio Themes → Settings. Every change shows at 
 
 - **Interface**: toolbars or a ribbon (the default).
 - **Icons**: monochrome, colourful pro (the default) or QGIS classic.
-- **Ribbon size**: small, medium, large, or follow QGIS's icon size.
 - **Ribbon density**: compact (the default) saves height, standard gives the icons more room.
 - **Group name position**: above, below or left of the buttons, or off.
 - **Group name**: full, short, or auto, which shortens names that don't fit.
@@ -73,11 +72,12 @@ With toolbars, the group name settings apply to the toolbar names.
 ## Icons
 
 - **Monochrome**: clean line icons in the theme's colour.
-- **Colourful Pro**: flat colour icons in soft tones, like professional GIS icon sets: outlines in each object's own colour and a curved flat shadow on the lower right. The default.
+- **Colourful Pro**: flat colour icons in soft tones, like professional GIS icon sets: 1 px outlines in each object's own colour and a curved flat shadow on the lower right. Databases, web services and files carry a coloured name tag (PG, WMS, PDF...). The default.
 - **QGIS classic**: QGIS's own icons.
 
-Monochrome and Colourful Pro replace icons across the whole interface and stay
-pixel-sharp at every screen scaling.
+Monochrome and Colourful Pro replace icons across the whole interface. Every
+icon is drawn for its exact pixel size, its edges and letters on whole
+pixels, so it stays sharp at every size and screen scaling.
 
 <p>
 <b>Monochrome</b><br>
@@ -99,9 +99,11 @@ pixel-sharp at every screen scaling.
 - **Layers panel**: a search field and a List by Data Source view.
 - **Clean layout**: flat buttons and tabs, roomy panel rows, slim scrollbars
   and the bundled Inter typeface.
-- **QGIS icon size**: the ribbon, panels and dialogs follow it. **On a small
-  screen (e.g. a 14" laptop at 100% scaling), set it to 24 in Settings >
-  Options > General.**
+- **One size rule**: at QGIS's default icon size (24) the ribbon's small
+  buttons, the panels, dialog page lists and toolbars use 20 px icons and the
+  ribbon's large buttons 32 px; raise the icon size in Settings > Options >
+  General and everything grows in proportion. **On a small screen (e.g. a 14"
+  laptop at 100% scaling), keep it at 24.**
 - **Fast**: icons are drawn once and shared by every theme.
 
 ## Contributing
