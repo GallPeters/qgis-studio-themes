@@ -3111,6 +3111,8 @@ TYPE_COLOURS = {"blue": "#3f73a8", "red": "#d0584a", "orange": "#d98a2b", "teal"
                 "purple": "#8462bd"}
 # The plain shapes under a tag: a pale blue database or globe (body, lid).
 PLAIN_BLUE, PLAIN_BLUE_LIGHT = "#a3c4eb", "#dbe8f7"
+# A web service globe's meridians and parallels.
+GLOBE_GRID = "#5b8cc6"
 # The icon's final size while its drawing is made (drawings are made a
 # little larger, then cropped, so their px is not it): per thread.
 _ICON_TARGET = threading.local()
@@ -3281,9 +3283,10 @@ def _database_tag(label, colour):
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<path d="M1.5 4.5V20A10.5 3 0 0 0 22.5 20V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="4.5" rx="10.5" ry="3.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
-                            '<path d="M1.5 9A10.5 3 0 0 0 22.5 9" fill="none" stroke="#000000"/>'
+        # A slimmer drum (the tag stands out past its sides), its top and
+        # bottom as far from the icon's middle, where the tag is.
+        return _pro_svg(px, f'<path d="M4 4.5V19.5A8 3 0 0 0 20 19.5V4.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="4.5" rx="8" ry="3" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
                         + _store_tag(label, colour, px))
     return draw
 
@@ -3294,9 +3297,11 @@ def _globe_tag(label, colour):
     colour = TYPE_COLOURS[colour]
 
     def draw(px, mode):  # pylint: disable=unused-argument
-        return _pro_svg(px, f'<circle cx="12" cy="11.5" r="11" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            '<path d="M12 .5C7 4 7 19 12 22.5M12 .5C17 4 17 19 12 22.5M12 .5V22.5'
-                            'M2.6 5.5H21.4M1 11.5H23" fill="none" stroke="#000000"/>'
+        # Centred on the icon's middle (the tag's); meridians and parallels
+        # in a mid blue (near black read heavy).
+        return _pro_svg(px, f'<circle cx="12" cy="12" r="11" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<path d="M12 1C7 4.5 7 19.5 12 23M12 1C17 4.5 17 19.5 12 23M12 1V23'
+                            f'M2.6 6H21.4M2.6 18H21.4" fill="none" stroke="{GLOBE_GRID}"/>'
                         + _store_tag(label, colour, px))
     return draw
 
