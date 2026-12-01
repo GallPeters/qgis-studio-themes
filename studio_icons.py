@@ -3125,7 +3125,7 @@ def _page_tag(label, colour):
         return _pro_svg(px, '<path d="M3.5 .5H15.5L20.5 5.5V23.5H3.5Z" fill="#ffffff" stroke="#000000"/>'
                             '<path d="M15.5 .5V5.5H20.5Z" fill="#dfe4ea" stroke="#000000"/>'
                             '<path d="M6.5 20.5H17.5" fill="none" stroke="#000000"/>'
-                        + _tag_band(label, colour, px))
+                        + _store_tag(label, colour, px))
     return draw
 
 
@@ -3264,8 +3264,10 @@ def _tag(text, colour):
 # not): the shape from the top edge down, the tag the full width and low
 # (STORE_TAG_TOP), leaving the lid of the database and the dome of the
 # globe in view, so the kind reads at a glance.
-STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES = 11, 12, (0.5, 23.5)
-STORE_TEXT_WIDTH, STORE_FONT_MAX = 21.5, 12.5
+# 1.12.2026 (user): the tag across the middle of the shape, the shape in
+# view above and below it; the files' tags the same (full width).
+STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES = 6.5, 11, (0.5, 23.5)
+STORE_TEXT_WIDTH, STORE_FONT_MAX = 20.5, 12.5  # room for letters rounded to whole pixels
 
 
 def _store_tag(label, colour, px):
@@ -3738,7 +3740,7 @@ def _zip_file(px, mode):  # pylint: disable=unused-argument
                     for i, y in enumerate((1.5, 2.8, 4.1, 5.4, 6.7, 18.5, 19.8, 21.1, 22.4)))
     return _pro_svg(px, '<path d="M3.5 .5H15.5L20.5 5.5V23.5H3.5Z" fill="#ffffff" stroke="#000000"/>'
                         '<path d="M15.5 .5V5.5H20.5Z" fill="#dfe4ea" stroke="#000000"/>'
-                    + teeth + _tag_band("ZIP", "#b07a2a", px))
+                    + teeth + _store_tag("ZIP", "#b07a2a", px))
 
 
 def _mesh_edit(px, mode):  # pylint: disable=unused-argument

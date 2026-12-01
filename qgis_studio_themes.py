@@ -1298,7 +1298,7 @@ class IconSwapper(QObject):
     # The Options dialog (and others built like it) shows its pages in a
     # tree, mOptionsTreeView: the same size.
     PAGE_LISTS = frozenset({"mOptionsListWidget", "mOptListWidget", "mOptionsTreeView"})
-    PAGE_LIST_ICON = 24
+    PAGE_LIST_ICON = 20
     RAILS = ("QgsLayerStylingWidget", "QgsDevToolsPanelWidget")
 
     def _toolbar(self):
@@ -1316,7 +1316,9 @@ class IconSwapper(QObject):
     # panels' toolbars: PANEL_ICON at QGIS's default icon size (QGIS: 16;
     # 24 is the drawings' own grid, the sharpest), growing with it.
     PANEL_TREES = ("QgsBrowserTreeView", "QgsLayerTreeView", "QgsProcessingToolboxTreeView")
-    PANEL_ICON = 24
+    PANEL_ICON = 20
+    # Main window toolbars (QGIS gives them its icon size itself).
+    TOOLBAR_ICON = 20
     # On low-density (compact) screens, big pixels (a desktop monitor): one
     # Fluent size step smaller, as the ribbon (studio_ribbon.LOW_DENSITY).
     LOW_DENSITY_ICON = 20
@@ -1344,10 +1346,17 @@ class IconSwapper(QObject):
         while parent is not None and not isinstance(parent, QDockWidget):
             parent = parent.parentWidget()
         if parent is None:
-            return
+            # A main window toolbar: TOOLBAR_ICON at QGIS's default, growing
+            # with QGIS's icon size, which stays the setting everything
+            # follows (QGIS sets it on them again when it changes; then
+            # _refresh_trees does this again).
+            if toolbar.parentWidget() is None or toolbar.parentWidget() is not self._main_window:
+                return
+            size = icon_size_for(self.TOOLBAR_ICON, self._toolbar())
+        else:
+            size = self._tree_size()
         if id(toolbar) not in self._panel_bars:
             self._panel_bars[id(toolbar)] = (toolbar, toolbar.iconSize())
-        size = self._tree_size()
         if toolbar.iconSize() != QSize(size, size):
             toolbar.setIconSize(QSize(size, size))
 
@@ -1426,8 +1435,8 @@ class IconSwapper(QObject):
         """Logical icon sizes by how much of the window shows them: the
         panels, the ribbon's small and large buttons, menus (16), toolbars,
         dialog page lists."""
-        sizes = [self._tree_size(), studio_ribbon.SMALL_ICON, studio_ribbon.LARGE_ICON, 16, self._toolbar(),
-                 self._list_size()]
+        sizes = [self._tree_size(), studio_ribbon.SMALL_ICON, studio_ribbon.LARGE_ICON, 16,
+                 icon_size_for(self.TOOLBAR_ICON, self._toolbar()), self._list_size()]
         return list(dict.fromkeys(sizes))
 
     def _pngs_usable(self):

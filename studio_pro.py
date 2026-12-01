@@ -639,6 +639,14 @@ def snap_svg(svg, px, line_px=1):
     outlined = {_geometry_key(tag, attrs, local) for _m, tag, attrs, local, stroked in shapes if stroked}
     out, last = [], 0
     for m, tag, attrs, local, stroked in shapes:
+        if tag == "text":
+            end = svg.find("</text>", m.end())
+            new = _snap_text(attrs, svg[m.end():end if end >= 0 else m.end()], local)
+            if new != attrs:
+                out.append(svg[last:m.start(3)])
+                out.append(new)
+                last = m.end(3)
+            continue
         try:
             extent = _extent_px(tag, attrs, local)
             if extent is None or extent < SNAP_MIN_PX:
@@ -653,6 +661,38 @@ def snap_svg(svg, px, line_px=1):
             last = m.end(3)
     out.append(svg[last:])
     return "".join(out)
+
+
+# Inter's cap height (em): capital letters' tops and the baseline on whole
+# pixels need a font size giving a whole number of pixels for it.
+CAP_HEIGHT = 0.727
+_CAPS = re.compile(r"^[A-Z0-9 ./+&;-]+$")
+
+
+def _snap_text(attrs, content, affine):
+    """A text's baseline on a pixel boundary; for capitals (tags: PDF, PG)
+    its font size too, so their tops are on one as well (crisp top and
+    bottom edges), the text's middle kept."""
+    _sx, sy, _tx, ty = affine
+    y, size = _attr_value(attrs, "y"), _attr_value(attrs, "font-size")
+    if y is None or size is None:
+        return attrs
+    try:
+        y, size = float(y), float(size)
+    except ValueError:
+        return attrs
+    plain = re.sub(r"<[^>]+>", "", content).strip()
+    base = y * sy + ty
+    if plain and _CAPS.match(plain):
+        cap = CAP_HEIGHT * size * sy
+        if cap >= 4:
+            new_cap = float(round(cap))
+            middle = base - cap / 2
+            size = new_cap / (CAP_HEIGHT * sy)
+            base = round(middle + new_cap / 2)
+            attrs = _with(attrs, "font-size", _num(size))
+            return _with(attrs, "y", _num((base - ty) / sy))
+    return _with(attrs, "y", _num((round(base) - ty) / sy))
 
 
 def _walk(svg, stack):
@@ -672,6 +712,8 @@ def _walk(svg, stack):
         transform = _attr_value(attrs, "transform")
         local = _affine(transform, affine) if transform is not None else affine
         if not selfclose:
+            if tag == "text" and not stack[-1][2] and local is not None:
+                yield m, tag, attrs, local, False
             stack.append((local, stroked, frozen))
             continue
         if frozen or local is None or tag not in _SHAPES:
@@ -908,6 +950,8 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     # repainted the shapes under them.
     if TEXT.search(svg):
         for colour, letters in _letter_layers(LEAF.sub("", svg), size):
+            if CLEAN_LETTERS:
+                letters = _centred_on_tag(letters, fill_masks, flat)
             a = letters[..., 3:4]
             if CLEAN_LETTERS:
                 # Firmer smoothed edges: crisp, solid letters.
@@ -925,7 +969,36 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
 # coverage kept, painted in its own colour.
 CLEAN_LETTERS = True
 # The letters' coverage firmed: (cleared below, then stretched over).
-LETTER_FIRM = (0.06, 0.7)
+# Strong: white letters on a tag read grey at 20 px otherwise (thin strokes
+# only partly cover their pixels).
+LETTER_FIRM = (0.15, 0.55)
+
+
+def _centred_on_tag(letters, fill_masks, flat):
+    """`letters` (RGBA) moved by whole pixels to the middle of the flat tag
+    under them (data-flat), so they sit centred in it both ways, as crisp
+    as drawn; as they are when there is none."""
+    ink = letters[..., 3] > 0.3
+    ys, xs = np.nonzero(ink)
+    if not len(xs):
+        return letters
+    cx, cy = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
+    for i, mask in enumerate(fill_masks):
+        if mask is None or not flat[i]:
+            continue
+        ty, tx = np.nonzero(mask > 0.5)
+        if not len(tx) or not (tx.min() <= cx <= tx.max() + 1 and ty.min() <= cy <= ty.max() + 1):
+            continue
+        dx = int(round((tx.min() + tx.max() + 1) / 2 - cx))
+        dy = int(round((ty.min() + ty.max() + 1) / 2 - cy))
+        if dx or dy:
+            moved = np.zeros_like(letters)
+            h, w = letters.shape[:2]
+            moved[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = \
+                letters[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
+            return moved
+        return letters
+    return letters
 _TEXT_FILL = re.compile(r'<text[^>]*?fill="(#[0-9a-fA-F]{6})"')
 
 
