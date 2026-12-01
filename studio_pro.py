@@ -789,6 +789,9 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     leaves = _leaves(svg)
     count = len(leaves)
     fills = [fill_of(tag) for _s, _e, tag in leaves]
+    # Shapes marked data-flat (type tags under white letters): no shadow,
+    # one even colour, so the letters read crisp on it.
+    flat = ['data-flat="1"' in tag for _s, _e, tag in leaves]
     strokes = [(_attr(tag, "stroke") or "").lower() for _s, _e, tag in leaves]
 
     def alone(index, fill, stroke):
@@ -880,14 +883,17 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
             tag = _set(tag, "transform", f"translate({shift[0]} {shift[1]})" + (f" {moved}" if moved else ""))
         tags.append(tag)
     svg = _cap_widths(_rebuild(svg, leaves, tags), line_px)
-    out = _raster(svg, size)
+    # Without the letters: they are painted on top at the end (drawn in,
+    # the outline and shadow steps tinted their smoothed edges, which
+    # showed as coloured fringes round them).
+    out = _raster(TEXT.sub("", svg) if CLEAN_LETTERS else svg, size)
     _trim_inner(out, size, inner, fill_masks, stroke_masks)
     badges = np.zeros((size, size), bool)
     for i, mask in enumerate(fill_masks):
         if mask is not None and fills[i] in BADGES:
             badges |= mask > 0.25
     if shade and size >= EFFECTS_FROM:
-        _shade(out, size, fills, fill_masks, stroke_masks)
+        _shade(out, size, fills, fill_masks, stroke_masks, flat)
     if free:
         # Free lines' smoothed edge pixels firmer, so curves read as one
         # solid colour, not a lighter rim like a shadow.
@@ -901,12 +907,48 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     # Letters (real text) on top, as drawn: the shadow and outlines above
     # repainted the shapes under them.
     if TEXT.search(svg):
-        letters = _raster(LEAF.sub("", svg), size)
-        a = letters[..., 3:4]
-        top_alpha = a + out[..., 3:4] * (1 - a)
-        out[..., :3] = (letters[..., :3] * a + out[..., :3] * out[..., 3:4] * (1 - a)) / np.maximum(top_alpha, 1e-6)
-        out[..., 3:4] = top_alpha
+        for colour, letters in _letter_layers(LEAF.sub("", svg), size):
+            a = letters[..., 3:4]
+            if CLEAN_LETTERS:
+                # Firmer smoothed edges: crisp, solid letters.
+                a = np.clip((a - LETTER_FIRM[0]) / LETTER_FIRM[1], 0, 1)
+            rgb = letters[..., :3] if colour is None else np.array(_rgb(colour), np.float32)
+            top_alpha = a + out[..., 3:4] * (1 - a)
+            out[..., :3] = (rgb * a + out[..., :3] * out[..., 3:4] * (1 - a)) / np.maximum(top_alpha, 1e-6)
+            out[..., 3:4] = top_alpha
     return out
+
+
+# Letters in one even colour: Qt draws text with LCD (subpixel)
+# smoothing, which left red and blue fringes along the letters, read as
+# pixelated on large pixels. Each text is drawn alone and only its
+# coverage kept, painted in its own colour.
+CLEAN_LETTERS = True
+# The letters' coverage firmed: (cleared below, then stretched over).
+LETTER_FIRM = (0.06, 0.7)
+_TEXT_FILL = re.compile(r'<text[^>]*?fill="(#[0-9a-fA-F]{6})"')
+
+
+def _letter_layers(svg, size):
+    """(colour, RGBA) of each text in `svg` (shapes removed); colour None
+    when the text holds parts of other colours (drawn as it is)."""
+    texts = list(TEXT.finditer(svg))
+    if not CLEAN_LETTERS:
+        return [(None, _raster(svg, size))]
+    layers = []
+    for i, m in enumerate(texts):
+        # The other texts left out, everything between them kept.
+        parts, last = [], 0
+        for k, t in enumerate(texts):
+            parts.append(svg[last:t.start()])
+            if k == i:
+                parts.append(t.group(0))
+            last = t.end()
+        alone = "".join(parts) + svg[last:]
+        fill = _TEXT_FILL.match(m.group(0))
+        mixed = "<tspan" in m.group(0) and 'fill="' in m.group(0).split(">", 1)[1]
+        layers.append((None if fill is None or mixed else fill.group(1), _raster(alone, size)))
+    return layers
 
 
 _FOUR = ((-1, 0), (1, 0), (0, -1), (0, 1))
@@ -1106,8 +1148,9 @@ def fallback_outlines(svg):
     return "".join(out)
 
 
-def _shade(out, size, fills, fill_masks, stroke_masks):
-    """The flat curved shadow (see the module docstring), in place."""
+def _shade(out, size, fills, fill_masks, stroke_masks, flat=None):
+    """The flat curved shadow (see the module docstring), in place; none
+    on the shapes `flat` marks."""
 
     # A flat shadow on each coloured shape where it shows (not under a
     # later shape, not on a line), beyond one arc across the whole drawing.
@@ -1130,6 +1173,8 @@ def _shade(out, size, fills, fill_masks, stroke_masks):
     for i, mask in enumerate(fill_masks):
         fill = fills[i]
         if mask is None or fill is None or fill in BADGES or fill in (BLACK, SOFT_BLACK):
+            continue
+        if flat is not None and flat[i]:
             continue
         _h, light, saturation = _hls(fill)
         if light > UNSHADED_LIGHTNESS and saturation < UNSHADED_SATURATION:

@@ -3071,6 +3071,9 @@ _WIDE, _NARROW = {"W": 0.98, "M": 0.86, "H": 0.74, "O": 0.78}, {"I": 0.3, "/": 0
 # white letters have TAG_CONTRAST:1 contrast at least (4.5:1 or more once
 # shaded).
 TAG_CONTRAST, TAG_STEP = 5.0, 0.04
+# Type tags in one even colour (no Colourful Pro shadow across them), so
+# their white letters read crisp.
+FLAT_TAGS = True
 
 
 @functools.lru_cache(maxsize=None)
@@ -3090,8 +3093,9 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT, sides=(TAG_LEFT
     letters = label.replace("&lt;", "<").replace("&gt;", ">")
     colour = _tag_colour(colour)
     left, right = sides
+    flat = ' data-flat="1"' if FLAT_TAGS else ""
     band = (f'<rect x="{left}" y="{top}" width="{right - left}" height="{height}" rx="1.5" '
-            f'fill="{colour}" stroke="#000000"/>')
+            f'fill="{colour}" stroke="#000000"{flat}/>')
     width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
     font = round(min(font_max, text_width / width), 2)
     return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
