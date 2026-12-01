@@ -4,7 +4,7 @@ Six modern UI themes for QGIS 4: a clean stylesheet, a complete icon set,
 the Inter typeface and an optional ribbon.
 
 <p align="center">
-<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Premium Dark with Natural Earth data" width="820"></kbd>
+<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with a Natural Earth project" width="820"></kbd>
 </p>
 
 ## Install
@@ -50,24 +50,6 @@ Requires QGIS 4.0 or later.
 </td>
 </tr>
 </table>
-
-## Settings
-
-Open them in Plugins → QGIS Studio Themes → Settings. Every change shows at once.
-
-<p align="center">
-<kbd><img src="docs/screenshots/settings.png" alt="QGIS Studio Themes Settings" width="460"></kbd>
-</p>
-
-- **Interface**: toolbars or a ribbon (the default).
-- **Icons**: monochrome, colourful pro (the default) or QGIS classic.
-- **Ribbon density**: compact (the default) saves height, standard gives the icons more room.
-- **Group name position**: above, below or left of the buttons, or off.
-- **Group name**: full, short, or auto, which shortens names that don't fit.
-- **Font size**: the size of the group names (9 px by default).
-- **Font weight**: bold, regular or light group names.
-
-With toolbars, the group name settings apply to the toolbar names.
 
 ## Icons
 

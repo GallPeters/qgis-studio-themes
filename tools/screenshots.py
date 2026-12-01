@@ -49,6 +49,12 @@ OUT = os.environ.get("STUDIO_OUT", "screenshots")
 # Icons section (color_pro is saved as "color").
 ICON_STYLES = [s for s in os.environ.get("STUDIO_ICON_STYLES", "").split(",") if s]
 HERO = os.environ.get("STUDIO_HERO") == "1"
+# The opening shot from a project of your own instead (its saved view), in
+# STUDIO_HERO_THEME (Studio Pro Light by default); nothing else is taken.
+HERO_PROJECT = os.environ.get("STUDIO_HERO_PROJECT", "")
+HERO_THEME = os.environ.get("STUDIO_HERO_THEME", "Studio Pro Light")
+# Its view, if not the saved one: "west,south,east,north" in degrees.
+HERO_EXTENT = os.environ.get("STUDIO_HERO_EXTENT", "")
 SETTINGS = os.environ.get("STUDIO_SETTINGS") == "1"
 # The ribbon's Data tab (provider icons) for each theme: <theme>_data.png.
 DATA_TAB = os.environ.get("STUDIO_DATA_TAB") == "1"
@@ -267,6 +273,45 @@ def hero(layer):
     pump()
 
 
+def hero_project(window):
+    """The opening shot from HERO_PROJECT in HERO_THEME: the Layers panel
+    on the left, Processing on the right, the project's saved view."""
+    QgsApplication.setUITheme(HERO_THEME)
+    pump()
+    QgsProject.instance().read(HERO_PROJECT)
+    pump(30)
+    layout(window)
+    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    docks["Browser"].hide()
+    docks["LayerStyling"].hide()
+    pump()
+    window.resizeDocks([docks["Layers"], docks["ProcessingToolbox"]], [330, 330], Qt.Orientation.Horizontal)
+    pump()
+    if HERO_EXTENT:
+        from qgis.core import (  # pylint: disable=import-outside-toplevel
+            QgsCoordinateReferenceSystem, QgsCoordinateTransform,
+        )
+        west, south, east, north = (float(v) for v in HERO_EXTENT.split(","))
+        canvas = iface.mapCanvas()
+        transform = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"),
+                                           canvas.mapSettings().destinationCrs(), QgsProject.instance())
+        canvas.setExtent(transform.transformBoundingBox(QgsRectangle(west, south, east, north)))
+    wait_for_icons()
+    # Big projects load their layers a while after reading.
+    for _ in range(8):
+        settle()
+        time.sleep(2)
+    # No stale "Loading layer..." notice in the status bar.
+    window.statusBar().clearMessage()
+    iface.statusBarIface().clearMessage()
+    from qgis.PyQt.QtWidgets import QLabel, QLineEdit  # pylint: disable=import-outside-toplevel
+    for field in window.statusBar().findChildren(QLineEdit) + window.statusBar().findChildren(QLabel):
+        if field.text().startswith("Loading layer"):
+            field.setText("")
+    pump()
+    window.grab().save(os.path.join(OUT, "hero-project.png"))
+
+
 def settings_dialog():
     plugin = plugins["qgis_studio_themes"]
     QgsApplication.setUITheme("Studio Premium Dark")
@@ -329,6 +374,9 @@ def run():
     window = iface.mainWindow()
     window.showNormal()
     window.resize(1600, 1000)
+    if HERO_PROJECT:
+        hero_project(window)
+        leave(0)
     layer = QgsVectorLayer(LAYER, "Countries", "ogr")
     QgsProject.instance().addMapLayer(layer)
     layout(window)
