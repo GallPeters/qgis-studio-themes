@@ -1,46 +1,56 @@
 """Capture screenshots of QGIS with each theme, for review and the README.
 
-Run inside QGIS (the plugin must be installed and enabled in the profile,
-and every theme built once, so its icons are pre-rendered):
+Run inside QGIS (the plugin must be installed and enabled in the profile),
+best in a profile of its own (--profiles-path) so nothing of yours changes:
 
-    STUDIO_THEMES="Studio Premium Dark,Studio Pro Light" STUDIO_OUT=shots \
+    STUDIO_THEMES="Studio Premium Dark,Studio Pro Light" STUDIO_OUT=shots \\
         qgis --nologo --noversioncheck --code tools/screenshots.py
 
-For every theme it saves, named like docs/screenshots (premium-dark.png,
-premium-dark_properties.png...): the main window (1600 x 1000) with the
-countries layer drawn in the theme's colours (the canvas in the theme
-background for dark themes, white for light ones; countries in a tint of
-the accent, labelled) and the Layer Styling, Processing, Browser and Layers
-panels open; the layer properties dialog on its Symbology page (the
-Information page would show local paths); and, for review, the attribute
-table and an open menu.
+It waits until the plugin has drawn its final icons (STUDIO_SHOT_WAIT
+seconds at most, 600 by default), then saves, named like docs/screenshots:
+
+- for every theme (premium-dark.png...): the main window (1600 x 1000) with
+  the countries layer drawn in the theme's colours (the canvas in the
+  theme background for dark themes, white for light ones; countries in a
+  tint of the accent, labelled) and the Browser, Layers, Layer Styling and
+  Processing panels open; for review also the layer properties dialog on
+  its Symbology page, the attribute table and an open menu;
+- with STUDIO_ICON_STYLES="mono,color_pro,classic": the ribbon's Home tab
+  in each icon style (<theme>_icons-mono.png, _icons-color.png,
+  _icons-classic.png), cropped to its buttons, for the README's Icons
+  section;
+- with STUDIO_HERO=1: hero-project.png, the opening shot (Studio Premium
+  Dark, countries, provinces and disputed borders over Europe, labelled);
+- with STUDIO_SETTINGS=1: settings.png, the plugin's settings dialog.
 """
 import os
+import time
 import traceback
 
 from qgis.core import (
-    QgsApplication, QgsFillSymbol, QgsPalLayerSettings, QgsProject, QgsTextFormat,
-    QgsVectorLayer, QgsVectorLayerSimpleLabeling,
+    QgsApplication, QgsFillSymbol, QgsLineSymbol, QgsPalLayerSettings, QgsProject, QgsRectangle,
+    QgsTextBufferSettings, QgsTextFormat, QgsVectorLayer, QgsVectorLayerSimpleLabeling,
 )
 from qgis.gui import QgsVectorLayerProperties
-from qgis.PyQt.QtCore import QPoint, Qt, QTimer
+from qgis.PyQt.QtCore import QPoint, QRect, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont
-from qgis.PyQt.QtWidgets import QApplication, QDockWidget, QToolBar
+from qgis.PyQt.QtWidgets import QApplication, QDockWidget, QToolBar, QToolButton
 from qgis.utils import iface, plugins
 
-from qgis_studio_themes.qgis_studio_themes import QgisStudioThemesPlugin, load_tokens
+from qgis_studio_themes.qgis_studio_themes import QgisStudioThemesPlugin, load_tokens, missing_masks
 from qgis_studio_themes.studio_tokens import is_dark, parse_color
 
-LAYER = os.environ.get(
-    "STUDIO_LAYER",
-    "/usr/share/qgis/resources/data/world_map.gpkg|layername=countries",
-)
+DATA = os.environ.get("STUDIO_DATA", "/usr/share/qgis/resources/data/world_map.gpkg")
+LAYER = os.environ.get("STUDIO_LAYER", f"{DATA}|layername=countries")
 THEMES = [t for t in os.environ.get("STUDIO_THEMES", "").split(",") if t]
 OUT = os.environ.get("STUDIO_OUT", "screenshots")
-# Icon styles to show the main window in as well (STUDIO_ICON_STYLES=
-# "mono,color,classic"): <theme>_icons-<style>.png, for the README's
-# Icons section.
+# Icon styles to show the ribbon in as well (STUDIO_ICON_STYLES=
+# "mono,color_pro,classic"): <theme>_icons-<style>.png, for the README's
+# Icons section (color_pro is saved as "color").
 ICON_STYLES = [s for s in os.environ.get("STUDIO_ICON_STYLES", "").split(",") if s]
+HERO = os.environ.get("STUDIO_HERO") == "1"
+SETTINGS = os.environ.get("STUDIO_SETTINGS") == "1"
+WAIT = float(os.environ.get("STUDIO_SHOT_WAIT", "600"))
 PANELS = ("Layers", "Browser", "LayerStyling", "ProcessingToolbox")
 
 
@@ -58,26 +68,41 @@ def mix(a, b, t):
     return QColor(*(round(x * (1 - t) + y * t) for x, y in zip(a.getRgb()[:3], b.getRgb()[:3])))
 
 
-def style(layer, theme):
-    """Draw `layer` and the canvas in the colours of Studio `theme`."""
+def theme_colours(theme):
     tokens = load_tokens(QgisStudioThemesPlugin.THEMES[theme.removeprefix("Studio ")])
     accent, text = color(tokens, "@accent"), color(tokens, "@text")
     dark = is_dark(tokens["@bg_window"])
     canvas = color(tokens, "@bg_window") if dark else QColor("#ffffff")
+    return accent, text, dark, canvas
+
+
+def label(layer, field, colour, size=9, buffer=None):
+    labels = QgsPalLayerSettings()
+    labels.fieldName = field
+    text_format = QgsTextFormat()
+    text_format.setFont(QFont("Inter", size))
+    text_format.setSize(size)
+    text_format.setColor(colour)
+    if buffer is not None:
+        settings = QgsTextBufferSettings()
+        settings.setEnabled(True)
+        settings.setSize(0.8)
+        settings.setColor(buffer)
+        text_format.setBuffer(settings)
+    labels.setFormat(text_format)
+    layer.setLabeling(QgsVectorLayerSimpleLabeling(labels))
+    layer.setLabelsEnabled(True)
+
+
+def style(layer, theme):
+    """Draw `layer` and the canvas in the colours of Studio `theme`."""
+    accent, text, dark, canvas = theme_colours(theme)
     layer.renderer().setSymbol(QgsFillSymbol.createSimple({
         "color": mix(canvas, accent, 0.45 if dark else 0.3).name(),
         "outline_color": mix(canvas, accent, 0.9 if dark else 0.6).name(),
         "outline_width": "0.2",
     }))
-    labels = QgsPalLayerSettings()
-    labels.fieldName = "NAME"
-    text_format = QgsTextFormat()
-    text_format.setFont(QFont("Inter", 9))
-    text_format.setSize(9)
-    text_format.setColor(text)
-    labels.setFormat(text_format)
-    layer.setLabeling(QgsVectorLayerSimpleLabeling(labels))
-    layer.setLabelsEnabled(True)
+    label(layer, "NAME", text)
     layer.triggerRepaint()
     iface.mapCanvas().setCanvasColor(canvas)
     # Panels showing the symbol (Layers swatch, Layer Styling) redraw it.
@@ -89,33 +114,60 @@ def style(layer, theme):
     view.setCurrentLayer(layer)
 
 
+def settle():
+    canvas = iface.mapCanvas()
+    canvas.refreshAllLayers()
+    canvas.waitWhileRendering()
+    pump(30)
+    # Labels and the status bar's render progress settle a moment later.
+    for _ in range(3):
+        time.sleep(0.5)
+        canvas.waitWhileRendering()
+        pump(30)
+    # No notices over the map (QGIS's startup messages).
+    iface.messageBar().clearWidgets()
+    pump()
+
+
+def ribbon_rect(window):
+    """The ribbon's buttons (tab row and groups, up to the last group's
+    right edge), in window coordinates; the whole window width if there
+    is no ribbon."""
+    from qgis.PyQt.QtWidgets import QWidget  # pylint: disable=import-outside-toplevel
+    top = window.findChild(QWidget, "studioRibbon")
+    if top is None or not top.isVisible() or top.height() <= 0:
+        return QRect(0, 0, window.width(), 130)
+    bottom = top.mapTo(window, QPoint(0, top.height())).y()
+    right = 0
+    for button in top.findChildren(QToolButton):
+        if button.isVisible():
+            corner = button.mapTo(window, QPoint(button.width(), button.height()))
+            # Buttons in the tab row (Help, collapse) stay out of the width.
+            if button.mapTo(window, QPoint(0, 0)).y() > 30:
+                right = max(right, corner.x())
+    return QRect(0, 0, min(window.width(), right + 24) if right else window.width(), bottom)
+
+
 def capture(theme, layer):
     tag = theme.removeprefix("Studio ").lower().replace(" ", "-")
     QgsApplication.setUITheme(theme)
     pump()
     style(layer, theme)
     window = iface.mainWindow()
-    canvas = iface.mapCanvas()
-    canvas.refreshAllLayers()
-    canvas.waitWhileRendering()
-    pump(30)
-    # No notices over the map (QGIS's startup messages).
-    iface.messageBar().clearWidgets()
-    pump()
+    settle()
     window.grab().save(os.path.join(OUT, f"{tag}.png"))
     if ICON_STYLES:
         plugin = plugins["qgis_studio_themes"]
         chosen = plugin.icon_style()
         for icon_style in ICON_STYLES:
             plugin.set_icon_style(icon_style)
+            wait_for_icons()
             style(layer, theme)
-            canvas.refreshAllLayers()
-            canvas.waitWhileRendering()
-            pump(30)
-            iface.messageBar().clearWidgets()
-            pump()
-            window.grab().save(os.path.join(OUT, f"{tag}_icons-{icon_style}.png"))
+            settle()
+            name = "color" if icon_style.startswith("color") else icon_style
+            window.grab(ribbon_rect(window)).save(os.path.join(OUT, f"{tag}_icons-{name}.png"))
         plugin.set_icon_style(chosen)
+        wait_for_icons()
 
     menu = window.menuBar().actions()[1].menu()
     menu.popup(window.mapToGlobal(QPoint(120, 40)))
@@ -130,7 +182,7 @@ def capture(theme, layer):
     table.grab().save(os.path.join(OUT, f"{tag}_table.png"))
     table.close()
 
-    dialog = QgsVectorLayerProperties(canvas, iface.messageBar(), layer, window)
+    dialog = QgsVectorLayerProperties(iface.mapCanvas(), iface.messageBar(), layer, window)
     dialog.resize(1100, 720)
     dialog.setCurrentPage("mOptsPage_Style")
     dialog.show()
@@ -140,6 +192,88 @@ def capture(theme, layer):
     dialog.close()
     dialog.deleteLater()
     pump()
+
+
+def hero(layer):
+    """The opening shot: Studio Premium Dark, provinces under countries and
+    disputed borders over Europe, the countries labelled; the Layers panel
+    on the left, Processing on the right."""
+    theme = "Studio Premium Dark"
+    QgsApplication.setUITheme(theme)
+    pump()
+    accent, text, _dark, canvas = theme_colours(theme)
+    window = iface.mainWindow()
+    project = QgsProject.instance()
+    provinces = QgsVectorLayer(f"{DATA}|layername=states_provinces", "Provinces", "ogr")
+    borders = QgsVectorLayer(f"{DATA}|layername=disputed_borders", "Disputed borders", "ogr")
+    provinces.renderer().setSymbol(QgsFillSymbol.createSimple({
+        "color": mix(canvas, accent, 0.28).name(), "outline_color": mix(canvas, accent, 0.5).name(),
+        "outline_width": "0.1",
+    }))
+    borders.renderer().setSymbol(QgsLineSymbol.createSimple({
+        "color": "#d9534a", "width": "0.4", "line_style": "dash",
+    }))
+    layer.renderer().setSymbol(QgsFillSymbol.createSimple({
+        "color": "0,0,0,0", "outline_color": mix(canvas, accent, 0.95).name(), "outline_width": "0.35",
+    }))
+    label(layer, "NAME", text, 10, canvas)
+    for extra in (provinces, borders):
+        project.addMapLayer(extra)
+    root = project.layerTreeRoot()
+    for node, index in ((root.findLayer(layer.id()), 0), (root.findLayer(borders.id()), 0)):
+        clone = node.clone()
+        root.insertChildNode(index, clone)
+        root.removeChildNode(node)
+    iface.mapCanvas().setCanvasColor(canvas)
+    iface.mapCanvas().setExtent(QgsRectangle(-12, 34, 42, 62))
+    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    docks["Browser"].hide()
+    docks["LayerStyling"].hide()
+    pump()
+    # The map wide: narrow panels either side.
+    window.resizeDocks([docks["Layers"], docks["ProcessingToolbox"]], [300, 330], Qt.Orientation.Horizontal)
+    iface.mapCanvas().setExtent(QgsRectangle(-12, 34, 42, 62))
+    iface.layerTreeView().setCurrentLayer(layer)
+    settle()
+    pump(30)
+    window.grab().save(os.path.join(OUT, "hero-project.png"))
+    project.removeMapLayer(provinces.id())
+    project.removeMapLayer(borders.id())
+    docks["Browser"].show()
+    docks["LayerStyling"].show()
+    layout(window)
+    pump()
+
+
+def settings_dialog():
+    plugin = plugins["qgis_studio_themes"]
+    QgsApplication.setUITheme("Studio Premium Dark")
+    pump()
+    plugin._show_settings()  # pylint: disable=protected-access
+    pump(20)
+    dialog = plugin._settings_dialog  # pylint: disable=protected-access
+    dialog.adjustSize()
+    pump(10)
+    dialog.grab().save(os.path.join(OUT, "settings.png"))
+    dialog.close()
+    pump()
+
+
+def wait_for_icons():
+    """Until every icon size these screens need is drawn (the final icons,
+    not their stand-ins), at most WAIT seconds."""
+    plugin = plugins["qgis_studio_themes"]
+    icons = plugin._icons  # pylint: disable=protected-access
+    end = time.monotonic() + WAIT
+    while time.monotonic() < end:
+        pump(5)
+        folders = icons.mask_folders
+        if folders and not missing_masks(folders, icons.needed_png_sizes(), icons.scale):
+            break
+        time.sleep(0.5)
+    pump(30)
+    time.sleep(1)
+    pump(30)
 
 
 def layout(window):
@@ -178,7 +312,12 @@ def run():
     layout(window)
     pump()
     iface.mapCanvas().setExtent(layer.extent())
-    pump()
+    wait_for_icons()
+    if SETTINGS:
+        settings_dialog()
+    if HERO:
+        hero(layer)
+        iface.mapCanvas().setExtent(layer.extent())
     for theme in THEMES or QgsApplication.applicationThemeRegistry().themes():
         if theme.removeprefix("Studio ") in QgisStudioThemesPlugin.THEMES:
             capture(theme, layer)
