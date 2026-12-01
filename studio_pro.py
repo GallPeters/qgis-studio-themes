@@ -971,7 +971,7 @@ CLEAN_LETTERS = True
 # The letters' coverage firmed: (cleared below, then stretched over).
 # Strong: white letters on a tag read grey at 20 px otherwise (thin strokes
 # only partly cover their pixels).
-LETTER_FIRM = (0.15, 0.55)
+LETTER_FIRM = (0.18, 0.5)
 
 
 def _centred_on_tag(letters, fill_masks, flat):
