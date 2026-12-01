@@ -3135,11 +3135,29 @@ def _numbers(px, mode):
                         f'fill="{THEME_INK.get(mode, THEME_INK["light"])}" stroke="none">123</text>')
 
 
+# The letters a, b, c of a label: their advance widths in Inter SemiBold
+# (em) and the extra gap between them (em), each letter placed on its own
+# (QtSvg has no letter-spacing).
+_ABC_WIDTHS, _ABC_GAP = (0.575, 0.61, 0.54), 0.09
+
+
+def _abc(cx, baseline, size, fill):
+    """"abc" centred on `cx`, its letters a little apart."""
+    widths = [w * size for w in _ABC_WIDTHS]
+    gap = _ABC_GAP * size
+    x = cx - (sum(widths) + 2 * gap) / 2
+    parts = []
+    for letter, width in zip("abc", widths):
+        parts.append(f'<text x="{x + width / 2:.2f}" y="{baseline}" text-anchor="middle" font-size="{size}" '
+                     f'{_FONT} fill="{fill}" stroke="none">{letter}</text>')
+        x += width + gap
+    return "".join(parts)
+
+
 def _label_abc(px, mode):  # pylint: disable=unused-argument
-    # A tall tag, its letters as large as fit its body.
+    """A label: a tall yellow tag, abc centred on it, letters apart."""
     return _pro_svg(px, '<path d="M.5 4H18L23.5 12L18 20H.5Z" fill="#eccc78" stroke="#000000"/>'
-                        f'<text x="9.3" y="15.2" text-anchor="middle" font-size="9.5" {_FONT} fill="#26292d" '
-                        'stroke="none">abc</text>')
+                    + _abc(10.6, 14.9, 9, "#26292d"))
 
 
 def _browser_www(px, mode):  # pylint: disable=unused-argument
@@ -3159,11 +3177,10 @@ def _annotation(px, mode):  # pylint: disable=unused-argument
                         '<circle cx="4" cy="20.5" r="2.5" fill="#d9534a" stroke="#000000"/>')
 
 
-def _label_tag(fill):
+def _label_tag(fill, letters="#26292d"):
     """A label tag in the upper half (the lower right left to a sign)."""
     return (f'<path d="M1 1.5H17L21.5 8L17 14.5H1Z" fill="{fill}" stroke="#000000"/>'
-            f'<text x="8.8" y="10.9" text-anchor="middle" font-size="8.5" {_FONT} fill="#26292d" '
-            'stroke="none">abc</text>')
+            + _abc(10, 10.8, 8, letters))
 
 
 def _label_eye(px, mode):  # pylint: disable=unused-argument
@@ -3174,10 +3191,11 @@ def _label_eye(px, mode):  # pylint: disable=unused-argument
 
 
 def _label_unplaced(px, mode):  # pylint: disable=unused-argument
-    """Show Unplaced Labels: the label in red (QGIS draws them red), a
-    dashed frame where it found no room."""
+    """Show Unplaced Labels: the label red with white letters (QGIS draws
+    them red; the red of the type tags, 5:1 for white), a dashed frame
+    where it found no room."""
     return _pro_svg(px, '<path d="M8.5 13.5H22.5V22.5H8.5Z" fill="none" stroke="#d9534a" stroke-dasharray="2 1.5"/>'
-                    + _label_tag("#ef9a92"))
+                    + _label_tag(_tag_colour(TYPE_COLOURS["red"]), "#ffffff"))
 
 
 # Text annotations, drawn like the other annotation items: the text (a
