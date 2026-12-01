@@ -118,34 +118,37 @@ def size_for(base, toolbar):
     return max(16, round(base * toolbar / 24 / 4) * 4)
 
 
-# The ribbon's icons at QGIS's default icon size: small buttons 24 (the
-# drawings' own 24 unit grid, one unit a pixel: the sharpest), large ones
-# 32; the corner's buttons (Help) the small ones' size.
-SMALL_BASE, LARGE_BASE, CORNER_BASE = 24, 32, 24
+# The ribbon's icons at QGIS's default icon size: small buttons 20 and
+# large ones 32 (Fluent sizes, pixel-snapped); the corner's buttons (Help)
+# the small ones' size. ROW_AIR: px each row of small buttons has beyond
+# its icon and padding, so stacked icons stand apart (with 24 px icons
+# and no air they read as one cluster; 20 px icons in the rows 24 px
+# icons had keep the ribbon's height).
+SMALL_BASE, LARGE_BASE, CORNER_BASE, ROW_AIR = 20, 32, 20, 4
 # On low-density screens (big pixels: a desktop monitor, set by the plugin
-# from its compact screen check) one Fluent size step smaller: 20 and 28.
-LOW_DENSITY_BASES = (20, 28, 20)
+# from its compact screen check) one Fluent size step smaller large
+# buttons (28), a little less air (the ribbon lower there).
+LOW_DENSITY_BASES = (20, 28, 20, 2)
 LOW_DENSITY = False
 
 
 def _bases():
-    """(small, large, corner) icon sizes at QGIS's default icon size."""
-    return LOW_DENSITY_BASES if LOW_DENSITY else (SMALL_BASE, LARGE_BASE, CORNER_BASE)
+    """(small, large, corner, row air) at QGIS's default icon size."""
+    return LOW_DENSITY_BASES if LOW_DENSITY else (SMALL_BASE, LARGE_BASE, CORNER_BASE, ROW_AIR)
 
 
 def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL):
     """(small icon, large icon, row height, row spacing, large button
     minimum width) for QGIS's toolbar icon size `toolbar` (size_for: 24
-    gives 24 and 32, 32 gives 32 and 44, 48 gives 48 and 64); rows 4 px
-    taller than their icons (2 px when `compact`), as close as their
-    padding allows. The rows are set further apart only where a large
+    gives 20 and 32, 32 gives 28 and 44, 48 gives 40 and 64); rows 4 px
+    taller than their icons (2 px when `compact`) and their air (ROW_AIR). The rows are set further apart only where a large
     button's icon and two-line label (`label` px high, by the UI font) need
     more than their height, so a label is never cut short; compact rows
     have no gap otherwise (the ribbon no higher than its buttons need)."""
-    small_base, large_base, _corner = _bases()
+    small_base, large_base, _corner, air = _bases()
     small = size_for(small_base, toolbar)
     large = max(size_for(large_base, toolbar), small + 4)
-    row = small + (2 if compact else 4)
+    row = small + (2 if compact else 4) + round(air * toolbar / 24 / 2) * 2
     need = large + LABEL_ROOM + label
     spacing = max(0 if compact else SPACING, -(-(need - ROWS * row) // (ROWS - 1)))
     return small, large, row, spacing, large + 24
