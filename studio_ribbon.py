@@ -124,11 +124,11 @@ def size_for(base, toolbar):
 # its icon and padding, so stacked icons stand apart (with 24 px icons
 # and no air they read as one cluster; 20 px icons in the rows 24 px
 # icons had keep the ribbon's height).
-SMALL_BASE, LARGE_BASE, CORNER_BASE, ROW_AIR = 20, 32, 20, 4
+SMALL_BASE, LARGE_BASE, CORNER_BASE, ROW_AIR = 20, 28, 20, 2
 # On low-density screens (big pixels: a desktop monitor, set by the plugin
 # from its compact screen check) one Fluent size step smaller large
 # buttons (28), a little less air (the ribbon lower there).
-LOW_DENSITY_BASES = (20, 28, 20, 2)
+LOW_DENSITY_BASES = (20, 28, 20, 2)  # the same since 1.12.2026 (user: one set)
 LOW_DENSITY = False
 
 
