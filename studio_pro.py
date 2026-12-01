@@ -81,16 +81,21 @@ UNSHADED_LIGHTNESS, UNSHADED_SATURATION = 0.9, 0.25
 # The exterior outline's colour: its fill's colour times EXTERIOR_DARKER,
 # the brightest channel at most EXTERIOR_MAX, then more saturated
 # (EXTERIOR_SATURATE, same lightness) so it reads in the object's colour.
-EXTERIOR_DARKER, EXTERIOR_MAX = 0.56, 0.47  # 0.62, 0.52 until 30.11.2026 (user: 10 % darker)
+EXTERIOR_DARKER, EXTERIOR_MAX = 0.62, 0.52  # 1.12.2026: back from 0.56 / 0.47 (user: too bold once snapped)
 # White and pale shapes (brightest channel above PALE_FILL, little colour):
 # their outline capped darker, as a light grey edge melted into light
 # backgrounds and their curves read blurred.
-PALE_FILL, PALE_MAX = 0.85, 0.40
+PALE_FILL, PALE_MAX = 0.85, 0.44
 # The drawing's smoothed outer edge pixels firmer (coverage below this
 # cleared, above 1 - it solid), so curves read sharper on large pixels.
 EDGE_FIRM = 0.12
 # Firm outlines (upgrade(firm=True)): this much darker and capped.
-FIRM_DARKER, FIRM_MAX = 0.65, 0.50
+FIRM_DARKER, FIRM_MAX = 0.72, 0.56
+# Low-density screens (big pixels: a desktop monitor; set by the plugin):
+# a 1 px line is physically wider there and reads bolder, so the outlines
+# are a step lighter (exterior, its cap, pale cap, firm, firm cap).
+LOW_DENSITY = False
+LOW_DENSITY_OUTLINE = (0.68, 0.57, 0.48, 0.76, 0.60)
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
@@ -1050,8 +1055,12 @@ def _exterior_color(fill, firm=False, wide=False):
     more saturated at that lightness (greys stay grey); `firm`: darker;
     `wide` (a 2 px outline): lighter."""
     rgb = _rgb(fill)
-    darker, cap = (FIRM_DARKER, FIRM_MAX) if firm else (EXTERIOR_DARKER, EXTERIOR_MAX)
-    pale = PALE_MAX
+    if LOW_DENSITY:
+        exterior, exterior_max, pale, firm_darker, firm_max = LOW_DENSITY_OUTLINE
+    else:
+        exterior, exterior_max, pale, firm_darker, firm_max = (EXTERIOR_DARKER, EXTERIOR_MAX, PALE_MAX,
+                                                               FIRM_DARKER, FIRM_MAX)
+    darker, cap = (firm_darker, firm_max) if firm else (exterior, exterior_max)
     if wide:
         darker, cap, pale = darker + RING_LIGHTER, cap + RING_CAP, pale + RING_CAP
     if max(rgb) > PALE_FILL and colorsys.rgb_to_hls(*rgb)[2] < UNSHADED_SATURATION:

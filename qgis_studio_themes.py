@@ -354,7 +354,10 @@ def mask_folders(profile_masks, outline=studio_icons.DEFAULT_OUTLINE):
 
 
 def mask_path(folder, size, width, scale, layer):
-    return folder / f"{size}w{width}s{scale:g}-{layer}.png"
+    # Low-density screens have lighter outlines (studio_pro.LOW_DENSITY):
+    # masks of their own.
+    low = "d" if studio_pro.LOW_DENSITY else ""
+    return folder / f"{size}w{width}s{scale:g}{low}-{layer}.png"
 
 
 def find_masks(folders, size, width, scale):
@@ -3004,8 +3007,10 @@ class QgisStudioThemesPlugin:
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
         self._hook_sizes()
         self._compact = self._compact_sizes()
-        # Low-density screens: the ribbon one size step smaller (20 / 28).
+        # Low-density screens: the ribbon one size step smaller (20 / 28),
+        # Colourful Pro's outlines a step lighter.
         studio_ribbon.LOW_DENSITY = self._compact
+        studio_pro.LOW_DENSITY = self._compact
         # The main menu is one point larger than the UI font, so it reads as
         # the top level. The size goes into the theme stylesheet (a widget
         # stylesheet on the bar would give every menu, all children of the

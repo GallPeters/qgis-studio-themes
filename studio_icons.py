@@ -3136,8 +3136,9 @@ def _numbers(px, mode):
 
 
 def _label_abc(px, mode):  # pylint: disable=unused-argument
-    return _pro_svg(px, '<path d="M1.5 6.5H18.5L22.5 12L18.5 17.5H1.5Z" fill="#eccc78" stroke="#000000"/>'
-                        f'<text x="10" y="14.3" text-anchor="middle" font-size="7" {_FONT} fill="#26292d" '
+    # A tall tag, its letters as large as fit its body.
+    return _pro_svg(px, '<path d="M.5 4H18L23.5 12L18 20H.5Z" fill="#eccc78" stroke="#000000"/>'
+                        f'<text x="9.3" y="15.2" text-anchor="middle" font-size="9.5" {_FONT} fill="#26292d" '
                         'stroke="none">abc</text>')
 
 
@@ -3160,8 +3161,8 @@ def _annotation(px, mode):  # pylint: disable=unused-argument
 
 def _label_tag(fill):
     """A label tag in the upper half (the lower right left to a sign)."""
-    return (f'<path d="M1.5 2.5H16.5L20.5 8L16.5 13.5H1.5Z" fill="{fill}" stroke="#000000"/>'
-            f'<text x="9" y="10.4" text-anchor="middle" font-size="7" {_FONT} fill="#26292d" '
+    return (f'<path d="M1 1.5H17L21.5 8L17 14.5H1Z" fill="{fill}" stroke="#000000"/>'
+            f'<text x="8.8" y="10.9" text-anchor="middle" font-size="8.5" {_FONT} fill="#26292d" '
             'stroke="none">abc</text>')
 
 
