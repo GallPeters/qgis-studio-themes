@@ -1487,6 +1487,10 @@ CUSTOM_GLYPHS.update({
 for _alias, _source in (("layer-point", "point"), ("layer-line", "line"), ("layer-polygon", "polygon")):
     CUSTOM_GLYPHS[_alias] = _FRAME.sub("", _BODY.search(
         (GLYPHS_DIR / f"{_source}.svg").read_text(encoding="utf-8")).group(1)).strip()
+# The point layer: one small circle the size of the line and polygon
+# layers' vertices (Tabler's point is twice as large), kept at that size
+# in Colourful Pro (PRO_NATIVE), not enlarged to fill the square.
+CUSTOM_GLYPHS["layer-point"] = '<path d="M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0"/>'
 
 
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
@@ -3986,6 +3990,9 @@ PRO_TEXT = frozenset(("file-type-pdf", "file-type-csv", "file-type-svg", "html",
 # Colourful Pro symbols drawn straight in device pixels (_tree_px), so they
 # are exactly symmetric at every size.
 PRO_PIXEL = frozenset(("tree-expand", "tree-collapse"))
+# Colourful Pro drawings kept at their own size (not enlarged to fill the
+# square): a lone point would grow far beyond its kin's vertices.
+PRO_NATIVE = frozenset(("layer-point",))
 
 
 def _tree_px(expand, size, mode):
@@ -4447,7 +4454,8 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
             return _pro_badged(body, badge, size)
         # Other badges (drawn in the accent masks) keep the drawing's place,
         # so the masks line up.
-        return studio_pro.upgrade(draw, size, pro_ink, fill=not badge, bright=glyph in PRO_BRIGHT, line=line,
+        return studio_pro.upgrade(draw, size, pro_ink, fill=not badge and glyph not in PRO_NATIVE,
+                                  bright=glyph in PRO_BRIGHT, line=line,
                                   shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
                                   marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
     with _outlined(outline):
