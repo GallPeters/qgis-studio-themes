@@ -660,16 +660,20 @@ def load_tokens(folder):
     ))
 
 
-def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
-    """Draw the masks of the (pixel size, line width) pairs `sizes` that
-    are not there yet into the profile's mask folder (worker thread), one
-    size at a time, so an interrupted run keeps what it finished; Colourful
-    outlines in the style `outline`, that of `folders`. Returns True once
-    all are written, False if stopped or failed."""
+def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, done=None):
+    """Draw the masks of the (pixel size, line width) pairs `sizes` (in
+    that order: the most used first) that are not there yet into the
+    profile's mask folder (worker thread), one size at a time, so an
+    interrupted run keeps what it finished, calling `done` after each;
+    Colourful outlines in the style `outline`, that of `folders`. Returns
+    True once all are written, False if stopped or failed."""
     try:
-        for size, width in sorted(missing_masks(folders, sizes, scale)):
+        missing = missing_masks(folders, sizes, scale)
+        for size, width in [pair for pair in sizes if pair in missing]:
             if not render_masks(folders[-1], size, width, scale, stop, outline):
                 return False
+            if done is not None:
+                done()
     except OSError:
         return False
     prune_masks(folders[-1])
@@ -1407,20 +1411,37 @@ class IconSwapper(QObject):
             set_rail_width(widget, saved, grip.minimum)
 
     def needed_png_sizes(self):
-        """(pixel size, line width) of the masks these screens need."""
+        """(pixel size, line width) of the masks these screens need, the
+        most used first (see _size_priority)."""
         ratios = screen_ratios()
-        return device_sizes(ratios, logical_sizes(ratios, self._extra_sizes))
+        pairs = device_sizes(ratios, logical_sizes(ratios, self._extra_sizes))
+        first = self._size_priority()
+
+        def rank(pair):
+            size = next((s for s in first for r in ratios if round(s * r) == pair[0]), None)
+            return (first.index(size) if size is not None else len(first), pair)
+        return sorted(pairs, key=rank)
+
+    def _size_priority(self):
+        """Logical icon sizes by how much of the window shows them: the
+        panels, the ribbon's small and large buttons, menus (16), toolbars,
+        dialog page lists."""
+        sizes = [self._tree_size(), studio_ribbon.SMALL_ICON, studio_ribbon.LARGE_ICON, 16, self._toolbar(),
+                 self._list_size()]
+        return list(dict.fromkeys(sizes))
 
     def _pngs_usable(self):
-        """(screen ratios, logical sizes) when masks cover every size on
-        every screen, else None: the SVGs are used until then."""
+        """(screen ratios, logical sizes with masks on every screen) once
+        any size has them, else None: the SVG stand-ins are used until
+        then. Sizes not drawn yet are drawn on demand in their final look
+        (exact_pixmap), so icons move over as soon as the first size is
+        ready, not when the last is."""
         if self._colors is None or not self._mask_folders:
             return None
         ratios = screen_ratios()
-        sizes = logical_sizes(ratios, self._extra_sizes)
-        if not missing_masks(self._mask_folders, device_sizes(ratios, sizes), self._scale):
-            return ratios, sizes
-        return None
+        ready = tuple(size for size in logical_sizes(ratios, self._extra_sizes)
+                      if not missing_masks(self._mask_folders, device_sizes(ratios, (size,)), self._scale))
+        return (ratios, ready) if ready else None
 
     def _compact(self):
         """Forget deleted widgets, actions and the icons of closed dialogs,
@@ -3556,9 +3577,13 @@ class QgisStudioThemesPlugin:
             return
         self._rendering.add(scale)
 
+        ordered = [pair for pair in self._icons.needed_png_sizes() if pair in sizes]
+
         def work():
             try:
-                if prerender_masks(folders, sizes, scale, self._stop, outline):
+                # Icons move to each size as soon as it is drawn.
+                if prerender_masks(folders, ordered, scale, self._stop, outline,
+                                   done=lambda: self._relay.pngs_ready.emit(scale)):
                     self._relay.pngs_ready.emit(scale)
             finally:
                 # Also after an error, so the next request tries again.
