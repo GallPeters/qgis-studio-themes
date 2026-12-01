@@ -81,21 +81,21 @@ UNSHADED_LIGHTNESS, UNSHADED_SATURATION = 0.9, 0.25
 # The exterior outline's colour: its fill's colour times EXTERIOR_DARKER,
 # the brightest channel at most EXTERIOR_MAX, then more saturated
 # (EXTERIOR_SATURATE, same lightness) so it reads in the object's colour.
-EXTERIOR_DARKER, EXTERIOR_MAX = 0.62, 0.52  # 1.12.2026: back from 0.56 / 0.47 (user: too bold once snapped)
+EXTERIOR_DARKER, EXTERIOR_MAX = 0.68, 0.57  # 1.12.2026: lighter, from 0.56 / 0.47 (user: too bold once snapped)
 # White and pale shapes (brightest channel above PALE_FILL, little colour):
 # their outline capped darker, as a light grey edge melted into light
 # backgrounds and their curves read blurred.
-PALE_FILL, PALE_MAX = 0.85, 0.44
+PALE_FILL, PALE_MAX = 0.85, 0.48
 # The drawing's smoothed outer edge pixels firmer (coverage below this
 # cleared, above 1 - it solid), so curves read sharper on large pixels.
 EDGE_FIRM = 0.12
 # Firm outlines (upgrade(firm=True)): this much darker and capped.
-FIRM_DARKER, FIRM_MAX = 0.72, 0.56
+FIRM_DARKER, FIRM_MAX = 0.76, 0.60
 # Low-density screens (big pixels: a desktop monitor; set by the plugin):
 # a 1 px line is physically wider there and reads bolder, so the outlines
 # are a step lighter (exterior, its cap, pale cap, firm, firm cap).
 LOW_DENSITY = False
-LOW_DENSITY_OUTLINE = (0.68, 0.57, 0.48, 0.76, 0.60)
+LOW_DENSITY_OUTLINE = (0.72, 0.61, 0.52, 0.79, 0.63)
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
