@@ -90,6 +90,17 @@ pixels, so it stays sharp at every size and screen scaling.
 <kbd><img src="docs/screenshots/premium-dark_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
 </p>
 
+### Data providers
+
+In Colourful Pro, every database, web service and file type has the same
+look: its shape (a database, a globe or a page) with a name tag in the
+type's colour, such as PG, ORA, HANA, WMS, WFS, CSV or PDF. One type keeps
+one colour everywhere, and the letters stay sharp down to 16 px.
+
+<p>
+<kbd><img src="docs/screenshots/premium-dark_data.png" alt="The ribbon's Data tab with provider icons" width="820"></kbd>
+</p>
+
 ## Features
 
 - **Ribbon**: every toolbar and menu command in tabs of large and small buttons,
