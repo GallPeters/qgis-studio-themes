@@ -949,9 +949,13 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     # Letters (real text) on top, as drawn: the shadow and outlines above
     # repainted the shapes under them.
     if TEXT.search(svg):
-        for colour, letters in _letter_layers(LEAF.sub("", svg), size):
-            if CLEAN_LETTERS:
-                letters = _centred_on_tag(letters, fill_masks, flat)
+        layers = _letter_layers(LEAF.sub("", svg), size)
+        # One move for all of them: the word (its letters may be separate
+        # texts) centred on its tag.
+        move = _tag_move([letters for _colour, letters in layers], fill_masks, flat) if CLEAN_LETTERS else None
+        for colour, letters in layers:
+            if move is not None:
+                letters = _moved(letters, *move)
             a = letters[..., 3:4]
             if CLEAN_LETTERS:
                 # Firmer smoothed edges: crisp, solid letters.
@@ -974,14 +978,18 @@ CLEAN_LETTERS = True
 LETTER_FIRM = (0.18, 0.5)
 
 
-def _centred_on_tag(letters, fill_masks, flat):
-    """`letters` (RGBA) moved by whole pixels to the middle of the flat tag
-    under them (data-flat), so they sit centred in it both ways, as crisp
-    as drawn; as they are when there is none."""
-    ink = letters[..., 3] > 0.3
+def _tag_move(layers, fill_masks, flat):
+    """(dx, dy) in whole pixels moving the letters of `layers` (RGBA) to
+    the middle of the flat tag under them (data-flat), so the word sits
+    centred in it both ways, as crisp as drawn; None when there is none."""
+    if not layers:
+        return None
+    ink = np.zeros(layers[0].shape[:2], bool)
+    for letters in layers:
+        ink |= letters[..., 3] > 0.3
     ys, xs = np.nonzero(ink)
     if not len(xs):
-        return letters
+        return None
     cx, cy = (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2
     for i, mask in enumerate(fill_masks):
         if mask is None or not flat[i]:
@@ -991,14 +999,17 @@ def _centred_on_tag(letters, fill_masks, flat):
             continue
         dx = int(round((tx.min() + tx.max() + 1) / 2 - cx))
         dy = int(round((ty.min() + ty.max() + 1) / 2 - cy))
-        if dx or dy:
-            moved = np.zeros_like(letters)
-            h, w = letters.shape[:2]
-            moved[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = \
-                letters[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
-            return moved
-        return letters
-    return letters
+        return (dx, dy) if dx or dy else None
+    return None
+
+
+def _moved(letters, dx, dy):
+    """`letters` (RGBA) moved by whole pixels."""
+    moved = np.zeros_like(letters)
+    h, w = letters.shape[:2]
+    moved[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = \
+        letters[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]
+    return moved
 _TEXT_FILL = re.compile(r'<text[^>]*?fill="(#[0-9a-fA-F]{6})"')
 
 
