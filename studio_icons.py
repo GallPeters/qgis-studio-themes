@@ -3085,8 +3085,28 @@ def _tag_colour(colour):
     return darker
 
 
+@functools.lru_cache(maxsize=None)
+def _glyph_box(char):
+    """(advance, ink left, ink width) of a letter in Inter SemiBold (em),
+    measured by Qt once; from the rough table when Qt or the font is not
+    at hand."""
+    try:
+        from qgis.PyQt.QtGui import QFont, QFontMetricsF  # pylint: disable=import-outside-toplevel
+        font = QFont("Inter")
+        font.setPixelSize(100)
+        font.setWeight(QFont.Weight.DemiBold)
+        metrics = QFontMetricsF(font)
+        advance, ink = metrics.horizontalAdvance(char) / 100, metrics.tightBoundingRect(char)
+        if 0.1 < advance < 1.5 and ink.width() > 0:
+            return advance, ink.left() / 100, ink.width() / 100
+    except Exception:  # noqa: BLE001  pylint: disable=broad-except
+        pass
+    advance = _WIDE.get(char, _NARROW.get(char, 0.68))
+    return advance, 0.06, advance - 0.12
+
+
 def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT, sides=(TAG_LEFT, TAG_RIGHT),
-              text_width=TAG_WIDTH, font_max=TAG_FONT_MAX):
+              text_width=TAG_WIDTH, font_max=TAG_FONT_MAX, gap=None):
     """A coloured tag across the whole square from `top`, its label in
     white letters as large as fits (drawn by Qt at the icon's own size,
     clear at every size, as in the ribbon)."""
@@ -3096,6 +3116,24 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT, sides=(TAG_LEFT
     flat = ' data-flat="1"' if FLAT_TAGS else ""
     band = (f'<rect x="{left}" y="{top}" width="{right - left}" height="{height}" rx="1.5" '
             f'fill="{colour}" stroke="#000000"{flat}/>')
+    if gap is not None:
+        # Each letter placed on its own by its ink (not its advance, whose
+        # side bearings left wide gaps), `gap` em apart, as large as the
+        # tag allows (QtSvg has no letter-spacing).
+        boxes = [_glyph_box(c) for c in letters]
+        span = sum(ink for _a, _l, ink in boxes) + gap * (len(boxes) - 1)
+        font = round(min(font_max, text_width / span), 2)
+        baseline = top + height / 2 + 0.36 * font
+        x = 12 - font * span / 2
+        parts = []
+        for char, (advance, left_ink, ink) in zip(letters, boxes):
+            shown = char.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            # A middle-anchored letter's ink starts at x - advance / 2 + its ink left.
+            centre = x + font * (advance / 2 - left_ink)
+            parts.append(f'<text x="{centre:.2f}" y="{baseline:.2f}" text-anchor="middle" '
+                         f'font-size="{font}" {_FONT} fill="#ffffff" stroke="none">{shown}</text>')
+            x += font * (ink + gap)
+        return band + "".join(parts)
     width = sum(_WIDE.get(c, _NARROW.get(c, 0.68)) for c in letters)
     font = round(min(font_max, text_width / width), 2)
     return (band + f'<text x="12" y="{top + height / 2 + 0.36 * font:.2f}" text-anchor="middle" font-size="{font}" '
@@ -3270,13 +3308,15 @@ def _tag(text, colour):
 # view above and below it; the files' tags the same (full width).
 # The shapes reach the square's top and bottom, the tag its sides, so
 # all is as large as the icon allows.
-STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES = 6, 12, (0.5, 23.5)
-STORE_TEXT_WIDTH, STORE_FONT_MAX = 21, 13  # room for letters rounded to whole pixels
+STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES = 9, 14.5, (0.5, 23.5)
+STORE_TEXT_WIDTH, STORE_FONT_MAX = 21.5, 14
+# The gap between a tag's letters (em): they fill the tag, a little apart.
+STORE_LETTER_GAP = 0.07  # room for letters rounded to whole pixels
 
 
 def _store_tag(label, colour, px):
     return _tag_band(label, colour, px, STORE_TAG_TOP, STORE_TAG_HEIGHT, STORE_TAG_SIDES,
-                     STORE_TEXT_WIDTH, STORE_FONT_MAX)
+                     STORE_TEXT_WIDTH, STORE_FONT_MAX, STORE_LETTER_GAP)
 
 
 def _database_tag(label, colour):
@@ -3288,8 +3328,8 @@ def _database_tag(label, colour):
         # A slimmer drum (the tag stands out past its sides), its top and
         # bottom as far from the icon's middle, where the tag is.
         # Its lid whole above the tag (the tag covered its lower half).
-        return _pro_svg(px, f'<path d="M4 3V21A8 2.5 0 0 0 20 21V3" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            f'<ellipse cx="12" cy="3" rx="8" ry="2.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
+        return _pro_svg(px, f'<path d="M3.5 3V21A8.5 2.5 0 0 0 20.5 21V3" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<ellipse cx="12" cy="3" rx="8.5" ry="2.5" fill="{PLAIN_BLUE_LIGHT}" stroke="#000000"/>'
                         + _store_tag(label, colour, px))
     return draw
 
@@ -3302,10 +3342,10 @@ def _globe_tag(label, colour):
     def draw(px, mode):  # pylint: disable=unused-argument
         # Centred on the icon's middle (the tag's); meridians and parallels
         # in a mid blue (near black read heavy).
-        return _pro_svg(px, f'<circle cx="12" cy="12" r="11.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
-                            # Three meridians well apart (the parallels
-                            # crowded the caps above and below the tag).
-                            f'<path d="M12 .5C4.5 4.5 4.5 19.5 12 23.5M12 .5C19.5 4.5 19.5 19.5 12 23.5M12 .5V23.5" '
+        # As wide as the drum and the page (narrower than the tag), its
+        # dome above the tag; three meridians well apart.
+        return _pro_svg(px, f'<circle cx="12" cy="9" r="8.5" fill="{PLAIN_BLUE}" stroke="#000000"/>'
+                            f'<path d="M12 .5C6.5 3.5 6.5 14.5 12 17.5M12 .5C17.5 3.5 17.5 14.5 12 17.5M12 .5V17.5" '
                             f'fill="none" stroke="{GLOBE_GRID}"/>'
                         + _store_tag(label, colour, px))
     return draw
