@@ -41,7 +41,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from . import studio_icons, studio_pro, studio_toolbars
+from . import studio_icons, studio_pro, studio_ribbon, studio_toolbars
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
@@ -1300,18 +1300,23 @@ class IconSwapper(QObject):
         return window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
 
     def _list_size(self):
-        """Icon size of dialog page lists (PAGE_LIST_ICON at QGIS's default)."""
-        return icon_size_for(self.PAGE_LIST_ICON, self._toolbar())
+        """Icon size of dialog page lists (PAGE_LIST_ICON at QGIS's default,
+        LOW_DENSITY_ICON on low-density screens)."""
+        return icon_size_for(self.LOW_DENSITY_ICON if self._compact_screens else self.PAGE_LIST_ICON,
+                             self._toolbar())
 
     # The main panel trees (Browser, Layers, Processing Toolbox) and the
     # panels' toolbars: PANEL_ICON at QGIS's default icon size (QGIS: 16;
     # 24 is the drawings' own grid, the sharpest), growing with it.
     PANEL_TREES = ("QgsBrowserTreeView", "QgsLayerTreeView", "QgsProcessingToolboxTreeView")
     PANEL_ICON = 24
+    # On low-density (compact) screens, big pixels (a desktop monitor): one
+    # Fluent size step smaller, as the ribbon (studio_ribbon.LOW_DENSITY).
+    LOW_DENSITY_ICON = 20
 
     def _tree_size(self):
         """Icon size of the main panel trees and the panels' toolbars."""
-        return icon_size_for(self.PANEL_ICON, self._toolbar())
+        return icon_size_for(self.LOW_DENSITY_ICON if self._compact_screens else self.PANEL_ICON, self._toolbar())
 
     def _panel_tree(self, view):
         """Give a main panel tree its size for QGIS's icon size setting (see
@@ -2999,6 +3004,8 @@ class QgisStudioThemesPlugin:
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
         self._hook_sizes()
         self._compact = self._compact_sizes()
+        # Low-density screens: the ribbon one size step smaller (20 / 28).
+        studio_ribbon.LOW_DENSITY = self._compact
         # The main menu is one point larger than the UI font, so it reads as
         # the top level. The size goes into the theme stylesheet (a widget
         # stylesheet on the bar would give every menu, all children of the

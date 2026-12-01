@@ -122,6 +122,15 @@ def size_for(base, toolbar):
 # drawings' own 24 unit grid, one unit a pixel: the sharpest), large ones
 # 32; the corner's buttons (Help) the small ones' size.
 SMALL_BASE, LARGE_BASE, CORNER_BASE = 24, 32, 24
+# On low-density screens (big pixels: a desktop monitor, set by the plugin
+# from its compact screen check) one Fluent size step smaller: 20 and 28.
+LOW_DENSITY_BASES = (20, 28, 20)
+LOW_DENSITY = False
+
+
+def _bases():
+    """(small, large, corner) icon sizes at QGIS's default icon size."""
+    return LOW_DENSITY_BASES if LOW_DENSITY else (SMALL_BASE, LARGE_BASE, CORNER_BASE)
 
 
 def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL):
@@ -133,8 +142,9 @@ def ribbon_sizes(toolbar, compact=False, label=DEFAULT_LABEL):
     button's icon and two-line label (`label` px high, by the UI font) need
     more than their height, so a label is never cut short; compact rows
     have no gap otherwise (the ribbon no higher than its buttons need)."""
-    small = size_for(SMALL_BASE, toolbar)
-    large = max(size_for(LARGE_BASE, toolbar), small + 4)
+    small_base, large_base, _corner = _bases()
+    small = size_for(small_base, toolbar)
+    large = max(size_for(large_base, toolbar), small + 4)
     row = small + (2 if compact else 4)
     need = large + LABEL_ROOM + label
     spacing = max(0 if compact else SPACING, -(-(need - ROWS * row) // (ROWS - 1)))
@@ -152,7 +162,7 @@ def set_sizes(toolbar, density="standard", label=DEFAULT_LABEL):
     sizes = ribbon_sizes(toolbar, compact, label)
     if sizes == (SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, LARGE_MIN_WIDTH) and density == DENSITY:
         return False
-    CORNER_ICON = size_for(CORNER_BASE, toolbar)
+    CORNER_ICON = size_for(_bases()[2], toolbar)
     SMALL_ICON, LARGE_ICON, ROW_HEIGHT, ROW_SPACING, LARGE_MIN_WIDTH = sizes
     BODY = ROWS * ROW_HEIGHT + (ROWS - 1) * ROW_SPACING
     GROUP_MARGINS = COMPACT_MARGINS if compact else STANDARD_MARGINS

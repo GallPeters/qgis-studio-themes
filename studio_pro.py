@@ -277,6 +277,394 @@ def _png_svg(rgba):
 FILL_GROW = 1.4
 
 
+
+# ---- Pixel snapping ----------------------------------------------------------
+# The drawings are made on a 24 unit grid and drawn at whatever pixel size
+# fills the icon, so their edges mostly fall between pixels and read soft.
+# Before rasterising, every shape's corners and edges are moved to the
+# nearest pixel boundary (fills) or pixel centre (lines of an odd width),
+# by at most half a pixel, as hand-hinted icon sets are drawn per size.
+# Curves keep their shape (their control points move with their ends);
+# shapes in rotated groups, masks and letters are left as they are.
+SNAP = True
+_TAG = re.compile(r"<(/?)([A-Za-z]+)([^>]*?)(/?)>")
+_TRANSFORM = re.compile(r"(translate|scale|rotate|matrix|skewX|skewY)\s*\(([^)]*)\)")
+_NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+_PATH_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|" + _NUMBER)
+_PATH_ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7}
+_UNSNAPPED = frozenset(("defs", "mask", "clipPath", "pattern", "text", "linearGradient", "radialGradient"))
+_SHAPES = frozenset(("path", "rect", "circle", "ellipse", "line", "polygon", "polyline"))
+# Shapes smaller than this (device px, their larger side) keep their place:
+# snapping would merge small details (a keyboard's keys at 16 px).
+SNAP_MIN_PX = 4
+_GEOMETRY = ("d", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "points")
+
+
+def _floats(text):
+    return [float(v) for v in re.findall(_NUMBER, text)]
+
+
+def _affine(text, parent):
+    """`parent` (sx, sy, tx, ty) followed by the SVG transform `text`, or
+    None when it rotates, skews or mirrors (then not snapped)."""
+    if parent is None:
+        return None
+    sx, sy, tx, ty = parent
+    for name, args in _TRANSFORM.findall(text):
+        v = _floats(args)
+        if name == "translate" and v:
+            tx, ty = tx + sx * v[0], ty + sy * (v[1] if len(v) > 1 else 0.0)
+        elif name == "scale" and v and v[0] > 0 and (len(v) < 2 or v[1] > 0):
+            sx, sy = sx * v[0], sy * (v[1] if len(v) > 1 else v[0])
+        elif name == "rotate" and v and v[0] % 360 == 0:
+            continue
+        else:
+            return None
+    return sx, sy, tx, ty
+
+
+def _path_points(d):
+    """Absolute segments of path data: (command, values) with M L C Q, A
+    (rx, ry, rotation, large, sweep, x, y) and Z."""
+    tokens = _PATH_TOKEN.findall(d)
+    out, i, cmd = [], 0, None
+    x = y = sx0 = sy0 = 0.0
+    last_c = last_q = None
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            cmd = tokens[i]
+            i += 1
+            if cmd in "Zz":
+                out.append(("Z", []))
+                x, y = sx0, sy0
+                last_c = last_q = None
+                continue
+        kind = cmd.upper()
+        n = _PATH_ARGS[kind]
+        a = [float(t) for t in tokens[i:i + n]]
+        if len(a) < n:
+            raise ValueError(d)
+        i += n
+        dx, dy = (x, y) if cmd.islower() else (0.0, 0.0)
+        if kind == "M":
+            x, y = a[0] + dx, a[1] + dy
+            sx0, sy0 = x, y
+            out.append(("M", [x, y]))
+            cmd = "l" if cmd.islower() else "L"
+            last_c = last_q = None
+        elif kind in "LHV":
+            if kind == "L":
+                x, y = a[0] + dx, a[1] + dy
+            elif kind == "H":
+                x = a[0] + dx
+            else:
+                y = a[0] + dy
+            out.append(("L", [x, y]))
+            last_c = last_q = None
+        elif kind in "CS":
+            if kind == "C":
+                x1, y1, rest = a[0] + dx, a[1] + dy, a[2:]
+            else:
+                x1, y1 = (2 * x - last_c[0], 2 * y - last_c[1]) if last_c else (x, y)
+                rest = a
+            x2, y2 = rest[0] + dx, rest[1] + dy
+            x, y = rest[2] + dx, rest[3] + dy
+            out.append(("C", [x1, y1, x2, y2, x, y]))
+            last_c, last_q = (x2, y2), None
+        elif kind in "QT":
+            if kind == "Q":
+                x1, y1 = a[0] + dx, a[1] + dy
+                x, y = a[2] + dx, a[3] + dy
+            else:
+                x1, y1 = (2 * x - last_q[0], 2 * y - last_q[1]) if last_q else (x, y)
+                x, y = a[0] + dx, a[1] + dy
+            out.append(("Q", [x1, y1, x, y]))
+            last_q, last_c = (x1, y1), None
+        else:
+            x, y = a[5] + dx, a[6] + dy
+            out.append(("A", a[:5] + [x, y]))
+            last_c = last_q = None
+    return out
+
+
+def _num(v):
+    text = f"{v:.3f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-0") else text
+
+
+class _Snapper:
+    """Snaps coordinates in a group's units: (sx, sy, tx, ty) maps them to
+    device pixels; `half`: to pixel centres (an odd line), else to pixel
+    boundaries."""
+
+    def __init__(self, affine, half):
+        self.sx, self.sy, self.tx, self.ty = affine
+        self.half = half
+
+    def _snap(self, d):
+        if self.half:
+            return float(int(d // 1)) + 0.5
+        return float(round(d))
+
+    def x(self, u):
+        return (self._snap(u * self.sx + self.tx) - self.tx) / self.sx
+
+    def y(self, u):
+        return (self._snap(u * self.sy + self.ty) - self.ty) / self.sy
+
+    def span(self, a, b, axis):
+        """Both ends of a span snapped; as it was if it would vanish."""
+        f, scale = (self.x, self.sx) if axis == 0 else (self.y, self.sy)
+        na, nb = f(a), f(b)
+        if (nb - na) * scale < 0.99:
+            return a, b
+        return na, nb
+
+
+def _axis_flags(tangents):
+    """(snap x, snap y) for a vertex from the directions of the edges
+    meeting there: x where one runs vertically, y where one runs
+    horizontally (a slanted edge gains nothing from snapping, and its
+    shape would bend)."""
+    fx = fy = False
+    for t in tangents:
+        if t is None:
+            continue
+        tx, ty = abs(t[0]), abs(t[1])
+        if tx + ty < 1e-9:
+            continue
+        fx = fx or tx <= 0.02 * (tx + ty)
+        fy = fy or ty <= 0.02 * (tx + ty)
+    return fx, fy
+
+
+def _tangents(kind, v, start):
+    """(direction leaving `start`, direction arriving at the end)."""
+    end = (v[-2], v[-1])
+    chord = (end[0] - start[0], end[1] - start[1])
+    if kind == "L":
+        return chord, chord
+    if kind == "C":
+        t0 = (v[0] - start[0], v[1] - start[1])
+        t1 = (end[0] - v[2], end[1] - v[3])
+    elif kind == "Q":
+        t0 = (v[0] - start[0], v[1] - start[1])
+        t1 = (end[0] - v[0], end[1] - v[1])
+    else:
+        return None, None
+    zero = (0.0, 0.0)
+    return (chord if t0 == zero else t0), (chord if t1 == zero else t1)
+
+
+def _snap_path(d, sn):
+    """Path data with its horizontal and vertical edges (and the flat tops
+    and sides of its curves) on the pixel grid."""
+    items, cur, first = [], (0.0, 0.0), (0.0, 0.0)
+    for kind, v in _path_points(d):
+        if kind == "M":
+            first = cur = (v[0], v[1])
+            items.append(["M", v, cur, None, None])
+        elif kind == "Z":
+            chord = (first[0] - cur[0], first[1] - cur[1])
+            items.append(["Z", [], cur, chord, chord])
+            cur = first
+        else:
+            t0, t1 = _tangents(kind, v, cur)
+            items.append([kind, v, cur, t0, t1])
+            cur = (v[-2], v[-1])
+    # Each item's end point: its arriving direction and the next one's
+    # leaving direction (a subpath's start: its closing edge's too).
+    flags = []
+    for j, (kind, v, _start, _t0, t1) in enumerate(items):
+        nxt = items[j + 1] if j + 1 < len(items) and items[j + 1][0] != "M" else None
+        dirs = [t1 if kind != "M" else None, nxt[3] if nxt is not None else None]
+        if kind == "M":
+            k = j + 1
+            while k < len(items) and items[k][0] != "M":
+                if items[k][0] == "Z":
+                    dirs.append(items[k][4])
+                    # An explicit last point on the start: its directions too.
+                    last = items[k - 1]
+                    if last[0] not in ("M", "Z") and (last[1][-2], last[1][-1]) == (v[0], v[1]):
+                        dirs.append(last[4])
+                    break
+                k += 1
+        flags.append(_axis_flags(dirs))
+    # The start of a closed subpath and an explicit last point on it share flags.
+    for j, item in enumerate(items):
+        if item[0] == "Z" and j >= 2:
+            k = j - 1
+            while k >= 0 and items[k][0] != "M":
+                k -= 1
+            last = items[j - 1]
+            if k >= 0 and last[0] not in ("M", "Z") and (last[1][-2], last[1][-1]) == tuple(items[k][1][:2]):
+                both = (flags[k][0] or flags[j - 1][0], flags[k][1] or flags[j - 1][1])
+                flags[k] = flags[j - 1] = both
+    parts = []
+    moved = (0.0, 0.0)  # how far the current point moved
+    start_moved = (0.0, 0.0)
+    for (kind, v, _start, _t0, _t1), (fx, fy) in zip(items, flags):
+        if kind == "Z":
+            parts.append("Z")
+            moved = start_moved
+            continue
+        ex, ey = v[-2], v[-1]
+        nx = sn.x(ex) if fx else ex
+        ny = sn.y(ey) if fy else ey
+        mx, my = nx - ex, ny - ey
+        if kind == "M":
+            parts.append(f"M{_num(nx)} {_num(ny)}")
+            start_moved = (mx, my)
+        elif kind == "L":
+            parts.append(f"L{_num(nx)} {_num(ny)}")
+        elif kind == "C":
+            parts.append(f"C{_num(v[0] + moved[0])} {_num(v[1] + moved[1])} {_num(v[2] + mx)} {_num(v[3] + my)} "
+                         f"{_num(nx)} {_num(ny)}")
+        elif kind == "Q":
+            parts.append(f"Q{_num(v[0] + (moved[0] + mx) / 2)} {_num(v[1] + (moved[1] + my) / 2)} "
+                         f"{_num(nx)} {_num(ny)}")
+        else:
+            parts.append(f"A{_num(v[0])} {_num(v[1])} {_num(v[2])} {int(v[3])} {int(v[4])} {_num(nx)} {_num(ny)}")
+        moved = (mx, my)
+    return " ".join(parts)
+
+
+def _attr_value(attrs, name):
+    m = re.search(r'(?:^|\s)' + name + r'="([^"]*)"', attrs)
+    return None if m is None else m.group(1)
+
+
+def _with(attrs, name, value):
+    if _attr_value(attrs, name) is None:
+        return attrs + f' {name}="{value}"'
+    return re.sub(r'((?:^|\s)' + name + r'=")[^"]*(")', lambda m: m.group(1) + value + m.group(2), attrs, count=1)
+
+
+def _snap_leaf(tag, attrs, sn):
+    """`attrs` of a leaf shape with its geometry snapped."""
+    def g(name):
+        return float(_attr_value(attrs, name) or 0.0)
+    if tag == "path":
+        d = _attr_value(attrs, "d")
+        return attrs if not d else _with(attrs, "d", _snap_path(d, sn))
+    if tag == "rect":
+        x, y, w, h = g("x"), g("y"), g("width"), g("height")
+        x0, x1 = sn.span(x, x + w, 0)
+        y0, y1 = sn.span(y, y + h, 1)
+        for name, value in (("x", x0), ("y", y0), ("width", x1 - x0), ("height", y1 - y0)):
+            attrs = _with(attrs, name, _num(value))
+        return attrs
+    if tag in ("circle", "ellipse"):
+        cx, cy = g("cx"), g("cy")
+        rx, ry = (g("r"), g("r")) if tag == "circle" else (g("rx"), g("ry"))
+        x0, x1 = sn.span(cx - rx, cx + rx, 0)
+        y0, y1 = sn.span(cy - ry, cy + ry, 1)
+        attrs = _with(_with(attrs, "cx", _num((x0 + x1) / 2)), "cy", _num((y0 + y1) / 2))
+        if tag == "circle":
+            # A circle stays round: the mean of its snapped width and height.
+            return _with(attrs, "r", _num(((x1 - x0) + (y1 - y0)) / 4))
+        return _with(_with(attrs, "rx", _num((x1 - x0) / 2)), "ry", _num((y1 - y0) / 2))
+    if tag == "line":
+        d = f'M{g("x1")} {g("y1")}L{g("x2")} {g("y2")}'
+    else:
+        v = _floats(_attr_value(attrs, "points") or "")
+        d = "M" + "L".join(f"{v[i]} {v[i + 1]}" for i in range(0, len(v) - 1, 2)) + ("Z" if tag == "polygon" else "")
+    values = _floats(_snap_path(d, sn))
+    if tag == "line":
+        for name, value in zip(("x1", "y1", "x2", "y2"), values):
+            attrs = _with(attrs, name, _num(value))
+        return attrs
+    return _with(attrs, "points", " ".join(f"{_num(values[i])},{_num(values[i + 1])}"
+                                           for i in range(0, len(values) - 1, 2)))
+
+
+def _extent_px(tag, attrs, affine):
+    """The larger side of a shape in device px (None if unknown)."""
+    sx, sy = affine[0], affine[1]
+    def g(name):
+        return float(_attr_value(attrs, name) or 0.0)
+    if tag == "rect":
+        return max(g("width") * sx, g("height") * sy)
+    if tag == "circle":
+        return 2 * g("r") * max(sx, sy)
+    if tag == "ellipse":
+        return max(2 * g("rx") * sx, 2 * g("ry") * sy)
+    if tag == "line":
+        return max(abs(g("x2") - g("x1")) * sx, abs(g("y2") - g("y1")) * sy)
+    if tag == "path":
+        xs, ys = [], []
+        for kind, v in _path_points(_attr_value(attrs, "d") or ""):
+            if kind in ("M", "L", "C", "Q", "A") and v:
+                xs.append(v[-2]); ys.append(v[-1])
+        return max((max(xs) - min(xs)) * sx, (max(ys) - min(ys)) * sy) if xs else None
+    v = _floats(_attr_value(attrs, "points") or "")
+    xs, ys = v[0::2], v[1::2]
+    return max((max(xs) - min(xs)) * sx, (max(ys) - min(ys)) * sy) if xs and ys else None
+
+
+def _geometry_key(tag, attrs, affine):
+    return (tag, affine) + tuple(_attr_value(attrs, n) for n in _GEOMETRY)
+
+
+def snap_svg(svg, px, line_px=1):
+    """`svg` (drawn at `px` px) with its shapes on the pixel grid (SNAP)."""
+    if not SNAP:
+        return svg
+    root = re.search(r"<svg\b([^>]*)>", svg)
+    if root is None:
+        return svg
+    box = _floats(_attr_value(root.group(1), "viewBox") or "")
+    if len(box) != 4 or box[2] <= 0 or box[3] <= 0:
+        return svg
+    kx, ky = px / box[2], px / box[3]
+    stack = [((kx, ky, -box[0] * kx, -box[1] * ky), False, False)]
+    odd = line_px % 2 == 1
+    shapes = list(_walk(svg, stack))
+    # A fill drawn twice (a fill alone, then its outline: a magnifier's
+    # glass) snaps as its outline, or the two would part by half a pixel.
+    outlined = {_geometry_key(tag, attrs, local) for _m, tag, attrs, local, stroked in shapes if stroked}
+    out, last = [], 0
+    for m, tag, attrs, local, stroked in shapes:
+        try:
+            extent = _extent_px(tag, attrs, local)
+            if extent is None or extent < SNAP_MIN_PX:
+                continue
+            half = odd and (stroked or _geometry_key(tag, attrs, local) in outlined)
+            new = _snap_leaf(tag, attrs, _Snapper(local, half))
+        except (ValueError, IndexError, ZeroDivisionError, TypeError, KeyError):
+            continue
+        if new != attrs:
+            out.append(svg[last:m.start(3)])
+            out.append(new)
+            last = m.end(3)
+    out.append(svg[last:])
+    return "".join(out)
+
+
+def _walk(svg, stack):
+    """(match, tag, attrs, affine, stroked) of each shape to snap."""
+    for m in _TAG.finditer(svg):
+        closing, tag, attrs, selfclose = m.group(1), m.group(2), m.group(3), m.group(4)
+        if tag == "svg" or tag.startswith("!"):
+            continue
+        if closing:
+            if len(stack) > 1:
+                stack.pop()
+            continue
+        affine, stroked, frozen = stack[-1]
+        own = _attr_value(attrs, "stroke")
+        stroked = (own != "none") if own is not None else stroked
+        frozen = frozen or tag in _UNSNAPPED
+        transform = _attr_value(attrs, "transform")
+        local = _affine(transform, affine) if transform is not None else affine
+        if not selfclose:
+            stack.append((local, stroked, frozen))
+            continue
+        if frozen or local is None or tag not in _SHAPES:
+            continue
+        yield m, tag, attrs, local, stroked
+
+
 def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=False, marks=False, text=False,
             dark=False):
     """A Colourful icon at `size` px in the Pro look, as an SVG of that
@@ -289,9 +677,13 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
     outlines (light objects that faded into dark themes); with `marks`,
     lines keep their own colour; with `text`, lines are not widened;
     `dark`: for a dark theme (greys a touch whiter)."""
-    svg = draw(size)
     if np is None:
-        return svg
+        return draw(size)
+    unsnapped = draw
+
+    def draw(px):  # pylint: disable=function-redefined
+        return snap_svg(unsnapped(px), px, line)
+    svg = draw(size)
     big, box = size, None
     if fill:
         # A pixel to spare (right and bottom) where free lines widen
