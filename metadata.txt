@@ -47,7 +47,7 @@ changelog=
           - Colourful Pro: Modify tools drawn on features: Move, Rotate and Scale show the feature before and after, Offset Curve, Chamfer/Fillet, Trim/Extend, Split Features and Parts, Reshape, Add and Delete Part.
           - Colourful Pro: every icon's outer outline a little darker (still 1 px).
           - Colourful Pro: database, network and stopwatch icons (Data Source Manager, Dev Tools' Network Logger, Query Logger and Profiler...) fill their square: a wide drum, a large globe on a bar, a stopwatch with a bezel.
-          - Icon sizes follow QGIS's Icon size (Settings > Options > General) by one rule: at the default 24 toolbars are QGIS's 24, panels QGIS's 16, dialog page lists 16, the ribbon's small buttons 16 and large ones 24; every icon grows in proportion with a larger setting (32: panels 20, page lists 20, ribbon 20 and 32), including the panels, which QGIS keeps at 16. The Ribbon size and Panel icons settings are gone. Compact ribbon rows have no gap between them, so the ribbon is no higher than its buttons need.
+          - Icon sizes follow QGIS's Icon size (Settings > Options > General) by one rule: at the default 24 toolbars, panels, dialog page lists and the ribbon's small buttons are 24 (the icons' own grid, the sharpest) and the ribbon's large buttons 32; every icon grows in proportion with a larger setting (32: 32, ribbon large 44), including the panels, which QGIS keeps at 16. The Ribbon size and Panel icons settings are gone. Compact ribbon rows have no gap between them, so the ribbon is no higher than its buttons need.
 
      ** v1.6 (25.11.2026):
           - New defaults: ribbon interface, Colourful Pro icons, compact ribbon density, group names auto, 9 px names.
