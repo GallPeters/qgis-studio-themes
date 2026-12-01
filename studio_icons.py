@@ -55,7 +55,7 @@ ICON_MAP = {
     "user.svg": "user",
     "search.svg": "search",
     "lockedGray.svg": "lock",
-    "mIconClose.svg": "x",
+    "mIconClose.svg": "close-x",
     "mIconSuccess.svg": "circle-check",
     "mIconCollapse.svg": "chevron-down",
     "mIconExpand.svg": "chevron-right",
@@ -826,8 +826,8 @@ ICON_MAP = {
     "mIconBrowserRelations.svg": "hierarchy-2", "mIconCamera.svg": "photo",
     "mIconCertificate.svg": "shield-check", "mIconCertificateMissing.svg": "alert-triangle",
     "mIconCertificateTrusted.svg": "shield-check", "mIconCertificateUntrusted.svg": "shield-check+x",
-    "mIconCesium3dTiles.svg": "buildings", "mIconClearItem.svg": "x", "mIconClearTextHover.svg": "backspace",
-    "mIconCloseTab.svg": "x", "mIconCloseTabHover.svg": "x", "mIconCollapseSmall.svg": "chevron-down",
+    "mIconCesium3dTiles.svg": "buildings", "mIconClearItem.svg": "close-x", "mIconClearTextHover.svg": "backspace",
+    "mIconCloseTab.svg": "close-x", "mIconCloseTabHover.svg": "close-x", "mIconCollapseSmall.svg": "chevron-down",
     "mIconExpandSmall.svg": "chevron-right", "mIconColorBox.svg": "color-swatch", "mIconColorLocked.svg": "lock",
     "mIconColorPicker.svg": "droplet", "mIconColorSwatches.svg": "color-swatch", "mIconColorUnlocked.svg": "lock-open",
     "mIconColorWheel.svg": "palette", "mIconConnect.svg": "network", "mIconCritical.svg": "alert-triangle",
@@ -887,8 +887,8 @@ ICON_MAP = {
     "console/editorHelp.png": "help-circle", "console/iconClassTreeWidgetConsole.svg": "box",
     "console/iconFunctionTreeWidgetConsole.svg": "math-function", "console/iconMethodTreeWidgetConsole.svg": "code",
     "console/iconProcessingConsole.svg": "tool", "console/iconQtCoreConsole.svg": "code",
-    "console/iconQtGuiConsole.svg": "app-window", "console/iconSearchNextEditorConsole.svg": "arrow-down",
-    "console/iconSearchPrevEditorConsole.svg": "arrow-up", "console/iconSyntaxErrorConsoleParams.svg": "alert-triangle",
+    "console/iconQtGuiConsole.svg": "app-window", "console/iconSearchNextEditorConsole.svg": "search-next",
+    "console/iconSearchPrevEditorConsole.svg": "search-prev", "console/iconSyntaxErrorConsoleParams.svg": "alert-triangle",
     "console/iconUncommentEditorConsole.svg": "code",
     "field_indicators/mIndicatorConstraint.svg": "lock", "field_indicators/mIndicatorConstraintHard.svg": "lock",
     "field_indicators/mIndicatorDefaultValue.svg": "variable",
@@ -1506,6 +1506,7 @@ GLYPH_ALIASES = {
     "feat-trim": "arrow-autofit-width", "feat-split": "slice", "feat-reshape": "vector-bezier-2",
     "feat-parts": "squares",
     "table-column": "table", "table-row": "table",
+    "search-next": "arrow-down", "search-prev": "arrow-up", "close-x": "x",
     "annotation": "note", "label-eye": "eye", "label-unplaced": "abc", "text-point": "typography",
     "text-line": "text-direction-ltr", "text-rect": "text-size", "vector-layer": "vector-triangle", "raster-grid": "grid-4x4", "mesh-tin": "triangles",
     "calc-raster": "math", "calc-mesh": "math-function", "calc-field": "calculator",
@@ -3766,6 +3767,14 @@ _SYSTEM = ('<rect x="1.5" y="2.5" width="21" height="14.5" rx="1.2" fill="#5d687
            '<rect x="3.5" y="4.5" width="17" height="10.5" fill="#7fb0e0" stroke="none"/>'
            '<path d="M9.5 17L8.5 21.5H15.5L14.5 17Z" fill="#8b96a3" stroke="#000000"/>'
            '<path d="M6 21.5H18" fill="none" stroke="#000000"/>')
+# Find next / previous (the code editor's find bar): solid blue block
+# arrows; Close (panels, tabs, the find bar): a grey disc with a bold
+# white X (the thin grey arrows and X read faint beside coloured icons).
+_SEARCH_NEXT = f'<path d="M9.5 1.5H14.5V12.5H20L12 22.5L4 12.5H9.5Z" fill="{SIGN_BLUE}" stroke="#000000"/>'
+_SEARCH_PREV = f'<path d="M9.5 22.5H14.5V11.5H20L12 1.5L4 11.5H9.5Z" fill="{SIGN_BLUE}" stroke="#000000"/>'
+_CLOSE_X = ('<circle cx="12" cy="12" r="10.5" fill="#8b96a3" stroke="#000000"/>'
+            '<path d="M7.6 6.2L12 10.6L16.4 6.2L17.8 7.6L13.4 12L17.8 16.4L16.4 17.8L12 13.4L7.6 17.8L6.2 16.4'
+            'L10.6 12L6.2 7.6Z" fill="#ffffff" stroke="none"/>')
 # A table (white, a blue header, its grid) with one column or one row
 # highlighted: New / Delete Field and New Row (the Tabler column and row
 # were a bare outline with a small mark, odd in Colourful Pro).
@@ -3976,6 +3985,7 @@ PRO_DRAWN = {
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
     "file-zip": _zip_file, "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
     "table-column": _drawn(_TABLE_COLUMN), "table-row": _drawn(_TABLE_ROW),
+    "search-next": _drawn(_SEARCH_NEXT), "search-prev": _drawn(_SEARCH_PREV), "close-x": _drawn(_CLOSE_X),
     "database": _drawn(_DATABASE), "network": _drawn(_NETWORK), "stopwatch": _drawn(_STOPWATCH),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
