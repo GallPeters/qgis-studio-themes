@@ -1072,6 +1072,31 @@ def _exterior_color(fill, firm=False, wide=False):
     return _from_hls(h, l, sat)
 
 
+_LEAF_FILL = re.compile(r'\bfill="(#[0-9a-fA-F]{6})"')
+_LEAF_BLACK = re.compile(r'\bstroke="#000000"')
+
+
+def fallback_outlines(svg):
+    """A drawing's black sketch outlines in the colours Colourful Pro gives
+    them (each shape's own exterior shade; a line on a shape the shade of
+    the shape under it), for the scalable stand-in shown until the final
+    icons are drawn: no black outlines flashing first."""
+    out, last, under = [], 0, "#9ba3ac"
+    for m in LEAF.finditer(svg):
+        tag = m.group(0)
+        fill = _LEAF_FILL.search(tag)
+        if fill is not None:
+            under = fill.group(1)
+        if not _LEAF_BLACK.search(tag):
+            continue
+        colour = _exterior_color(under)
+        out.append(svg[last:m.start()])
+        out.append(_LEAF_BLACK.sub(f'stroke="{colour}"', tag))
+        last = m.end()
+    out.append(svg[last:])
+    return "".join(out)
+
+
 def _shade(out, size, fills, fill_masks, stroke_masks):
     """The flat curved shadow (see the module docstring), in place."""
 

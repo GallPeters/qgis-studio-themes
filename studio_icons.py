@@ -4220,7 +4220,13 @@ def render_icon_color(spec, colors, scale=SCALE, mode="light", outline=None):
     # soft outlines in each object's own colour, close to Colourful Pro (the
     # medium look's dark outlines flashed black on every new install).
     if outline == PRO_OUTLINE and _color_spec(spec)[0] in PRO_DRAWN:
-        return PRO_DRAWN[_color_spec(spec)[0]](24, mode)
+        # Its black sketch lines in the outline colours Colourful Pro gives
+        # them (they showed black until the final icons were drawn).
+        try:
+            from . import studio_pro  # pylint: disable=import-outside-toplevel
+        except ImportError:  # loaded outside the plugin package (previews)
+            import studio_pro  # pylint: disable=import-outside-toplevel
+        return studio_pro.fallback_outlines(PRO_DRAWN[_color_spec(spec)[0]](24, mode))
     with _outlined(PRO_FALLBACK if outline == PRO_OUTLINE else outline):
         return _render_color(spec, colors, scale, mode)
 
