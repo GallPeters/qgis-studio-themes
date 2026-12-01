@@ -50,6 +50,8 @@ OUT = os.environ.get("STUDIO_OUT", "screenshots")
 ICON_STYLES = [s for s in os.environ.get("STUDIO_ICON_STYLES", "").split(",") if s]
 HERO = os.environ.get("STUDIO_HERO") == "1"
 SETTINGS = os.environ.get("STUDIO_SETTINGS") == "1"
+# The ribbon's Data tab (provider icons) for each theme: <theme>_data.png.
+DATA_TAB = os.environ.get("STUDIO_DATA_TAB") == "1"
 WAIT = float(os.environ.get("STUDIO_SHOT_WAIT", "600"))
 PANELS = ("Layers", "Browser", "LayerStyling", "ProcessingToolbox")
 
@@ -169,6 +171,13 @@ def capture(theme, layer):
         plugin.set_icon_style(chosen)
         wait_for_icons()
 
+    if DATA_TAB:
+        ribbon_tab(window, "Data")
+        settle()
+        window.grab(ribbon_rect(window)).save(os.path.join(OUT, f"{tag}_data.png"))
+        ribbon_tab(window, "Home")
+        settle()
+
     menu = window.menuBar().actions()[1].menu()
     menu.popup(window.mapToGlobal(QPoint(120, 40)))
     pump()
@@ -192,6 +201,19 @@ def capture(theme, layer):
     dialog.close()
     dialog.deleteLater()
     pump()
+
+
+def ribbon_tab(window, name):
+    """Show the ribbon's tab `name` (Home, Data...)."""
+    from qgis.PyQt.QtWidgets import QTabBar  # pylint: disable=import-outside-toplevel
+    tabs = window.findChild(QTabBar, "studioRibbonTabs")
+    if tabs is None:
+        return
+    for index in range(tabs.count()):
+        if tabs.tabText(index).replace("&", "") == name:
+            tabs.setCurrentIndex(index)
+            pump(20)
+            return
 
 
 def hero(layer):
