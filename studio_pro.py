@@ -41,6 +41,11 @@ try:
 except ImportError:  # pragma: no cover - QGIS ships numpy
     np = None
 
+try:
+    from . import studio_sharp
+except ImportError:  # imported on its own (tools/)
+    import studio_sharp
+
 AVAILABLE = np is not None
 
 LEAF = re.compile(r"<(path|rect|circle|ellipse|polygon|polyline|line)\b[^>]*?/>")
@@ -259,7 +264,16 @@ def _greyline(color):
 
 # ---- Raster ------------------------------------------------------------------
 def _raster(svg, size):
-    """`svg` drawn at `size` px: float RGBA (straight alpha), rows first."""
+    """`svg` drawn at `size` px: float RGBA (straight alpha), rows first.
+    While studio_sharp draws (v1.8), hinted: straight edges on pixel
+    boundaries, one blended pixel on slanted ones; letters keep Qt's
+    smoothing (hinted letters at 9 px read badly)."""
+    if studio_sharp.ON and studio_sharp.active() and "<text" not in svg:
+        return studio_sharp.hinted(_plain_raster(svg, size * studio_sharp.SUB), size)
+    return _plain_raster(svg, size)
+
+
+def _plain_raster(svg, size):
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(0)
     painter = QPainter(image)
@@ -738,7 +752,7 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
     unsnapped = draw
 
     def draw(px):  # pylint: disable=function-redefined
-        return snap_svg(unsnapped(px), px, line)
+        return snap_svg(studio_sharp.finish(unsnapped(px), px), px, line)
     svg = draw(size)
     big, box = size, None
     if fill:
@@ -964,7 +978,28 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
             top_alpha = a + out[..., 3:4] * (1 - a)
             out[..., :3] = (rgb * a + out[..., :3] * out[..., 3:4] * (1 - a)) / np.maximum(top_alpha, 1e-6)
             out[..., 3:4] = top_alpha
+    if studio_sharp.ON and studio_sharp.active():
+        out = studio_sharp.square_corners(out)
     return out
+
+
+def finish_icon(svg, size):
+    """A finished Colourful Pro icon (an SVG holding its PNG, maybe a badge
+    on it) with studio_sharp's last pixel step: one slate ink, firm edges."""
+    if np is None or not studio_sharp.ON or "<image" not in svg:
+        return svg
+    image = studio_sharp.pixel_finish(_plain_raster(svg, size))
+    return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+def crisp_mask(svg, size):
+    """An accent-mask badge (dot, arrow) for Colourful Pro, sharpened and
+    hinted like the icons."""
+    if np is None or not studio_sharp.ON:
+        return svg
+    image = studio_sharp.hinted(_plain_raster(studio_sharp.badge_svg(svg), size * studio_sharp.SUB), size)
+    image = studio_sharp.pixel_finish(image)
+    return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 # Letters in one even colour: Qt draws text with LCD (subpixel)

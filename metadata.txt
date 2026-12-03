@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=1.7
+version=1.8
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -16,6 +16,11 @@ tracker=https://github.com/GallPeters/qgis-studio-themes/issues
 tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
+
+     ** v1.8 (04.12.2026):
+          - Colourful Pro, sharp and on the pixel grid: rounded corners are now pointed 90 degree corners and peaks (mountain tops, tags, brackets, triangles, folders); round things keep their curves (pan hand, magnifier, curved arrows, globes, pins, eye, letters). Line icons stay lines.
+          - Colourful Pro: every icon hinted for its size: straight edges exactly on the pixel grid with no half-tone pixels, one blended pixel on slanted and curved edges (no staircase), square corner pixels solid, badges and arrows as crisp as the icons. Clearly sharper on ~96 PPI office monitors.
+          - Colourful Pro: one palette (seven colour families and slate, fixed shades), near-black lines in one slate ink, a clear gap between pieces that nearly touched (cut, split), tag letters larger where the tag allows (PG, ORA, WMS...) and never squeezed together.
 
      ** v1.7 (29.11.2026):
           - Colourful Pro: every outline 1 px (outer outlines a darker shade of the icon's colour, inner lines, line icons, letters and the few thicker details: magnifier handles, the lock's shackle, the hidden-eye slash), for sharper icons on large screens; the inner shadow a touch lighter.
