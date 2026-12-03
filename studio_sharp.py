@@ -1,0 +1,845 @@
+"""Colourful Pro, sharp and on the pixel grid (v1.8).
+
+Applied to every Colourful Pro drawing before studio_pro's own steps:
+- one palette: seven hue families (red, brown, amber, green, teal, blue,
+  purple) and slate, fixed lightness steps, two saturations; black (the
+  outline signal) and white kept;
+- sharp geometry: rounded corners become pointed 90 degree corners and
+  peaks (a curve between two straight sides becomes the point where they
+  meet, the shape fitted back into its box); round joins mitred, round caps
+  square, rect corners square. Whole circles and curves that are the
+  object (EXEMPT_PREFIX: pan hand, magnifier, curved arrows, globes, pins,
+  eye, letters...) keep their curves, only their small rounded corners
+  squared. Line drawings stay lines;
+- a clear gap (GAP_PX) between separate shapes that nearly touch;
+- tag letters larger (cap height up to TAG_CAP_SHARE of the tag), a
+  touch condensed so the letters keep their spacing;
+- every vertex on a pixel centre at the size drawn;
+- the raster hinted (`hinted`): straight edges and square corners exactly
+  on pixel boundaries, one blended pixel on slanted and curved edges;
+  square corner pixels solid; near-black ink in one slate ink.
+"""
+import colorsys
+import contextlib
+import math
+import re
+import threading
+
+from qgis.PyQt.QtCore import QPointF, Qt
+from qgis.PyQt.QtGui import QPainterPath, QPainterPathStroker
+
+try:
+    import numpy as np
+except ImportError:  # pragma: no cover - QGIS ships numpy
+    np = None
+
+# Off: Colourful Pro as in v1.7.
+ON = True
+
+# ---- Sharp geometry ----------------------------------------------------------
+EXEMPT_PREFIX = (
+    "hand-stop", "zoom-", "search", "world", "web-", "browser-www", "network", "clock", "stopwatch", "history",
+    "refresh", "repeat", "rotate", "feat-rotate", "arrow-back", "arrow-forward", "undo-all", "corner-down-right",
+    "circle", "help-circle", "info-circle", "current-location", "compass", "target", "radar", "gps", "focus-",
+    "lifebuoy", "map-pin", "pin", "pinned", "point", "droplet", "flame", "heart", "cloud", "eye", "sun",
+    "brightness-", "contrast", "chart-pie", "chart-arcs", "oval", "sphere", "shape-circle", "shape-ellipse",
+    "buffer", "cap-round", "join-round", "feat-chamfer", "wave-sine", "vector-spline", "vector-bezier", "lasso",
+    "brand-python", "plant", "palette", "link", "paperclip", "magnet", "user", "circles", "chart-dots",
+    "chart-scatter", "layer-point", "label-eye", "copyright", "tree-", "close-x", "bold", "italic",
+    "strikethrough", "underline", "heading", "letter-case", "typography", "text-", "language",
+)
+
+
+def exempt(spec):
+    base = spec.split("+")[0]
+    return any(base == p or base.startswith(p) for p in EXEMPT_PREFIX)
+
+
+_TOK = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_ARGS = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+
+
+def _f(v):
+    return f"{round(v, 4):g}"
+
+
+def _norm(v):
+    n = math.hypot(*v)
+    return (v[0] / n, v[1] / n) if n > 1e-9 else None
+
+
+def _turn(t0, t1):
+    c = max(-1.0, min(1.0, t0[0] * t1[0] + t0[1] * t1[1]))
+    return math.degrees(math.acos(c))
+
+
+def _meet(p0, t0, p1, t1):
+    """Where the ray p0 + a*t0 (a>0) meets the ray p1 - b*t1 (b>0)."""
+    # p0 + a*t0 = p1 - b*t1  ->  a*t0 + b*t1 = p1 - p0
+    den = t0[0] * t1[1] - t0[1] * t1[0]
+    if abs(den) < 1e-9:
+        return None
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    a = (dx * t1[1] - dy * t1[0]) / den
+    b = (t0[0] * dy - t0[1] * dx) / den
+    if a <= 1e-6 or b <= 1e-6:
+        return None
+    chord = math.hypot(dx, dy)
+    if a > 1.25 * chord + 1e-6 or b > 1.25 * chord + 1e-6:
+        return None
+    return (p0[0] + a * t0[0], p0[1] + a * t0[1])
+
+
+def _cubic_pt(p, t):
+    mt = 1 - t
+    return tuple(mt ** 3 * p[0][k] + 3 * mt * mt * t * p[1][k] + 3 * mt * t * t * p[2][k] + t ** 3 * p[3][k]
+                 for k in (0, 1))
+
+
+def _split(p, t=0.5):
+    def lerp(a, b):
+        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    a, b, c = lerp(p[0], p[1]), lerp(p[1], p[2]), lerp(p[2], p[3])
+    d, e = lerp(a, b), lerp(b, c)
+    m = lerp(d, e)
+    return (p[0], a, d, m), (m, e, c, p[3])
+
+
+def _tangents(p):
+    t0 = _norm((p[1][0] - p[0][0], p[1][1] - p[0][1])) or _norm((p[2][0] - p[0][0], p[2][1] - p[0][1]))
+    t1 = _norm((p[3][0] - p[2][0], p[3][1] - p[2][1])) or _norm((p[3][0] - p[1][0], p[3][1] - p[1][1]))
+    return t0, t1
+
+
+def _cubic_corners(p, depth=0):
+    """Points (after p0) replacing the cubic p by straight lines and corners."""
+    t0, t1 = _tangents(p)
+    if t0 is None or t1 is None:
+        return [p[3]]
+    turn = _turn(t0, t1)
+    if turn < 8:
+        return [p[3]]
+    corner = _meet(p[0], t0, p[3], t1) if turn <= 170 else None
+    if corner is not None:
+        return [corner, p[3]]
+    if depth >= 3:
+        return [p[3]]
+    a, b = _split(p)
+    return _cubic_corners(a, depth + 1) + _cubic_corners(b, depth + 1)
+
+
+def _arc_cubics(x1, y1, rx, ry, phi, fa, fs, x2, y2):
+    """The SVG arc as one cubic Bezier per <= 90 degrees, and its sweep in degrees."""
+    if rx == 0 or ry == 0 or (x1 == x2 and y1 == y2):
+        return None
+    rx, ry = abs(rx), abs(ry)
+    cp, sp = math.cos(math.radians(phi)), math.sin(math.radians(phi))
+    dx2, dy2 = (x1 - x2) / 2, (y1 - y2) / 2
+    x1p, y1p = cp * dx2 + sp * dy2, -sp * dx2 + cp * dy2
+    lam = x1p ** 2 / rx ** 2 + y1p ** 2 / ry ** 2
+    if lam > 1:
+        rx, ry = rx * math.sqrt(lam), ry * math.sqrt(lam)
+    num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p
+    den = rx * rx * y1p * y1p + ry * ry * x1p * x1p
+    co = math.sqrt(max(0.0, num / den)) if den else 0.0
+    if fa == fs:
+        co = -co
+    cxp, cyp = co * rx * y1p / ry, -co * ry * x1p / rx
+    cx = cp * cxp - sp * cyp + (x1 + x2) / 2
+    cy = sp * cxp + cp * cyp + (y1 + y2) / 2
+
+    def ang(ux, uy, vx, vy):
+        return math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    th1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+    dth = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+    if not fs and dth > 0:
+        dth -= 2 * math.pi
+    elif fs and dth < 0:
+        dth += 2 * math.pi
+    n = max(1, math.ceil(abs(dth) / (math.pi / 2) - 1e-6))
+    d = dth / n
+    k = 4 / 3 * math.tan(d / 4)
+
+    def pt(t):
+        return (cx + rx * math.cos(t) * cp - ry * math.sin(t) * sp, cy + rx * math.cos(t) * sp + ry * math.sin(t) * cp)
+
+    def dv(t):
+        return (-rx * math.sin(t) * cp - ry * math.cos(t) * sp, -rx * math.sin(t) * sp + ry * math.cos(t) * cp)
+    out = []
+    for i in range(n):
+        a, b = th1 + i * d, th1 + (i + 1) * d
+        p0, p3 = pt(a), pt(b)
+        da, db = dv(a), dv(b)
+        out.append((p0, (p0[0] + k * da[0], p0[1] + k * da[1]), (p3[0] - k * db[0], p3[1] - k * db[1]), p3))
+    return out, abs(math.degrees(dth))
+
+
+def _whole_corners(cubics):
+    """The arc (as cubics) replaced as a whole: the meeting point of its end
+    tangents when it turns <= 170 degrees, else two halves (a semicircle
+    -> two right angles)."""
+    first, last = cubics[0], cubics[-1]
+    t0, _ = _tangents(first)
+    _, t1 = _tangents(last)
+    if t0 and t1 and _turn(t0, t1) <= 170:
+        c = _meet(first[0], t0, last[3], t1)
+        if c is not None:
+            return [c, last[3]]
+    if len(cubics) >= 2:
+        h = len(cubics) // 2
+        return _whole_corners(cubics[:h]) + _whole_corners(cubics[h:])
+    return _cubic_corners(cubics[0])
+
+
+def _parse(d):
+    """Absolute segments: (kind, start, end, data); kinds M L C A Z
+    (H/V -> L, S/Q/T -> C)."""
+    toks = _TOK.findall(d)
+    segs, i, cmd = [], 0, None
+    x = y = sx = sy = 0.0
+    last_c = last_q = None
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]
+            i += 1
+            if cmd in "Zz":
+                segs.append(("Z", (x, y), (sx, sy), None))
+                x, y = sx, sy
+                last_c = last_q = None
+                continue
+        up, rel = cmd.upper(), cmd.islower()
+        n = _ARGS[up]
+        a = [float(t) for t in toks[i:i + n]]
+        i += n
+        if len(a) < n:
+            break
+        ox, oy = (x, y) if rel else (0.0, 0.0)
+        pc, pq = last_c, last_q
+        last_c = last_q = None
+        s = (x, y)
+        if up == "M":
+            x, y = sx, sy = a[0] + ox, a[1] + oy
+            segs.append(("M", s, (x, y), None))
+            cmd = "l" if rel else "L"
+            continue
+        if up in "LHV":
+            e = ((a[0] + ox, a[1] + oy) if up == "L" else (a[0] + ox, y) if up == "H" else (x, a[0] + oy))
+            segs.append(("L", s, e, None))
+        elif up in "CS":
+            if up == "C":
+                c1, c2, e = (a[0] + ox, a[1] + oy), (a[2] + ox, a[3] + oy), (a[4] + ox, a[5] + oy)
+            else:
+                c1 = (2 * x - pc[0], 2 * y - pc[1]) if pc else (x, y)
+                c2, e = (a[0] + ox, a[1] + oy), (a[2] + ox, a[3] + oy)
+            last_c = c2
+            segs.append(("C", s, e, (c1, c2)))
+        elif up in "QT":
+            if up == "Q":
+                q, e = (a[0] + ox, a[1] + oy), (a[2] + ox, a[3] + oy)
+            else:
+                q = (2 * x - pq[0], 2 * y - pq[1]) if pq else (x, y)
+                e = (a[0] + ox, a[1] + oy)
+            last_q = q
+            c1 = (x + 2 / 3 * (q[0] - x), y + 2 / 3 * (q[1] - y))
+            c2 = (e[0] + 2 / 3 * (q[0] - e[0]), e[1] + 2 / 3 * (q[1] - e[1]))
+            segs.append(("C", s, e, (c1, c2)))
+        else:
+            e = (a[5] + ox, a[6] + oy)
+            segs.append(("A", s, e, tuple(a[:5])))
+        x, y = e
+    return segs
+
+
+def _line_dir(seg):
+    return _norm((seg[2][0] - seg[1][0], seg[2][1] - seg[1][1]))
+
+
+def _neighbour_dirs(segs, i):
+    """Directions of the straight sides before and after curve i (None
+    where there is no straight side)."""
+    prev = _line_dir(segs[i - 1]) if i > 0 and segs[i - 1][0] in "LZ" else None
+    nxt = None
+    end = segs[i][2]
+    if i + 1 < len(segs) and segs[i + 1][0] in "LZ":
+        nxt = _line_dir(segs[i + 1])
+    if nxt is None and (i + 1 >= len(segs) or segs[i + 1][0] in "MZ"):
+        # Open subpath ending near its start: the side after the curve is
+        # the subpath's first line.
+        k = i
+        while k > 0 and segs[k][0] != "M":
+            k -= 1
+        if segs[k][0] == "M" and k + 1 < len(segs) and segs[k + 1][0] == "L":
+            st = segs[k][2]
+            if math.hypot(end[0] - st[0], end[1] - st[1]) < 0.75:
+                nxt = _line_dir(segs[k + 1])
+    if prev is None and i > 0 and segs[i - 1][0] == "M":
+        # A subpath starting on the curve and closing with a line into it.
+        for k in range(i + 1, len(segs)):
+            if segs[k][0] == "M":
+                break
+            if segs[k][0] in "LZ" and (k + 1 >= len(segs) or segs[k + 1][0] == "M"):
+                if math.hypot(segs[k][2][0] - segs[i][1][0], segs[k][2][1] - segs[i][1][1]) < 0.75:
+                    prev = _line_dir(segs[k])
+    return prev, nxt
+
+
+def _seg_len(seg):
+    return math.hypot(seg[2][0] - seg[1][0], seg[2][1] - seg[1][1])
+
+
+def _straighten_runs(segs, short):
+    """Rounded corners already flattened into many tiny lines: a run of 3+
+    lines each shorter than `short` between two longer straight sides is
+    replaced by the point where those sides meet."""
+    out = list(segs)
+    i = 0
+    while i < len(out):
+        if out[i][0] == "L" and _seg_len(out[i]) < short:
+            j = i
+            while j < len(out) and out[j][0] == "L" and _seg_len(out[j]) < short:
+                j += 1
+            run = j - i
+            prev = out[i - 1] if i > 0 and out[i - 1][0] in "LZ" and _seg_len(out[i - 1]) >= short else None
+            nxt = out[j] if j < len(out) and out[j][0] in "LZ" and _seg_len(out[j]) >= short else None
+            if nxt is None and (j >= len(out) or out[j][0] == "M"):
+                k = i
+                while k > 0 and out[k][0] != "M":
+                    k -= 1
+                if out[k][0] == "M" and k + 1 < len(out) and out[k + 1][0] == "L" and _seg_len(out[k + 1]) >= short:
+                    st = out[k][2]
+                    if math.hypot(out[j - 1][2][0] - st[0], out[j - 1][2][1] - st[1]) < 2 * short:
+                        nxt = out[k + 1]
+            if run >= 3 and prev is not None and nxt is not None:
+                s, e = out[i][1], out[j - 1][2]
+                d0, d1 = _line_dir(prev), _line_dir(nxt)
+                c = _meet(s, d0, e, d1) if d0 and d1 and 8 <= _turn(d0, d1) <= 170 else None
+                if c is not None:
+                    out[i:j] = [("L", s, c, None), ("L", c, e, None)]
+                    i += 2
+                    continue
+            i = j
+        else:
+            i += 1
+    return out
+
+
+def _bbox(points):
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _shape_points(segs):
+    """Points on the drawn outline (curves sampled), for its bounding box."""
+    pts = []
+    for kind, s, e, data in segs:
+        if kind == "M":
+            pts.append(e)
+        elif kind in "LZ":
+            pts.append(e)
+        elif kind == "C":
+            cub = (s, data[0], data[1], e)
+            pts += [_cubic_pt(cub, t / 8) for t in range(1, 9)]
+        else:
+            res = _arc_cubics(s[0], s[1], *data[:3], int(data[3]), int(data[4]), e[0], e[1])
+            for cub in (res[0] if res else []):
+                pts += [_cubic_pt(cub, t / 8) for t in range(1, 9)]
+            pts.append(e)
+    return pts
+
+
+def sharpen_path(d, mode="full", small=4.0):
+    """mode "full": every curve straight; "corners": only short rounded
+    corners (<= 100 degrees, chord <= `small`) made pointy. A curve between
+    two straight sides becomes the point where those sides meet; the shape
+    is then fitted back into its original bounding box (same size, only
+    the corners change)."""
+    orig = _parse(d)
+    segs = _straighten_runs(orig, small * 0.8 / 4.5) if mode == "full" else orig
+    items = []  # (cmd, [points], extra)
+    changed = segs is not orig and len(segs) != len(orig)
+    # Subpaths drawn only with curves (a hole, a ring, a dot, a lens) stay
+    # round: they are circles, not rounded corners.
+    round_sub, sub, has_line = set(), [], False
+    for i, seg in enumerate(segs + [("M", None, None, None)]):
+        if seg[0] == "M":
+            if sub and not has_line:
+                round_sub.update(sub)
+            sub, has_line = [], False
+        elif seg[0] == "L" or (seg[0] == "Z" and _seg_len(seg) > 1e-6):
+            has_line = True
+        else:
+            sub.append(i)
+    for i, (kind, s, e, data) in enumerate(segs):
+        if kind in "MLZ":
+            items.append((kind, [e], None))
+            continue
+        if i in round_sub and mode == "full":
+            items.append(("C", [data[0], data[1], e], None) if kind == "C" else ("A", [e], data))
+            continue
+        chord = math.hypot(e[0] - s[0], e[1] - s[1])
+        if kind == "C":
+            cub = (s, data[0], data[1], e)
+            cubics, sweep = [cub], None
+        else:
+            res = _arc_cubics(s[0], s[1], *data[:3], int(data[3]), int(data[4]), e[0], e[1])
+            cubics, sweep = (res[0], res[1]) if res else (None, None)
+        if cubics is None:
+            items.append(("L", [e], None))
+            continue
+        t0, _ = _tangents(cubics[0])
+        _, t1 = _tangents(cubics[-1])
+        prev, nxt = _neighbour_dirs(segs, i)
+        d0, d1 = prev or t0, nxt or t1
+        turn = _turn(d0, d1) if d0 and d1 else None
+        if mode == "full":
+            if sweep is not None and sweep > 200:
+                pts = None
+            elif turn is not None and turn < 8:
+                pts = [e]
+            else:
+                c = _meet(s, d0, e, d1) if turn is not None and turn <= 170 else None
+                if c is not None:
+                    # A rounded corner bulges towards its corner point; when
+                    # the sides meet on the other side of the chord (the
+                    # concave gap between gear teeth), it is no corner.
+                    mid = cubics[len(cubics) // 2]
+                    m = _cubic_pt(mid, 0.5 if len(cubics) % 2 else 0.0)
+                    cx_ = (e[0] - s[0]) * (m[1] - s[1]) - (e[1] - s[1]) * (m[0] - s[0])
+                    cc_ = (e[0] - s[0]) * (c[1] - s[1]) - (e[1] - s[1]) * (c[0] - s[0])
+                    if cx_ * cc_ < 0:
+                        c = None
+                if c is not None:
+                    pts = [c, e]
+                elif prev and nxt:
+                    # Straight sides that do not meet (a gear tooth's top,
+                    # the gap between teeth): a straight chord.
+                    pts = [e]
+                else:
+                    pts = _whole_corners(cubics) if kind == "A" else _cubic_corners(cub)
+        else:
+            ok = turn is not None and turn <= 100 and chord <= small and (sweep is None or sweep <= 100)
+            c = _meet(s, d0, e, d1) if ok else None
+            pts = [c, e] if c is not None else None
+        if pts is None:
+            items.append(("C", [data[0], data[1], e], None) if kind == "C" else ("A", [e], data))
+            continue
+        changed = True
+        pts[-1] = e
+        items += [("L", [q], None) for q in pts]
+    if changed:
+        ob = _bbox(_shape_points(orig))
+        nb = _bbox([q for _k, qs, _x in items for q in qs])
+        def fit(v, n0, n1, o0, o1):
+            if n1 - n0 < 1e-6 or (n0 >= o0 - 0.05 and n1 <= o1 + 0.05):
+                return v
+            return o0 + (v - n0) * (o1 - o0) / (n1 - n0)
+        if nb[0] < ob[0] - 0.05 or nb[2] > ob[2] + 0.05 or nb[1] < ob[1] - 0.05 or nb[3] > ob[3] + 0.05:
+            items = [(k, [(fit(q[0], nb[0], nb[2], ob[0], ob[2]), fit(q[1], nb[1], nb[3], ob[1], ob[3])) for q in qs], x)
+                     for k, qs, x in items]
+    out = []
+    for k, qs, x in items:
+        if k == "Z":
+            out.append("Z")
+        elif k == "C":
+            out.append("C" + " ".join(f"{_f(q[0])} {_f(q[1])}" for q in qs))
+        elif k == "A":
+            rx, ry, rot, fa, fs = x
+            out.append(f"A{_f(rx)} {_f(ry)} {_f(rot)} {int(fa)} {int(fs)} {_f(qs[0][0])} {_f(qs[0][1])}")
+        else:
+            out.append(f"{k}{_f(qs[0][0])} {_f(qs[0][1])}")
+    return "".join(out)
+
+
+def _num_attr(tag, name):
+    m = re.search(rf'\s{name}="([-\d.eE+]+)"', tag)
+    return float(m.group(1)) if m else None
+
+
+def _rect(m):
+    tag = m.group(0)
+    w, h = _num_attr(tag, "width"), _num_attr(tag, "height")
+    rx = _num_attr(tag, "rx") or _num_attr(tag, "ry")
+    if rx and w and h and rx < 0.49 * min(w, h):
+        tag = re.sub(r'\s+r[xy]="[^"]*"', "", tag)
+    return tag
+
+
+def _paths(svg, mode, small):
+    return re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")',
+                  lambda m: m.group(1) + sharpen_path(m.group(2), mode, small) + m.group(3), svg)
+
+
+def _small(svg):
+    vb = re.search(r'viewBox="[-\d.]+ [-\d.]+ ([\d.]+)', svg)
+    return (float(vb.group(1)) if vb else 24) * 4.5 / 24
+
+
+def sharpen(svg):
+    svg = re.sub(r'stroke-linejoin(="|:\s*)round', r"stroke-linejoin\1miter", svg)
+    svg = re.sub(r'stroke-linecap(="|:\s*)round', r"stroke-linecap\1square", svg)
+    svg = re.sub(r'stroke-miterlimit="[\d.]+"', 'stroke-miterlimit="10"', svg)
+    svg = svg.replace("<svg ", '<svg stroke-miterlimit="10" ', 1) if "stroke-miterlimit" not in svg else svg
+    svg = re.sub(r"<rect\b[^>]*>", _rect, svg)
+    # Round brackets drawn as text: square brackets (real 90 degree corners).
+    svg = re.sub(r">([^<]*)<", lambda m: ">" + m.group(1).replace("(", "[").replace(")", "]") + "<", svg)
+    return _paths(svg, "full", _small(svg))
+
+
+def sharpen_corners(svg):
+    """Exempt icons: rounded rects and small rounded corners only."""
+    svg = re.sub(r"<rect\b[^>]*>", _rect, svg)
+    return _paths(svg, "corners", _small(svg))
+
+# ---- Palette -----------------------------------------------------------------
+# Seven hue families + slate; fixed lightness steps; two saturations
+# (muted, vivid). Black (#000000, the outline signal) and white untouched.
+FAMILIES = {"red": 4, "brown": 26, "amber": 42, "green": 110, "teal": 178, "blue": 212, "purple": 266}
+LIGHT = (0.26, 0.38, 0.50, 0.62, 0.74, 0.85, 0.94)
+SATS = (0.55, 0.85)
+SLATE_H, SLATE_S = 213 / 360, 0.13
+HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
+
+
+def palette(hexcol):
+    v = hexcol.lower()
+    if v in ("000000", "ffffff"):
+        return "#" + v
+    r, g, b = (int(v[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)  # noqa: E741
+    l2 = min(LIGHT, key=lambda x: abs(x - l))
+    if l > 0.975:
+        l2 = l
+    if s < 0.2 or l2 >= 0.94 and s < 0.3:
+        h2, s2 = SLATE_H, SLATE_S
+    else:
+        deg = h * 360
+        fam = min(FAMILIES.values(), key=lambda f: min(abs(deg - f), 360 - abs(deg - f)))
+        # Brown is the muted orange; vivid orange goes to amber.
+        if fam == FAMILIES["brown"] and s > 0.55 and l2 >= 0.5:
+            fam = FAMILIES["amber"]
+        h2, s2 = fam / 360, min(SATS, key=lambda x: abs(x - s))
+    r, g, b = colorsys.hls_to_rgb(h2, l2, s2)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
+
+
+def recolour(svg):
+    return HEX.sub(lambda m: palette(m.group(1)), svg)
+
+
+def _qpath(d):
+    path = QPainterPath()
+    for kind, s, e, data in _parse(d):
+        if kind == "M":
+            path.moveTo(QPointF(*e))
+        elif kind == "L":
+            path.lineTo(QPointF(*e))
+        elif kind == "Z":
+            path.closeSubpath()
+        elif kind == "C":
+            path.cubicTo(QPointF(*data[0]), QPointF(*data[1]), QPointF(*e))
+        else:
+            res = _arc_cubics(s[0], s[1], *data[:3], int(data[3]), int(data[4]), e[0], e[1])
+            if not res:
+                path.lineTo(QPointF(*e))
+                continue
+            for cub in res[0]:
+                path.cubicTo(QPointF(*cub[1]), QPointF(*cub[2]), QPointF(*cub[3]))
+    return path
+
+
+def _d(path):
+    out = []
+    i, n = 0, path.elementCount()
+    while i < n:
+        el = path.elementAt(i)
+        if el.type == QPainterPath.ElementType.MoveToElement:
+            out.append(f"M{el.x:.3f} {el.y:.3f}")
+        elif el.type == QPainterPath.ElementType.LineToElement:
+            out.append(f"L{el.x:.3f} {el.y:.3f}")
+        elif el.type == QPainterPath.ElementType.CurveToElement:
+            c2, e = path.elementAt(i + 1), path.elementAt(i + 2)
+            out.append(f"C{el.x:.3f} {el.y:.3f} {c2.x:.3f} {c2.y:.3f} {e.x:.3f} {e.y:.3f}")
+            i += 2
+        i += 1
+    return "".join(out) + "Z"
+
+
+def _attr(tag, name):
+    m = re.search(rf'\s{name}="([^"]*)"', tag)
+    return m.group(1) if m else None
+
+
+def _num(tag, name, default=0.0):
+    v = _attr(tag, name)
+    try:
+        return float(v) if v is not None else default
+    except ValueError:
+        return default
+
+
+# ---- Pixel grid --------------------------------------------------------------
+def grid(svg, px):
+    """Every path vertex (and control point) moved to the nearest pixel
+    centre at `px`, slanted ones too, when the drawing has no scaling
+    transforms; tiny shapes (< 3 px) left alone."""
+    if re.search(r'transform="[^"]*(scale|matrix|rotate)', re.sub(r"<text\b.*?</text>", "", svg, flags=re.S)):
+        return svg
+    vb = re.search(r'viewBox="([-\d.]+) ([-\d.]+) ([\d.]+)', svg)
+    if not vb:
+        return svg
+    ox, oy, units = float(vb.group(1)), float(vb.group(2)), float(vb.group(3))
+    sc = px / units
+
+    def snap(v, o):
+        return ((math.floor((v - o) * sc) + 0.5) / sc) + o
+
+    def one(m):
+        d = m.group(2)
+        segs = _parse(d)
+        pts = [q for _k, _s, e, data in segs for q in ([e] + (list(data) if _k == "C" else []))]
+        if not pts:
+            return m.group(0)
+        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        if (max(xs) - min(xs)) * sc < 3 and (max(ys) - min(ys)) * sc < 3:
+            return m.group(0)
+        out = []
+        for kind, _s, e, data in segs:
+            if kind == "Z":
+                out.append("Z")
+                continue
+            ex, ey = snap(e[0], ox), snap(e[1], oy)
+            if kind in "ML":
+                out.append(f"{kind}{ex:.3f} {ey:.3f}")
+            elif kind == "C":
+                (c1x, c1y), (c2x, c2y) = data
+                out.append(f"C{c1x:.3f} {c1y:.3f} {c2x:.3f} {c2y:.3f} {ex:.3f} {ey:.3f}")
+            else:
+                rx, ry, rot, fa, fs = data
+                out.append(f"A{rx:g} {ry:g} {rot:g} {int(fa)} {int(fs)} {e[0]:.3f} {e[1]:.3f}")
+        return m.group(1) + "".join(out) + m.group(3)
+    return re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg)
+
+
+# ---- Gaps --------------------------------------------------------------------
+GAP_PX = 2.2
+
+
+def _scale(svg, px):
+    vb = re.search(r'viewBox="([-\d.]+) ([-\d.]+) ([\d.]+)', svg)
+    return px / (float(vb.group(3)) if vb else px)
+
+
+def gaps(svg, px):
+    """Separate filled shapes that do not touch but come closer than
+    GAP_PX get the later one cut back, so a clear pixel always shows
+    between them. Touching / overlapping shapes are left as drawn."""
+    sc = _scale(svg, px)
+    defs = re.search(r"<defs>.*?</defs>", svg, re.S)
+    body = svg.replace(defs.group(0), "") if defs else svg
+    if re.search(r'transform="[^"]*(scale|matrix|rotate)', body):
+        return svg
+    leaves = []
+    for m in re.finditer(r'<path\b[^>]*?\sd="([^"]*)"[^>]*/>', body):
+        tag = m.group(0)
+        fill = _attr(tag, "fill")
+        if fill in (None, "none") or _attr(tag, "data-flat"):
+            continue
+        leaves.append(m.group(1))
+    seen, uniq = set(), []
+    for d in leaves:
+        if d not in seen:
+            seen.add(d)
+            uniq.append(d)
+    if len(uniq) < 2:
+        return svg
+    paths = [_qpath(d) for d in uniq]
+    touch = QPainterPathStroker()
+    touch.setWidth(0.2 / sc)
+    near = QPainterPathStroker()
+    near.setWidth(2 * GAP_PX / sc)
+    near.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    new = {}
+    for j in range(1, len(paths)):
+        cur = paths[j]
+        for i in range(j):
+            a = paths[i]
+            if a.intersects(cur) or touch.createStroke(a).united(a).intersects(cur):
+                continue
+            zone = near.createStroke(a).united(a)
+            if zone.intersects(cur):
+                cur = cur.subtracted(zone)
+        if cur is not paths[j]:
+            paths[j] = cur
+            new[uniq[j]] = _d(cur.simplified())
+    for old, d in new.items():
+        svg = svg.replace(f'd="{old}"', f'd="{d}"')
+    return svg
+
+
+# ---- Tag letters -------------------------------------------------------------
+LETTER_MARGIN_PX = 2.0
+# Cap height at most this share of the tag height (was ~52 %).
+TAG_CAP_SHARE = 0.62
+CAP = 0.727
+
+
+def big_letters(svg, px):
+    """Letters on a flat type tag as tall as the tag allows (cap height =
+    tag height less LETTER_MARGIN_PX each side), condensed so the word keeps
+    its width: bigger letters, same tag."""
+    m = re.search(r"<rect\b[^>]*data-flat=\"1\"[^>]*/>", svg)
+    if not m:
+        return svg
+    tag = m.group(0)
+    ty, th = _num(tag, "y"), _num(tag, "height")
+    sc = _scale(svg, px)
+    cap = th - 2 * LETTER_MARGIN_PX / sc
+    base = ty + th / 2 + cap / 2
+
+    def one(t):
+        text = t.group(0)
+        y = _num(text, "y")
+        if not ty - 1 <= y <= ty + th + 1:
+            return text
+        fs = _num(text, "font-size", 10)
+        k = min(min(cap, th * TAG_CAP_SHARE) / (CAP * fs), 1.15)
+        # Larger only by whole pixels of cap height (studio_pro snaps the
+        # cap height to whole pixels: a smaller step was rounded back
+        # while the letters stayed condensed, thin and spaced).
+        old_px = CAP * fs * sc
+        new_px = math.floor(old_px * k + 0.25)
+        if new_px <= round(old_px):
+            return text
+        k = new_px / old_px
+        x = _num(text, "x")
+        text = re.sub(r'\sfont-size="[^"]*"', f' font-size="{fs * k:.2f}"', text, count=1)
+        cap_k = CAP * fs * k
+        text = re.sub(r'\sy="[^"]*"', f' y="{ty + th / 2 + cap_k / 2:.2f}"', text, count=1)
+        # Each letter no wider than before (a touch narrower): the gaps
+        # between letters stay at least as wide as they were.
+        sx = min(1.0, 0.95 / k)
+        return text.replace("<text ", f'<text transform="translate({x:.3f} 0) scale({sx:.4f} 1) translate({-x:.3f} 0)" ', 1)
+    return re.sub(r"<text\b[^>]*>[^<]*</text>", one, svg)
+
+
+# ---- Drawing in progress -----------------------------------------------------
+# The spec being drawn, per thread (masks are drawn in a worker thread):
+# set by studio_icons around Colourful Pro drawings, so the steps above and
+# the raster below apply to those only.
+_STATE = threading.local()
+
+
+@contextlib.contextmanager
+def drawing(spec):
+    old = getattr(_STATE, "spec", None)
+    _STATE.spec = spec
+    try:
+        yield
+    finally:
+        _STATE.spec = old
+
+
+def active():
+    return getattr(_STATE, "spec", None) is not None
+
+
+def finish(svg, px):
+    """The drawing SVG at `px` with every geometry step: one palette, sharp
+    corners (round things keep their curves), clear gaps, larger tag
+    letters, vertices on pixel centres. Line drawings stay lines."""
+    spec = getattr(_STATE, "spec", None)
+    if spec is None or not ON:
+        return svg
+    try:
+        svg = recolour(svg)
+        svg = sharpen_corners(svg) if exempt(spec) else sharpen(svg)
+        svg = gaps(svg, px)
+        svg = big_letters(svg, px)
+        return grid(svg, px)
+    except (ValueError, IndexError, ZeroDivisionError, TypeError, KeyError, AttributeError):
+        return svg
+
+
+def badge_svg(svg):
+    """An accent-mask badge drawing (dot, arrow) sharpened like its icon."""
+    spec = getattr(_STATE, "spec", None)
+    if not ON:
+        return svg
+    return sharpen_corners(svg) if spec is not None and exempt(spec) else sharpen(svg)
+
+
+# ---- Raster ------------------------------------------------------------------
+# Hinted the way hand-made small icons are: drawn SUB times larger, then
+# each pixel is decided from its SUB x SUB samples. Where the pixel holds
+# a horizontal or vertical edge (or a square corner), it takes the colour
+# at its centre: the edge is exactly on the pixel boundary, no half-tone.
+# Where a slanted or curved edge crosses it, it keeps the blend of its
+# samples: one in-between pixel, so diagonals and curves do not step
+# like a staircase. Blends of less than MIN_BLEND are dropped.
+SUB = 5
+TOL = 0.06
+MIN_BLEND = 0.2
+
+
+def hinted(big, size):
+    """`big` (float RGBA, straight alpha, size*SUB square) down to `size`."""
+    pre = big.copy()
+    pre[..., :3] *= pre[..., 3:4]
+    blocks = pre.reshape(size, SUB, size, SUB, 4).transpose(0, 2, 1, 3, 4)
+    centre = blocks[:, :, SUB // 2, SUB // 2]
+    other = np.abs(blocks - centre[:, :, None, None]).max(-1) > TOL
+    count = other.sum((2, 3))
+    rows, cols = other.any(3), other.any(2)
+    box = rows.sum(2) * cols.sum(2)
+    border = rows[..., 0] | rows[..., -1] | cols[..., 0] | cols[..., -1]
+    # The other colour fills an axis-aligned box from the pixel's edge:
+    # a straight edge or a square corner.
+    straight = (count == box) & border
+    hard = straight | (count < MIN_BLEND * SUB * SUB)
+    out = np.where(hard[..., None], centre, blocks.mean((2, 3)))
+    alpha = out[..., 3:4]
+    out[..., :3] = np.where(alpha > 1e-6, out[..., :3] / np.maximum(alpha, 1e-6), 0)
+    return np.ascontiguousarray(out.clip(0, 1))
+
+
+def square_corners(out):
+    """A corner pixel left partly drawn between two solid sides made solid
+    (90 degree corners read square)."""
+    a = out[..., 3]
+    h, w = a.shape
+    pad = np.pad(a, 1)
+    rgb = np.pad(out[..., :3], ((1, 1), (1, 1), (0, 0)), mode="edge")
+    fixed = out.copy()
+    for dy in (-1, 1):
+        for dx in (-1, 1):
+            inx = pad[1:h + 1, 1 + dx:w + 1 + dx]
+            iny = pad[1 + dy:h + 1 + dy, 1:w + 1]
+            outx = pad[1:h + 1, 1 - dx:w + 1 - dx]
+            outy = pad[1 - dy:h + 1 - dy, 1:w + 1]
+            diag = pad[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx]
+            hit = (a > 0.05) & (a < 0.97) & (inx > 0.97) & (iny > 0.97) & (diag > 0.97) & (outx < 0.05) & (outy < 0.05)
+            if hit.any():
+                c = (rgb[1:h + 1, 1 + dx:w + 1 + dx] + rgb[1 + dy:h + 1 + dy, 1:w + 1]) / 2
+                fixed[..., :3][hit] = c[hit]
+                fixed[..., 3][hit] = 1.0
+    return fixed
+
+
+# Near-black neutral ink drawn in one slate ink; edge pixels firmed (the
+# faintest dropped, the strongest made solid), blends kept.
+INK = (0x3a / 255, 0x46 / 255, 0x55 / 255)
+ALPHA_FIRM = (0.12, 0.76)
+
+
+def pixel_finish(a):
+    rgb, al = a[..., :3], a[..., 3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    light = (mx + mn) / 2
+    sat = (mx - mn) / np.maximum(1e-6, 1 - np.abs(2 * light - 1))
+    ink = (al > 0) & (light < 0.3) & (sat < 0.25)
+    a = a.copy()
+    a[..., :3][ink] = np.array(INK, np.float32)
+    low, span = ALPHA_FIRM
+    a[..., 3] = np.where((al > 0) & (al < 1), np.clip((al - low) / span, 0, 1), al)
+    return a

@@ -4447,41 +4447,53 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
             from . import studio_pro  # pylint: disable=import-outside-toplevel
         except ImportError:  # imported on its own (tools/)
             import studio_pro  # pylint: disable=import-outside-toplevel
-        pro_ink = THEME_INK.get(mode, THEME_INK["light"])
-
-        def draw(px):
-            # Badge dots in the accent and danger colours stay in their
-            # masks; the screen's line width is kept at every px.
-            return render_icon_color_px(spec, px, scale, width, "all", pro_ink, "none", "none", mode, "crisp")
-        glyph, badge = _color_spec(spec)
-        line = stroke_px(size) if width is None else width
-        if glyph in PRO_DRAWN:
-            _ICON_TARGET.size = size
-            try:
-                return _pro_drawn(glyph, badge, size, pro_ink, line, mode)
-            finally:
-                _ICON_TARGET.size = None
-        if glyph in PRO_PIXEL and not badge:
-            return studio_pro.upgrade(lambda px: _tree_px(glyph == "tree-expand", px, mode), size, pro_ink,
-                                      fill=False, line=line, shade=False)
-        if badge in COLOR_BADGE_MARKS:
-            # A coloured dot badge: the drawing alone enlarged to fill the
-            # square like any other icon, then the hole and the dot in the
-            # corner (badged icons looked smaller than their neighbours).
-            def plain(px):
-                return render_icon_color_px(glyph, px, scale, width, "all", pro_ink, "none", "none", mode, "crisp")
-            body = studio_pro.upgrade(plain, size, pro_ink, fill=True, bright=glyph in PRO_BRIGHT, line=line,
-                                      shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
-                                      marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
-            return _pro_badged(body, badge, size)
-        # Other badges (drawn in the accent masks) keep the drawing's place,
-        # so the masks line up.
-        return studio_pro.upgrade(draw, size, pro_ink, fill=not badge and glyph not in PRO_NATIVE,
-                                  bright=glyph in PRO_BRIGHT, line=line,
-                                  shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
-                                  marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
+        # v1.8: sharp and on the pixel grid (studio_sharp), the last pixel
+        # step on the finished icon.
+        with studio_pro.studio_sharp.drawing(spec):
+            return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size)
     with _outlined(outline):
         return _finish(_render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode), size, ink, mode)
+
+
+def _pro_color_px(spec, size, scale, width, mode):
+    """render_icon_color_px's colour layer in Colourful Pro."""
+    try:
+        from . import studio_pro  # pylint: disable=import-outside-toplevel
+    except ImportError:  # imported on its own (tools/)
+        import studio_pro  # pylint: disable=import-outside-toplevel
+    pro_ink = THEME_INK.get(mode, THEME_INK["light"])
+
+    def draw(px):
+        # Badge dots in the accent and danger colours stay in their
+        # masks; the screen's line width is kept at every px.
+        return render_icon_color_px(spec, px, scale, width, "all", pro_ink, "none", "none", mode, "crisp")
+    glyph, badge = _color_spec(spec)
+    line = stroke_px(size) if width is None else width
+    if glyph in PRO_DRAWN:
+        _ICON_TARGET.size = size
+        try:
+            return _pro_drawn(glyph, badge, size, pro_ink, line, mode)
+        finally:
+            _ICON_TARGET.size = None
+    if glyph in PRO_PIXEL and not badge:
+        return studio_pro.upgrade(lambda px: _tree_px(glyph == "tree-expand", px, mode), size, pro_ink,
+                                  fill=False, line=line, shade=False)
+    if badge in COLOR_BADGE_MARKS:
+        # A coloured dot badge: the drawing alone enlarged to fill the
+        # square like any other icon, then the hole and the dot in the
+        # corner (badged icons looked smaller than their neighbours).
+        def plain(px):
+            return render_icon_color_px(glyph, px, scale, width, "all", pro_ink, "none", "none", mode, "crisp")
+        body = studio_pro.upgrade(plain, size, pro_ink, fill=True, bright=glyph in PRO_BRIGHT, line=line,
+                                  shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
+                                  marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
+        return _pro_badged(body, badge, size)
+    # Other badges (drawn in the accent masks) keep the drawing's place,
+    # so the masks line up.
+    return studio_pro.upgrade(draw, size, pro_ink, fill=not badge and glyph not in PRO_NATIVE,
+                              bright=glyph in PRO_BRIGHT, line=line,
+                              shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
+                              marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
 
 
 _IMAGE = re.compile(r"<image\b[^>]*/>")

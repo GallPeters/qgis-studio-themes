@@ -41,7 +41,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from . import studio_icons, studio_pro, studio_ribbon, studio_toolbars
+from . import studio_icons, studio_pro, studio_ribbon, studio_sharp, studio_toolbars
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
@@ -341,7 +341,7 @@ def masks_key():
     """Names the masks of these drawings, as studio_icons draws them: masks
     of another plugin version are never used."""
     digest = hashlib.sha1(f"{MASK_FORMAT}|{ATLAS_COLUMNS}|{'|'.join(atlas_specs())}".encode())
-    for module in (studio_icons, studio_pro):
+    for module in (studio_icons, studio_pro, studio_sharp):
         digest.update(Path(module.__file__).read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()[:16]
 
@@ -436,6 +436,16 @@ def state_path(icons_dir, name, state):
     return icons_dir / state / f"{studio_icons.ICON_MAP[name]}.svg"
 
 
+def mask_svg(spec, layer, size, scale, width, outline):
+    """One mask layer of a drawing. Colourful Pro's badges (the accent and
+    danger layers) are sharpened and hinted like its icons (v1.8)."""
+    svg = studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width)
+    if outline == studio_icons.PRO_OUTLINE and layer != "glyph":
+        with studio_sharp.drawing(spec):
+            svg = studio_pro.crisp_mask(svg, size)
+    return svg
+
+
 def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
     """Draw the masks of every distinct icon at one (pixel size, line
     width, glyph scale), each drawn for that exact size with its lines on
@@ -458,7 +468,7 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
             cell = QRectF(atlas_cell(index, size))
             for layer in ("glyph", badge_layer(spec)):
                 if layer is not None:
-                    svg = studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width)
+                    svg = mask_svg(spec, layer, size, scale, width, outline)
                     QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painters[layer], cell)
             for mode in studio_icons.COLOR_MODES:
                 svg = studio_icons.render_icon_color_px(spec, size, scale, width, "color", mode=mode, outline=outline)
@@ -504,7 +514,7 @@ def render_one(spec, size, width, scale, outline=studio_icons.DEFAULT_OUTLINE, m
 
     for layer in ("glyph", badge_layer(spec)):
         if layer is not None:
-            draw(layer, studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width))
+            draw(layer, mask_svg(spec, layer, size, scale, width, outline))
     for mode in modes:
         draw(f"color-{mode}", studio_icons.render_icon_color_px(spec, size, scale, width, "color", mode=mode,
                                                                outline=outline))
