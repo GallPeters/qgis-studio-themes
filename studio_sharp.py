@@ -793,6 +793,7 @@ def badge_svg(svg):
 SUB = 5
 TOL = 0.06
 MIN_BLEND = 0.2
+STRAIGHT_INK = 0.45
 
 
 def hinted(big, size):
@@ -810,7 +811,19 @@ def hinted(big, size):
     # a straight edge or a square corner.
     straight = (count == box) & border
     hard = straight | (count < MIN_BLEND * SUB * SUB)
-    out = np.where(hard[..., None], centre, blocks.mean((2, 3)))
+    # A straight edge between drawing and background: the pixel is ink
+    # from STRAIGHT_INK coverage on, else clear. The centre sample alone
+    # failed for a 1 px line centred on a pixel boundary (2 px line
+    # screens): the centre fell on the line's edge, both rows came out
+    # half drawn and the edge firming erased them (align icons blank).
+    flat = blocks.reshape(size, size, SUB * SUB, 4)
+    alpha = flat[..., 3]
+    mean = blocks.mean((2, 3))
+    edge = straight & (alpha.max(-1) - alpha.min(-1) > 0.5)
+    pick = np.where(mean[..., 3] >= STRAIGHT_INK, alpha.argmax(-1), alpha.argmin(-1))
+    chosen = np.take_along_axis(flat, pick[..., None, None], axis=2)[:, :, 0]
+    centre = np.where(edge[..., None], chosen, centre)
+    out = np.where(hard[..., None], centre, mean)
     alpha = out[..., 3:4]
     out[..., :3] = np.where(alpha > 1e-6, out[..., :3] / np.maximum(alpha, 1e-6), 0)
     return np.ascontiguousarray(out.clip(0, 1))
