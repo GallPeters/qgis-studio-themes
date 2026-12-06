@@ -714,6 +714,67 @@ def grid(svg, px):
             return edge(e[0], ox), snap(e[1], oy)
         return None
 
+    # A drawing mirror-symmetric as a whole (arrow-merge's legs, split and
+    # join arrows): every shape snapped about the drawing's own axis, so
+    # mirrored shapes stay mirrored (snapped about their own centres, the
+    # left and right legs rounded differently, one came out bent).
+    every = []
+    for d_all in re.findall(r'<path\b[^>]*?\sd="([^"]*)"', svg):
+        try:
+            every += [q for _k, _s, e, data in _parse(d_all) for q in ([e] + (list(data) if _k == "C" else []))]
+        except (ValueError, IndexError):
+            pass
+    # Up to a pixel off still counts: outline drawings come here already
+    # rounded to pixels once (studio_icons), mirrored points a pixel apart.
+    tol = 1.05 / sc
+
+    def symmetric(axis):
+        """(the mirror axis, each coordinate's distance from it averaged
+        with its mirror partner's) when every point has a partner, else
+        None. The axis is the half-pixel line that pairs the points best
+        (arrow-merge came with its stem on one axis and its leg ends
+        rounded about another)."""
+        if len(every) < 2:
+            return None
+        o = ox if axis == 0 else oy
+        vals = [q[axis] for q in every]
+        base = math.floor(((min(vals) + max(vals)) / 2 - o) * sc * 2) / 2
+        best = None
+        for a_px in (base - 0.5, base, base + 0.5, base + 1.0):
+            a_u = a_px / sc + o
+            # An axis between pixels cannot hold points lying on it (an
+            # arrow's tip and stem went half a pixel aside, past the head).
+            if a_px % 1 == 0 and any(abs(q[axis] - a_u) * sc < 0.25 for q in every):
+                continue
+            total, table = 0.0, {}
+            for q in every:
+                want, other = 2 * a_u - q[axis], q[1 - axis]
+                partner = min(every, key=lambda r: abs(r[axis] - want) + abs(r[1 - axis] - other))
+                if abs(partner[axis] - want) >= tol or abs(partner[1 - axis] - other) >= tol:
+                    break
+                total += abs(partner[axis] - want)
+                table[round(q[axis], 4)] = (abs(q[axis] - a_u) + abs(partner[axis] - a_u)) / 2
+            else:
+                if best is None or total < best[0]:
+                    best = (total, a_u, table)
+        return None if best is None else (best[1], best[2])
+    sym_x, sym_y = symmetric(0), symmetric(1)
+
+    def mirrored(v, sym, o):
+        # About the mirror axis (a pixel centre or boundary): each side the
+        # same whole distance, the pair's averaged one, exactly mirrored.
+        a_u, table = sym
+        axis = round((a_u - o) * sc * 2) / 2
+        avg = table.get(round(v, 4))
+        dist = (v - o) * sc - axis if avg is None else math.copysign(avg * sc, v - a_u)
+        side = 1 if dist >= 0 else -1
+        if (axis * 2) % 2 == 1:
+            k = axis + side * math.floor(abs(dist) + 0.5)
+        else:
+            k = axis + side * (math.floor(abs(dist)) + 0.5)
+        k = min(max(k, 0.5), math.ceil(units * sc) - 0.5)
+        return k / sc + o
+
     def one(m):
         d = m.group(2)
         segs = _parse(d)
@@ -738,7 +799,9 @@ def grid(svg, px):
             if kind == "Z":
                 out.append("Z")
                 continue
-            ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
+            ex, ey = (index in ends and end_point(e, ends[index])) or (
+                mirrored(e[0], sym_x, ox) if sym_x is not None else centred(e[0], cx, ox),
+                mirrored(e[1], sym_y, oy) if sym_y is not None else centred(e[1], cy, oy))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":
@@ -758,10 +821,66 @@ def grid(svg, px):
                 out.append(f"A{rx * k:.4f} {ry * k:.4f} {rot:g} {int(fa)} {int(fs)} {ex:.3f} {ey:.3f}")
             moved[(round(e[0], 4), round(e[1], 4))] = (ex, ey)
         return m.group(1) + "".join(out) + m.group(3)
-    return _round_dots(re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg), sc)
+    return _pointed_tips(_round_dots(re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg), sc))
 
 
-_DOT = re.compile(r'<circle\b[^>]*\sdata-dot="1"[^>]*/>')
+_LINE_TAG = re.compile(r'<path\b([^>]*?)\sd="([^"]*)"([^>]*)/>')
+
+
+def _pointed_tips(svg):
+    """Two slanted open lines of one stroke ending at the same point (an
+    arrowhead's arms) joined into one line through it: the mitred corner
+    comes to a single-pixel point, where the two square caps overlapped
+    into a flat 2x2 block. No point moves, so the grid and the mirror
+    symmetry stay as they were."""
+    lines = []
+    for m in _LINE_TAG.finditer(svg):
+        try:
+            segs = _parse(m.group(2))
+        except (ValueError, IndexError):
+            continue
+        if len(segs) < 2 or any(k not in "ML" for k, *_ in segs) or sum(k == "M" for k, *_ in segs) != 1:
+            continue
+        pts = [segs[0][2]] + [e for _k, _s, e, _d in segs[1:]]
+        lines.append((m, m.group(1) + "\0" + m.group(3), pts))
+
+    def slant(a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        return abs(dx) > 1e-3 and abs(dy) > 1e-3
+
+    def key(p):
+        return round(p[0], 2), round(p[1], 2)
+    used, joins = set(), []
+    for i, (_m, attrs, pts) in enumerate(lines):
+        for j in range(i + 1, len(lines)):
+            if i in used or j in used or lines[j][1] != attrs:
+                continue
+            other = lines[j][2]
+            for a in (pts, pts[::-1]):
+                for b in (other, other[::-1]):
+                    # a ends where b starts, both slanted there, at least
+                    # 60 degrees apart (a sharper corner mitres too long).
+                    if key(a[-1]) != key(b[0]) or not (slant(a[-2], a[-1]) and slant(b[0], b[1])):
+                        continue
+                    u = (a[-2][0] - a[-1][0], a[-2][1] - a[-1][1])
+                    v = (b[1][0] - b[0][0], b[1][1] - b[0][1])
+                    cos = (u[0] * v[0] + u[1] * v[1]) / (math.hypot(*u) * math.hypot(*v))
+                    if cos > 0.5 or i in used:
+                        continue
+                    used.update((i, j))
+                    joins.append((i, j, a + b[1:]))
+    if not joins:
+        return svg
+    out = svg
+    for i, j, pts in joins:
+        m = lines[i][0]
+        d = "M" + "L".join(f"{x:.3f} {y:.3f}" for x, y in pts)
+        out = out.replace(m.group(0), f'<path{m.group(1)} d="{d}"{m.group(3)}/>', 1)
+        out = out.replace(lines[j][0].group(0), "", 1)
+    return out
+
+
+_DOT =re.compile(r'<circle\b[^>]*\sdata-dot="1"[^>]*/>')
 
 
 def _round_dots(svg, sc):
@@ -1004,8 +1123,14 @@ def square_corners(out):
             # and squaring it put a dark pixel out on circles' diagonals).
             besidex = pad[1 - dy:h + 1 - dy, 1 + dx:w + 1 + dx]
             besidey = pad[1 + dy:h + 1 + dy, 1 - dx:w + 1 - dx]
+            # And both sides solid a pixel further on too: an arrowhead's
+            # apex (its arms slanting away) is no corner, squared it grew
+            # into a flat 2x2 block.
+            pad2 = np.pad(a, 2)
+            farx = pad2[2:h + 2, 2 + 2 * dx:w + 2 + 2 * dx]
+            fary = pad2[2 + 2 * dy:h + 2 + 2 * dy, 2:w + 2]
             hit = ((a > 0.05) & (a < 0.97) & (inx > 0.97) & (iny > 0.97) & (diag > 0.97) & (outx < 0.05)
-                   & (outy < 0.05) & (besidex < 0.05) & (besidey < 0.05))
+                   & (outy < 0.05) & (besidex < 0.05) & (besidey < 0.05) & (farx > 0.97) & (fary > 0.97))
             if hit.any():
                 c = (rgb[1:h + 1, 1 + dx:w + 1 + dx] + rgb[1 + dy:h + 1 + dy, 1:w + 1]) / 2
                 fixed[..., :3][hit] = c[hit]
