@@ -428,9 +428,8 @@ ICON_FALLBACKS = {
     "mActionGetInvolved": "ribbon/community.svg", "mActionNeedSupport": "ribbon/support.svg",
     "MetaSearch": "ribbon/web.svg",
 }
-GENERIC_MENU_ICON = "ribbon/tools.svg"
-# Icon-less plugin menus by title: this plugin's own (its settings) a gear.
-MENU_ICONS_BY_TITLE = {"QGIS Studio Themes": "ribbon/manage.svg"}
+# Icon-less menus (mostly plugins' menus) get a gear, as this plugin's own.
+GENERIC_MENU_ICON = "ribbon/manage.svg"
 # The tab other toolbars (plugins') get a group on, and the toolbar whose
 # actions are the buttons right of the tabs.
 PLUGIN_TAB = "Plugins"
@@ -1638,7 +1637,7 @@ class StudioRibbon(QObject):
         theme's (ICON_FALLBACKS), or an empty one keeping labels in line."""
         menu = menu_of(action)
         name = ICON_FALLBACKS.get(_key(action)) or (
-            MENU_ICONS_BY_TITLE.get(clean(action.text()), GENERIC_MENU_ICON) if menu is not None else None)
+            GENERIC_MENU_ICON if menu is not None else None)
         if name is not None and self._icons is not None and self._icons.adopt(action, name):
             self._adopted.append(action)
         elif kind != "icon":
