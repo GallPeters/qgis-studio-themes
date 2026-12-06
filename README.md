@@ -2,14 +2,12 @@
 <img src="icon.png" alt="QGIS Studio Themes icon" width="128">
 </p>
 
-<h1 align="center">QGIS Studio Themes</h1>
-
-<p align="center">
-Modern themes that bring out the full power of QGIS,
-with a clean, professional interface and a complete set of icons.
-</p>
-
----
+<h1 align="center">
+QGIS Studio Themes
+<br>
+<sub>Modern themes that bring out the full power of QGIS,
+with a clean, professional interface and a complete set of icons.</sub>
+</h1>
 
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
 [light theme](docs/icons/all-icons-light.png) and a [dark theme](docs/icons/all-icons-dark.png).
