@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- QGIS Studio Themes: a Q in a full colour wheel on a navy tile with a map grid -->
+<!-- QGIS Studio Themes: a Q in a full colour wheel, its tail reaching into the centre as QGIS's Q, on a navy tile with a map grid -->
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
 <defs>
 <linearGradient id="t" x1="0" y1="0" x2="0" y2="1">
@@ -18,9 +18,9 @@
 <path d="M2.00 42.00 H62.00" stroke="#ffffff" stroke-opacity="0.225" stroke-width=".5"/>
 <path d="M52.00 2.58 V61.42" stroke="#ffffff" stroke-opacity="0.240" stroke-width=".5"/>
 <path d="M2.58 52.00 H61.42" stroke="#ffffff" stroke-opacity="0.195" stroke-width=".5"/>
-<rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>
+<rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1"/>
 <circle cx="31.33" cy="32.93" r="16.5" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="9.799999999999999"/>
-<path d="M36.92 43.00 L43.00 36.92 L53.46 47.38 L53.46 53.46 L47.38 53.46 Z" transform="translate(0 1.6)" fill="#000" fill-opacity=".28" stroke="#000" stroke-opacity=".28" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M30.41 36.49 L30.41 30.41 L36.49 30.41 L53.46 47.38 L53.46 53.46 L47.38 53.46 Z" transform="translate(0 1.6)" fill="#000" fill-opacity=".28" stroke="#000" stroke-opacity=".28" stroke-width="1.2" stroke-linejoin="round"/>
 <path d="M42.997 42.997 A16.5 16.5 0 0 1 42.198 43.745" fill="none" stroke="#ffc73c" stroke-opacity="1" stroke-width="8.6"/>
 <path d="M42.371 43.592 A16.5 16.5 0 0 1 41.534 44.297" fill="none" stroke="#ffc33c" stroke-opacity="1" stroke-width="8.6"/>
 <path d="M41.714 44.153 A16.5 16.5 0 0 1 40.841 44.813" fill="none" stroke="#ffc03c" stroke-opacity="1" stroke-width="8.6"/>
@@ -141,5 +141,12 @@
 <path d="M44.679 41.028 A16.5 16.5 0 0 1 44.007 41.892" fill="none" stroke="#e8ca43" stroke-opacity="1" stroke-width="8.6"/>
 <path d="M44.153 41.714 A16.5 16.5 0 0 1 43.437 42.541" fill="none" stroke="#f1ca40" stroke-opacity="1" stroke-width="8.6"/>
 <path d="M43.592 42.371 A16.5 16.5 0 0 1 42.997 42.997" fill="none" stroke="#fac93d" stroke-opacity="1" stroke-width="8.6"/>
-<path d="M36.92 43.00 L43.00 36.92 L53.46 47.38 L53.46 53.46 L47.38 53.46 Z" fill="#ffc93c"/>
+<defs>
+<linearGradient id="tg" gradientUnits="userSpaceOnUse" x1="33.45" y1="33.45" x2="50.42" y2="50.42">
+<stop offset="0.000" stop-color="#ff8a3d"/>
+<stop offset="0.563" stop-color="#ffc93c"/>
+<stop offset="1.000" stop-color="#ffc93c"/>
+</linearGradient>
+</defs>
+<path d="M30.41 36.49 L30.41 30.41 L36.49 30.41 L53.46 47.38 L53.46 53.46 L47.38 53.46 Z" fill="url(#tg)"/>
 </svg>
