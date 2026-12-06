@@ -2511,14 +2511,15 @@ DETAILED = {
     ),
     "photo": (
         _lg("s", (0, "#b9ddf9"), (1, "#eef7fe")) + _lg("m", (0, "#a2d891"), (1, "#68ad5c"))
-        + _lg("n", (0, "#c8d8c3"), (1, "#97ae92")) + '<clipPath id="k"><rect x="4.5" y="6.5" width="23" height="19"/></clipPath>',
-        '<rect x="3.5" y="5.5" width="25" height="21" fill="#ffffff" stroke="#5d6873"/>'
-        '<rect x="4.5" y="6.5" width="23" height="19" fill="url(#s)"/><g clip-path="url(#k)">'
+        + _lg("n", (0, "#c8d8c3"), (1, "#97ae92")) + '<clipPath id="k"><rect x="4" y="6" width="24" height="20"/></clipPath>',
+        # One thin frame (7.12.2026: an outline, a white mat and a grey
+        # inner line read as a thick frame): the picture fills the outline.
+        '<rect x="3.5" y="5.5" width="25" height="21" fill="url(#s)" stroke="#5d6873"/><g clip-path="url(#k)">'
         '<circle cx="22" cy="11.5" r="2.5" fill="#f8cf4f" stroke="#c9951e" stroke-width=".8"/>'
-        '<path d="M14 25L20 15.5L27 24.2V25Z" fill="url(#n)" stroke="#5f7a5a" stroke-width=".8"/>'
-        '<path d="M5 25V23.6L12 13.5L19.5 25Z" fill="url(#m)" stroke="#36752f" stroke-width=".8" stroke-linejoin="round"/>'
+        '<path d="M13 26.5L20 15.5L27 24.2V26.5Z" fill="url(#n)" stroke="#5f7a5a" stroke-width=".8"/>'
+        '<path d="M5 26.5V23.6L12 13.5L20.5 26.5Z" fill="url(#m)" stroke="#36752f" stroke-width=".8" stroke-linejoin="round"/>'
         '<path d="M10.2 16.1L12 13.5L13.8 16.1L12.8 15.6L12 16.4L11.2 15.6Z" fill="#ffffff"/></g>'
-        '<rect x="4.5" y="6.5" width="23" height="19" stroke="#9aa5b0" stroke-width=".8"/>',
+        '<rect x="3.5" y="5.5" width="25" height="21" fill="none" stroke="#5d6873"/>',
     ),
     "printer": (
         _lg("a", (0, "#e7eaee"), (1, "#98a2ad")),
@@ -4263,6 +4264,14 @@ def _flat_look_drawings():
                           '<path d="M4.5 17.5L8.5 19.5M12.5 21.5L16.5 23.5L20.5 21.5M24.5 19.5L28.5 17.5" '
                           'fill="none" stroke="#3d4650" stroke-linecap="square" stroke-linejoin="miter" class="bg"/>'
                           '<path d="M16.5 5.5L28.5 11.5L16.5 17.5L4.5 11.5Z" fill="#cfe0f3" stroke="#2f5f96"/>')
+    # Clip: a dashed clip frame (dashes and gaps 4 units: at least 2 px at
+    # 16 px; a dash pattern on a slanted 1 px line broke into dots) round
+    # the green shape cut to it.
+    new2["clip"] = ("",
+                    '<path d="M9.5 9.5H20.5L24.5 13.5V24.5H14.5L9.5 19.5Z" fill="#9fd08c" stroke="#2e6b2a"/>'
+                    '<path d="M4.5 8.5V4.5H8.5M12.5 4.5H19.5M23.5 4.5H27.5V8.5M27.5 12.5V19.5M27.5 23.5V27.5H23.5'
+                    'M19.5 27.5H12.5M8.5 27.5H4.5V23.5M4.5 19.5V12.5" fill="none" stroke="#3d4650" '
+                    'stroke-linecap="square" stroke-linejoin="miter" class="bg"/>')
     new.update(new2)
     for name, drawing in new.items():
         DETAILED[name] = drawing
