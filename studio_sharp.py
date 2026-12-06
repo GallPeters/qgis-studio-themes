@@ -65,7 +65,7 @@ UNTOUCHED = frozenset(("tree-expand", "tree-collapse"))
 # Slanted curved drawings (the styling brush at 45 degrees): not put on
 # the pixel grid; their curve ends snapped while the control points
 # stayed, and the edges came out lumpy, every pixel showing.
-OFF_GRID = frozenset(("palette", "brush"))
+OFF_GRID = frozenset(("palette", "brush", "settings"))
 # Round all over (knobs and holes alike): no corner squared at all, only
 # put on the pixel grid. Even small-corner squaring turned the puzzle's
 # round holes square.
