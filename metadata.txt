@@ -18,7 +18,7 @@ icon=icon.png
 changelog=
 
      ** v1.8 (06.12.2026):
-          - New plugin icon: a QGIS-style Q, its ring in blue, orange and green, on a dark tile.
+          - New plugin icon: a Q in a full colour wheel on a navy tile with a map grid.
           - Browser: GRASS projects and mapsets show the GRASS icon again instead of a plain folder, so they no longer look like the folders listed beside them (issue #9); the open mapset and mapsets in the search path keep their marks.
           - Status bar: the coordinate box no longer hides its first digit or minus sign after the cursor moves (issue #8).
           - Colourful Pro, sharp and on the pixel grid: rounded corners are now pointed 90 degree corners and peaks (mountain tops, tags, brackets, triangles, folders); round things keep their curves (pan hand, magnifier, curved arrows, globes, pins, eye, letters). Line icons stay lines.
