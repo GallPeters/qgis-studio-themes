@@ -2519,7 +2519,10 @@ DETAILED = {
         '<path d="M13 26.5L20 15.5L27 24.2V26.5Z" fill="url(#n)" stroke="#5f7a5a" stroke-width=".8"/>'
         '<path d="M5 26.5V23.6L12 13.5L20.5 26.5Z" fill="url(#m)" stroke="#36752f" stroke-width=".8" stroke-linejoin="round"/>'
         '<path d="M8.05 19.2L12 13.5L15.7 19.2L13.9 17.8L12 19.6L10 17.8Z" fill="#ffffff" '
-        'class="large" data-flat="1"/></g>'
+        'class="large" data-flat="1"/>'
+        # The mountain's outline again over its snow (the white hid the slope).
+        '<path d="M5 26.5V23.6L12 13.5L20.5 26.5Z" fill="none" stroke="#36752f" stroke-width=".8" '
+        'stroke-linejoin="round" class="large"/></g>'
         '<rect x="3.5" y="5.5" width="25" height="21" fill="none" stroke="#5d6873"/>',
     ),
     "printer": (
