@@ -58,6 +58,10 @@ def exempt(spec):
 # Drawn in device pixels already (studio_icons PRO_PIXEL): left as drawn;
 # the geometry steps pushed their triangles onto the square's edges.
 UNTOUCHED = frozenset(("tree-expand", "tree-collapse"))
+# Slanted curved drawings (the styling brush at 45 degrees): not put on
+# the pixel grid; their curve ends snapped while the control points
+# stayed, and the edges came out lumpy, every pixel showing.
+OFF_GRID = frozenset(("palette", "brush"))
 # Round all over (knobs and holes alike): no corner squared at all, only
 # put on the pixel grid. Even small-corner squaring turned the puzzle's
 # round holes square.
@@ -894,7 +898,7 @@ def finish(svg, px):
         svg = _sharpened(svg, spec)
         svg = gaps(svg, px)
         svg = big_letters(svg, px)
-        return grid(svg, px)
+        return svg if spec.split("+")[0] in OFF_GRID else grid(svg, px)
     except (ValueError, IndexError, ZeroDivisionError, TypeError, KeyError, AttributeError):
         return svg
 
