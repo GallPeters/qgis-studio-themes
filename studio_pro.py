@@ -58,7 +58,7 @@ URL = re.compile(r"url\(#(\w+)\)")
 # Letters (real text in a drawing): no shape of their own.
 TEXT = re.compile(r"<text\b.*?</text>", re.S)
 # Badge dots (studio_icons.BADGE_COLORS) keep their colours and get no shading.
-BADGES = frozenset(("#36a447", "#e5463c", "#2f7fe0"))
+BADGES = frozenset(("#3c9149", "#d34a41", "#357ace"))
 BLACK = "#000000"
 # Marks (upgrade(marks=True): a warning's !, a label's letters).
 MARK_COLOR = "#26292d"
@@ -82,7 +82,7 @@ DARK_FILL, SHADOW_LIGHTER = 0.4, 0.10
 # shape's top and darker at its bottom; shapes under ACCENT_SHARE of the
 # drawing (accents) at least ACCENT_SATURATION.
 SHADE_TOP_LIGHT, SHADE_BOTTOM_DARK = 0.02, 0.025
-ACCENT_SHARE, ACCENT_SATURATION = 0.10, 0.84
+ACCENT_SHARE, ACCENT_SATURATION = 0.10, 0.76  # was .84
 # Icons of SMALL_DETAIL px and under: the shadow this much stronger, and
 # lines inside a fill in the full outline shade.
 SMALL_DETAIL, SMALL_SHADOW_EXTRA = 20, 0.05

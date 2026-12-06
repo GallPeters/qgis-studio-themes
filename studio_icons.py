@@ -1136,7 +1136,8 @@ MATERIAL_HUES = {
 # remove, delete or cancel, blue for any other action (download, export,
 # settings, search, check, run). A disc with a white symbol in it hid too
 # much of the icon behind.
-BADGE_COLORS = {"add": "#36a447", "remove": "#e5463c", "other": "#2f7fe0"}
+# 7.12.2026: calmer and a touch darker (was #36a447, #e5463c, #2f7fe0).
+BADGE_COLORS = {"add": "#3c9149", "remove": "#d34a41", "other": "#357ace"}
 BADGE_KINDS = {"plus": "add", "star": "add", "minus": "remove", "x": "remove"}
 
 
