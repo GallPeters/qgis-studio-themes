@@ -531,8 +531,14 @@ SATS = (0.70,)
 # Coloured fills from mid-tone up this much darker (lightness): the
 # lighter ones glared at this saturation.
 FILL_DARKER = 0.06
-FAMILY_SATS = {"red": 0.64, "brown": 0.62, "amber": 0.86, "green": 0.54, "teal": 0.58, "blue": 0.62,
-               "purple": 0.58}
+# Every colour (not white, not the greys) a touch darker again (user, on a
+# large office screen, 7.12.2026).
+COLOUR_DARKER = 0.025
+# 7.12.2026: all a little calmer, red and green most (they read loud on a
+# large office screen): was red .64, brown .62, amber .86, green .54,
+# teal .58, blue .62, purple .58.
+FAMILY_SATS = {"red": 0.55, "brown": 0.57, "amber": 0.80, "green": 0.45, "teal": 0.53, "blue": 0.57,
+               "purple": 0.53}
 SLATE_H, SLATE_S = 213 / 360, 0.13
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -559,6 +565,8 @@ def palette(hexcol):
         # Colours a step darker from mid-tone up: light vivid fills glared.
         if l2 >= 0.5 and l <= 0.975:
             l2 -= FILL_DARKER
+        if l <= 0.975:
+            l2 -= COLOUR_DARKER
     r, g, b = colorsys.hls_to_rgb(h2, l2, s2)
     return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
 
@@ -961,7 +969,13 @@ def square_corners(out):
             outx = pad[1:h + 1, 1 - dx:w + 1 - dx]
             outy = pad[1 - dy:h + 1 - dy, 1:w + 1]
             diag = pad[1 + dy:h + 1 + dy, 1 + dx:w + 1 + dx]
-            hit = (a > 0.05) & (a < 0.97) & (inx > 0.97) & (iny > 0.97) & (diag > 0.97) & (outx < 0.05) & (outy < 0.05)
+            # Both sides go on straight past the corner: clear beyond each
+            # (on a curve's 45 degree step the next step is drawn there,
+            # and squaring it put a dark pixel out on circles' diagonals).
+            besidex = pad[1 - dy:h + 1 - dy, 1 + dx:w + 1 + dx]
+            besidey = pad[1 + dy:h + 1 + dy, 1 - dx:w + 1 - dx]
+            hit = ((a > 0.05) & (a < 0.97) & (inx > 0.97) & (iny > 0.97) & (diag > 0.97) & (outx < 0.05)
+                   & (outy < 0.05) & (besidex < 0.05) & (besidey < 0.05))
             if hit.any():
                 c = (rgb[1:h + 1, 1 + dx:w + 1 + dx] + rgb[1 + dy:h + 1 + dy, 1:w + 1]) / 2
                 fixed[..., :3][hit] = c[hit]

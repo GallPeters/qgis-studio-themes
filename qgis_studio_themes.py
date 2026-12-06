@@ -1387,6 +1387,7 @@ class IconSwapper(QObject):
             return
         if id(view) not in self._trees:
             self._trees[id(view)] = (view, view.iconSize())
+            self._watch_size(view, "_trees", self._panel_tree)
         size = self._tree_size()
         if view.iconSize() != QSize(size, size):
             view.setIconSize(QSize(size, size))
@@ -1410,8 +1411,26 @@ class IconSwapper(QObject):
             size = self._tree_size()
         if id(toolbar) not in self._panel_bars:
             self._panel_bars[id(toolbar)] = (toolbar, toolbar.iconSize())
+            self._watch_size(toolbar, "_panel_bars", self._panel_toolbar)
         if toolbar.iconSize() != QSize(size, size):
             toolbar.setIconSize(QSize(size, size))
+
+    def _watch_size(self, widget, registry, apply):
+        """Keep a panel tree's or toolbar's size: QGIS sets its own dock
+        sizes on every panel toolbar again (closing Settings > Options,
+        opening some windows) without changing its icon size setting, so
+        no iconSizeChanged of the main window follows and the panels fell
+        back to QGIS's small icons. Their own iconSizeChanged applies ours
+        again once that event is done; not after the theme is switched off
+        (the `registry` attribute emptied by then: QGIS's size is kept)."""
+        signal = getattr(widget, "iconSizeChanged", None)
+        if signal is None:
+            return
+
+        def again():
+            if not sip.isdeleted(widget) and getattr(self, registry).get(id(widget), (None,))[0] is widget:
+                apply(widget)
+        signal.connect(lambda *_args: QTimer.singleShot(0, again))
 
     def _panel_search(self, field):
         """A panel's search field (Processing Toolbox, Browser filter...)

@@ -29,6 +29,8 @@ changelog=
           - Colourful Pro, flat look: calm flat fills with an almost invisible top-to-bottom light (no hard shading), one even colour strength per colour family (richer, not pale, not glaring), inner lines lighter than outlines, coloured fills a step lighter on dark themes; simpler cells at small sizes; mirrored shapes stay mirrored on the pixel grid and every icon keeps a 1-2 px margin.
           - Colourful Pro: redrawn on clean pixel slopes: triangles, simplify, offset, reverse line, lasso, vector tiles (four separate tiles), Voronoi, histogram cut, pie chart off, split, track next/previous, buffer, circle in triangle, cut, dissolve, colour swatches, interpolation (round points at every size), paint roller; add-vector's point smaller and clear of the polygon and line; the label tag's abc larger and centred; the hammer's handle lighter.
           - Ribbon: this plugin's own menu on the Plugins tab shows a gear (its settings) instead of the generic hammer.
+          - Colourful Pro: every colour a little calmer (red and green most) and a touch darker, badge dots too; round outlines (Identify, circles, clocks) no longer show dark pixels sticking out at their diagonals.
+          - Panels (Layers, Browser, Processing...): their toolbars and trees keep the theme's larger icons after QGIS's Options dialog or another window opens (QGIS set its own small dock size on them again).
 
      ** v1.7 (29.11.2026):
           - Colourful Pro: every outline 1 px (outer outlines a darker shade of the icon's colour, inner lines, line icons, letters and the few thicker details: magnifier handles, the lock's shackle, the hidden-eye slash), for sharper icons on large screens; the inner shadow a touch lighter.
