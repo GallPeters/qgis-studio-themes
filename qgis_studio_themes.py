@@ -35,7 +35,7 @@ from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QDialog,
     QDialogButtonBox, QDockWidget, QFormLayout, QLabel, QListWidget, QMenu, QMenuBar, QStackedWidget,
-    QStyle, QStyledItemDelegate, QVBoxLayout,
+    QProxyStyle, QStyle, QStyledItemDelegate, QVBoxLayout,
     QLineEdit, QProgressBar, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
     QWidget,
@@ -546,6 +546,49 @@ def scaled_size_is_logical():
 
     QIcon(Probe()).pixmap(QSize(10, 10), 2.0)
     return not seen or seen[0] == 10
+
+
+class UntintedSelection(QProxyStyle):
+    """The application's style (QGIS's, wrapped once) with selected icons
+    left as drawn. Qt blends the selection colour over every icon it shows
+    selected (page lists, rails, trees) that has no selected drawing of its
+    own, which turned them a muddy green: the selection stays behind the
+    icon. A plain pass-through while no Studio theme is on (`active`)."""
+
+    active = False
+
+    def generatedIconPixmap(self, mode, pixmap, option):  # pylint: disable=invalid-name
+        if self.active and mode == QIcon.Mode.Selected:
+            return QPixmap(pixmap)
+        return super().generatedIconPixmap(mode, pixmap, option)
+
+    @classmethod
+    def set_active(cls, active):
+        """On (wrapping the style if needed) or off. Qt keeps the icons it
+        has shown selected in its pixmap cache: emptied on a change, so
+        they are drawn again."""
+        active = active and cls.install() is not None
+        if active != cls.active:
+            cls.active = active
+            QPixmapCache.clear()
+
+    @classmethod
+    def install(cls):
+        """Wrap the application's style, once (again if QGIS replaced it):
+        the proxy, or None if the style cannot be reached."""
+        style = QApplication.style()
+        if style is not None and style.metaObject().className() == "QStyleSheetStyle":
+            # Under a stylesheet the style is Qt's stylesheet wrapper; the
+            # application's own style is its child.
+            styles = [child for child in style.children() if isinstance(child, QStyle)]
+            style = styles[0] if len(styles) == 1 else None
+        if style is None:
+            return None
+        if isinstance(style, cls):
+            return style
+        proxy = cls(style)
+        QApplication.setStyle(proxy)
+        return proxy
 
 
 class SharpIconEngine(QIconEngine):
@@ -3280,6 +3323,8 @@ class QgisStudioThemesPlugin:
         self._tokens = load_tokens(folder)
         dark = is_dark(self._tokens["@bg_window"])
         self._set_color_scheme("Dark" if dark else "Light")
+        # Before the palette: a new style repolishes every widget.
+        UntintedSelection.set_active(True)
         QApplication.setPalette(make_palette(self._tokens))
         # Registered whatever the UI font: icons draw their letters in Inter.
         if not self._fonts_loaded:
@@ -3665,6 +3710,7 @@ class QgisStudioThemesPlugin:
         self._labels.detach()
         self._icons.restore()
         set_popup_shadows(True)
+        UntintedSelection.set_active(False)
         QApplication.setPalette(self._original_palette)
         QApplication.setFont(self._original_font)
         self._set_color_scheme("Unknown")

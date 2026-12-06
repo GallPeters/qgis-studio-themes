@@ -58,6 +58,23 @@ def exempt(spec):
 # Drawn in device pixels already (studio_icons PRO_PIXEL): left as drawn;
 # the geometry steps pushed their triangles onto the square's edges.
 UNTOUCHED = frozenset(("tree-expand", "tree-collapse"))
+# Round all over (knobs and holes alike): no corner squared at all, only
+# put on the pixel grid. Even small-corner squaring turned the puzzle's
+# round holes square.
+ROUND = ("puzzle",)
+
+
+def round_all(spec):
+    base = spec.split("+")[0]
+    return any(base == p or base.startswith(p) for p in ROUND)
+
+
+def _sharpened(svg, spec):
+    if spec is None:
+        return sharpen(svg)
+    if round_all(spec):
+        return svg
+    return sharpen_corners(svg) if exempt(spec) else sharpen(svg)
 
 
 _TOK = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -766,7 +783,7 @@ def finish(svg, px):
         return svg
     try:
         svg = recolour(svg)
-        svg = sharpen_corners(svg) if exempt(spec) else sharpen(svg)
+        svg = _sharpened(svg, spec)
         svg = gaps(svg, px)
         svg = big_letters(svg, px)
         return grid(svg, px)
@@ -779,7 +796,7 @@ def badge_svg(svg):
     spec = getattr(_STATE, "spec", None)
     if not ON:
         return svg
-    return sharpen_corners(svg) if spec is not None and exempt(spec) else sharpen(svg)
+    return _sharpened(svg, spec)
 
 
 # ---- Raster ------------------------------------------------------------------

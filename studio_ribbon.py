@@ -681,6 +681,12 @@ class _Tabs(QTabBar):
         painter.end()
 
 
+# The arrows over a page too wide for the window: width (px) and the
+# repeat interval (ms) while one is held down.
+SCROLL_ARROW = 18
+SCROLL_REPEAT = 120
+
+
 class Ribbon(QWidget):
     """The tabs and the current page (see the module docstring). Pages
     are built by `build(index, page)` when first shown and after
@@ -748,6 +754,26 @@ class Ribbon(QWidget):
             page.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.pages.addWidget(page)
         layout.addWidget(self.pages)
+        # A page wider than the window: arrows over its ends, each shown
+        # while there is more to see on its side (the wheel scrolls too).
+        self._arrows = {}
+        for side, step in (("left", -1), ("right", 1)):
+            arrow = QToolButton(self.pages)
+            arrow.setObjectName("studioRibbonScroll")
+            arrow.setProperty("side", side)
+            arrow.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            arrow.setAutoRepeat(True)
+            arrow.setAutoRepeatInterval(SCROLL_REPEAT)
+            arrow.setToolTip("More commands")
+            arrow.clicked.connect(lambda _checked=False, step=step: self._scroll_by(step))
+            arrow.hide()
+            self._arrows[side] = arrow
+        for index in range(self.pages.count()):
+            bar = self.pages.widget(index).horizontalScrollBar()
+            bar.rangeChanged.connect(self._place_arrows)
+            bar.valueChanged.connect(self._place_arrows)
+        self.pages.currentChanged.connect(self._place_arrows)
+        self.pages.installEventFilter(self)
         self.tabs.currentChanged.connect(self._show_page)
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.collapse.toggle())
         self.tabs.tabBarClicked.connect(self._tab_clicked)
@@ -835,6 +861,33 @@ class Ribbon(QWidget):
                 font.setPixelSize(COMPACT_TAB_FONT)
                 self.tabs.setFont(font)
         self.tabs.update()
+
+    def eventFilter(self, watched, event):  # pylint: disable=invalid-name
+        if watched is self.pages and event.type() == QEvent.Type.Resize:
+            self._place_arrows()
+        return False
+
+    def _current_bar(self):
+        page = self.pages.currentWidget()
+        return page.horizontalScrollBar() if page is not None else None
+
+    def _place_arrows(self, *_args):
+        if sip.isdeleted(self.pages):
+            return
+        bar = self._current_bar()
+        width, height = self.pages.width(), self.pages.height()
+        left, right = self._arrows["left"], self._arrows["right"]
+        left.setGeometry(0, 0, SCROLL_ARROW, height)
+        right.setGeometry(width - SCROLL_ARROW, 0, SCROLL_ARROW, height)
+        left.setVisible(bar is not None and bar.value() > bar.minimum())
+        right.setVisible(bar is not None and bar.value() < bar.maximum())
+        left.raise_()
+        right.raise_()
+
+    def _scroll_by(self, step):
+        bar = self._current_bar()
+        if bar is not None:
+            bar.setValue(bar.value() + step * max(bar.pageStep() // 3, 40))
 
     def wheelEvent(self, event):  # pylint: disable=invalid-name
         """The wheel scrolls a page wider than the window sideways."""
