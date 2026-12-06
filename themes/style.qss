@@ -635,6 +635,30 @@ QToolButton[studioRibbon="icon"][studioDensity="compact"] {
     padding-top: 1px;
     padding-bottom: 1px;
 }
+/* Arrows over the ends of a page too wide for the window
+ * (studio_ribbon.Ribbon._place_arrows): solid, so the buttons under them
+ * do not show through. */
+QToolButton#studioRibbonScroll {
+    qproperty-icon: url();
+    background-color: @ribbon_page;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    image: url(@theme_path/icons/studio/chevron-right.svg);
+}
+QToolButton#studioRibbonScroll[side="left"] {
+    border-right: 1px solid @line;
+    image: url(@theme_path/icons/studio/chevron-left.svg);
+}
+QToolButton#studioRibbonScroll[side="right"] {
+    border-left: 1px solid @line;
+}
+QToolButton#studioRibbonScroll:hover {
+    background-color: mix(@ribbon_page, @text, 0.09);
+}
+QToolButton#studioRibbonScroll:pressed {
+    background-color: mix(@ribbon_page, @text, 0.14);
+}
 QToolButton#studioRibbonCollapse {
     qproperty-icon: url();
     image: url(@theme_path/icons/studio/chevron-up.svg);

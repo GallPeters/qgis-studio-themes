@@ -1092,7 +1092,7 @@ COLOR_HUES = {  # (light body, medium body, edge)
     # Wood: a clipboard's board, a brush's handle.
     "wood": ("#d8b48e", "#b88352", "#7d5429"),
     # The toolbox's red (ArcGIS's red toolboxes).
-    "toolred": ("#d6827a", "#cc5f57", "#9a3e37"),
+    "toolred": ("#d0756d", "#c4564e", "#923a33"),
     # Steel: a hammer's head, darker than the neutral greys.
     "steel": ("#8a939d", "#5f6873", "#3a414a"),
     # Leaf: a light green a little deeper than green's (the puzzle piece).
@@ -2530,7 +2530,7 @@ DETAILED = {
         + _lines(11.5, (23,), 9) + _lines(11.5, (25.5,), 6),
     ),
     "toolbox": (
-        _lg("a", (0, "#ee8c80"), (1, "#c2483e")) + _lg("l", (0, "#f29a8f"), (1, "#d45a50"))
+        _lg("a", (0, "#eb8276"), (1, "#ba3f35")) + _lg("l", (0, "#f09287"), (1, "#ce5248"))
         + _lg("m", (0, "#f4f6f8"), (1, "#a4adb7")),
         '<path d="M12.5 8.5V5.5H19.5V8.5" stroke="#8a939d" stroke-width="1.6" class="bg"/>'
         '<rect x="3.5" y="11.5" width="25" height="15" fill="url(#a)" stroke="#7a241e"/>'
