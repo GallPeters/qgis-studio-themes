@@ -1,13 +1,18 @@
 <p align="center">
-<img src="icon.png" alt="QGIS Studio Themes icon" width="80">
+<img src="icon.png" alt="QGIS Studio Themes icon" width="96">
 </p>
 
-<h3 align="center">QGIS Studio Themes</h3>
+<p align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/title-dark.png">
+<img src="docs/title-light.png" alt="QGIS Studio Themes" width="406">
+</picture>
+</p>
 
-<p align="center"><sub>
-Modern themes that bring out the full power of QGIS,
+<p align="center">
+Modern themes that bring out the full power of QGIS,<br>
 with a clean, professional interface and a complete set of icons.
-</sub></p>
+</p>
 
 ---
 
