@@ -1100,7 +1100,7 @@ COLOR_HUES = {  # (light body, medium body, edge)
     # Brighter tones for the Python logo and a hammer's handle.
     "pyblue": ("#bcd9f7", "#5fa2ea", "#2f6fb5"),
     "pyyellow": ("#ffe49c", "#ffc93d", "#b07f12"),
-    "woodlight": ("#e6cba9", "#d3a675", "#8c6235"),
+    "woodlight": ("#eed9bd", "#e0bf96", "#8c6235"),
 }
 # Paper (fill, edge) on light and dark themes.
 COLOR_MODES = ("light", "dark")
@@ -3204,10 +3204,10 @@ def _numbers(px, mode):
 _ABC_WIDTHS, _ABC_GAP = (0.575, 0.61, 0.54), 0.09
 
 
-def _abc(cx, baseline, size, fill):
+def _abc(cx, baseline, size, fill, gap=_ABC_GAP):
     """"abc" centred on `cx`, its letters a little apart."""
     widths = [w * size for w in _ABC_WIDTHS]
-    gap = _ABC_GAP * size
+    gap = gap * size
     x = cx - (sum(widths) + 2 * gap) / 2
     parts = []
     for letter, width in zip("abc", widths):
@@ -3219,8 +3219,8 @@ def _abc(cx, baseline, size, fill):
 
 def _label_abc(px, mode):  # pylint: disable=unused-argument
     """A label: a tall yellow tag, abc centred on it, letters apart."""
-    return _pro_svg(px, '<path d="M.5 4H18L23.5 12L18 20H.5Z" fill="#eccc78" stroke="#000000"/>'
-                    + _abc(10.6, 14.9, 9, "#26292d"))
+    return _pro_svg(px, '<path d="M.5 3H18L23.5 12L18 21H.5Z" fill="#eccc78" stroke="#000000"/>'
+                    + _abc(10.9, 15.8, 10.4, "#26292d", gap=0.05))
 
 
 def _browser_www(px, mode):  # pylint: disable=unused-argument
@@ -3382,7 +3382,10 @@ _RAMP = ("#2b83ba", "#7fbfd4", "#abdda4", "#ffffbf", "#fdc274", "#f08a4b", "#d71
 def _raster_cells(x0, y0, width, cells, px):
     """A raster: `cells` x `cells` coloured cells on whole device pixels of
     a `px` pixel drawing, 1 px white lines between them (a grid of
-    smoothed lines between pixels blurred grey at small sizes)."""
+    smoothed lines between pixels blurred grey at small sizes). From 20 px
+    down a cell fewer each way (the flat look: busy small icons simpler)."""
+    if (getattr(_ICON_TARGET, "size", None) or px) <= 20 and cells > 2:
+        cells -= 1
     unit = 24 / px
     first, last = round(x0 / unit), round((x0 + width) / unit)
     top = round(y0 / unit)
@@ -3428,7 +3431,8 @@ _MESH_GREENS = ("#7fb8e0", "#a9d79a", "#5b9bd0", "#cde6a6", "#8cc9a9")
 
 
 def _vector_layer(px, mode):  # pylint: disable=unused-argument
-    """Vector data: a polygon (its vertices marked), a line and a point."""
+    """Vector data: a polygon (its vertices marked), a line and a small
+    point in the corner, clear of both."""
     polygon = ((1.5, 8), (9, 1.5), (16, 5.5), (13.5, 14.5), (3.5, 14))
     line = ((2.5, 21.5), (9, 17.5), (15, 20), (22.5, 12.5))
     d = "M" + "L".join(f"{x} {y}" for x, y in polygon) + "Z"
@@ -3438,7 +3442,7 @@ def _vector_layer(px, mode):  # pylint: disable=unused-argument
                     + '<path d="M' + "L".join(f"{x} {y}" for x, y in line) + '" fill="none" stroke="#2f6fb5" '
                     'stroke-linecap="round" stroke-linejoin="round"/>'
                     + "".join(f'<circle cx="{x}" cy="{y}" r="1.5" fill="#2f6fb5" stroke="none"/>' for x, y in line)
-                    + '<circle cx="20" cy="4.5" r="3" fill="#d9534a" stroke="#000000"/>')
+                    + '<circle cx="21.5" cy="3" r="2" fill="#d9534a" stroke="#000000"/>')
 
 
 def _raster_grid(px, mode):  # pylint: disable=unused-argument
@@ -4006,6 +4010,162 @@ PRO_DRAWN = {
     **{name: _drawn(body) for name, body in FEATURE_TOOLS.items()},
     **{name: _drawn(body) for name, body in LAYOUT_TOOLS.items()},
 }
+
+
+def _flat_look_drawings():
+    """The flat look: icons that read badly redrawn on the 32 unit grid
+    (lines on pixel centres, slopes 1:1 or 2:1), replacing their
+    drawn versions."""
+    lg = _lg
+    blue = lg("a", (0, "#b3cff0"), (1, "#6f9fd6"))
+    green = lg("g", (0, "#b4e09f"), (1, "#5ea94d"))
+    B, G, SL, GR, RED, GOLD, LG = "#2f5f96", "#2e6b2a", "#3d4650", "#8a939d", "#d9534a", "#8a6a1c", "#b0b8c1"
+    frame = '<rect x="3.5" y="3.5" width="25" height="25" fill="#eef3f9" stroke="#7d8792"/>'
+    bars = "".join(f'<rect x="{4.5 + 3 * k}" y="{t}" width="3" height="{27.5 - t}" fill="url(#a)" stroke="{B}"/>'
+                   for k, t in enumerate((22.5, 17.5, 11.5, 6.5, 8.5, 13.5, 19.5, 23.5)))
+    new = {
+        "triangle": (blue, f'<path d="M16.5 4.5L28.5 27.5H4.5Z" fill="url(#a)" stroke="{B}"/>'),
+        "triangles": ("",
+                      '<path d="M16.5 4.5L16.5 21.5L4.5 27.5Z" fill="#b4e09f"/>'
+                      '<path d="M16.5 4.5L28.5 27.5L16.5 21.5Z" fill="#7cc067"/>'
+                      '<path d="M4.5 27.5L16.5 21.5L28.5 27.5Z" fill="#5ea94d"/>'
+                      '<path d="M16.5 4.5V21.5M4.5 27.5L16.5 21.5L28.5 27.5" fill="none" stroke="#ffffff"/>'
+                      f'<path d="M16.5 4.5L28.5 27.5H4.5Z" fill="none" stroke="{G}"/>'),
+        "simplify": ("",
+                     f'<path d="M4.5 12.5L8.5 8.5L12.5 12.5L16.5 8.5L20.5 12.5L24.5 8.5L28.5 12.5" fill="none" '
+                     f'stroke="{LG}" class="bg"/>'
+                     '<rect x="4.5" y="22.5" width="24" height="2" fill="#3d7fc8"/>'
+                     + "".join(f'<rect x="{x}" y="21.5" width="4" height="4" fill="#ffffff" stroke="{SL}"/>'
+                               for x in (2.5, 14.5, 26.5))),
+        "feat-offset": ("",
+                        f'<path d="M4.5 14.5L12.5 6.5L20.5 14.5L28.5 6.5" fill="none" stroke="{LG}" class="bg"/>'
+                        '<path d="M4.5 24.5L12.5 16.5L20.5 24.5L28.5 16.5" fill="none" stroke="#2f6fb5" class="bg"/>'
+                        + "".join(f'<rect x="{x - 1.5}" y="{y - 1.5}" width="3" height="3" fill="#ffffff" '
+                                  f'stroke="{SL}"/>' for x, y in ((4.5, 24.5), (28.5, 16.5)))),
+        "reverse-line": ("",
+                         f'<path d="M4.5 9.5H24.5" fill="none" stroke="{LG}" class="bg"/>'
+                         f'<path d="M23.5 5.5L28.5 9.5L23.5 13.5Z" fill="{LG}"/>'
+                         '<path d="M8.5 22.5H28.5" fill="none" stroke="#2f6fb5" class="bg"/>'
+                         '<path d="M9.5 18.5L4.5 22.5L9.5 26.5Z" fill="#2f6fb5"/>'
+                         + "".join(f'<circle cx="{x}" cy="22.5" r="2" fill="#2f6fb5"/>' for x in (15.5, 22.5))),
+        "lasso-polygon": ("",
+                          f'<path d="M6.5 10.5L16.5 5.5L26.5 10.5V20.5L16.5 25.5L6.5 20.5Z" fill="#fff6d6" '
+                          f'stroke="{SL}" stroke-dasharray="3 2"/>'
+                          f'<path d="M5.5 23.5L3.5 28.5" fill="none" stroke="{GOLD}"/>'
+                          f'<circle cx="6.5" cy="20.5" r="2.5" fill="#e3b04a" stroke="{GOLD}"/>'),
+        "vector-tiles": (green, frame
+                         + '<path d="M16.5 4V28M4 16.5H28" fill="none" stroke="#c5cdd6" class="bg"/>'
+                         '<path d="M4 12.5H9.5L13.5 8.5H20.5L24.5 12.5V20.5L28 24" fill="none" stroke="#2f6fb5" class="bg"/>'
+                         f'<path d="M9.5 18.5L13.5 21.5L12.5 26.5H6.5L5.5 21.5Z" fill="url(#g)" stroke="{G}"/>'),
+        "voronoi": ("", frame
+                    + '<path d="M3.5 15.5H9.5L15.5 9.5V3.5M15.5 9.5H21.5L27.5 3.5M21.5 9.5V19.5H28.5'
+                    'M21.5 19.5L13.5 23.5V28.5M9.5 15.5L13.5 23.5" fill="none" stroke="#6f8fb8" class="bg"/>'
+                    + "".join(f'<circle cx="{x}" cy="{y}" r="1.8" fill="{SL}"/>'
+                              for x, y in ((8.5, 8.5), (19.5, 6.5), (25.5, 13.5), (16.5, 15.5), (7.5, 22.5),
+                                           (22.5, 24.5)))),
+        "histogram-cut": (blue, bars + f'<rect x="12" y="3" width="1" height="25" fill="{RED}"/>'
+                          f'<rect x="23" y="3" width="1" height="25" fill="{RED}"/>'),
+        "chart-pie-off": (blue,
+                          f'<circle cx="15.5" cy="16.5" r="11" fill="url(#a)" stroke="{B}"/>'
+                          f'<path d="M15.5 16.5V5.5A11 11 0 0 1 26.5 16.5Z" fill="#e3b04a" stroke="{GOLD}"/>'
+                          '<path d="M4.5 4.5L28.5 28.5" fill="none" stroke="#ffffff" stroke-width="4" class="bg"/>'
+                          f'<path d="M4.5 4.5L28.5 28.5" fill="none" stroke="{RED}" stroke-width="2" class="bg"/>'),
+        "feat-split": (green,
+                       f'<path d="M4.5 5.5H18.5L13.5 25.5H4.5Z" fill="url(#g)" stroke="{G}"/>'
+                       f'<path d="M21.5 5.5H27.5V25.5H16.5Z" fill="url(#g)" stroke="{G}"/>'),
+    }
+    for name, drawing in new.items():
+        DETAILED[name] = drawing
+        PRO_DRAWN.pop(name, None)
+    PRO_DRAWN["html"] = _page_tag("HTML", "orange")
+    lg = _lg
+    blue = lg("a", (0, "#b3cff0"), (1, "#6f9fd6"))
+    B, SL, LG = "#2f5f96", "#3d4650", "#b0b8c1"
+
+    def tracks(mirror):
+        # Two 45 degree triangles, 4 units apart (clear of the gap step).
+        pts = (((4.5, 6.5), (14.5, 16.5), (4.5, 26.5)), ((18.5, 6.5), (28.5, 16.5), (18.5, 26.5)))
+        body = ""
+        for tri in pts:
+            q = [((33 - x) if mirror else x, y) for x, y in tri]
+            body += (f'<path d="M{q[0][0]} {q[0][1]}L{q[1][0]} {q[1][1]}L{q[2][0]} {q[2][1]}Z" '
+                     f'fill="url(#a)" stroke="{B}"/>')
+        return (blue, body)
+
+    new = {
+        "simplify": ("",
+                     f'<path d="M4.5 12.5L8.5 8.5L12.5 12.5L16.5 8.5L20.5 12.5L24.5 8.5L28.5 12.5" fill="none" '
+                     f'stroke="{LG}" class="bg"/>'
+                     '<rect x="5" y="22" width="23" height="2" fill="#3d7fc8"/>'
+                     + "".join(f'<rect x="{x}" y="21.5" width="3" height="3" fill="#ffffff" stroke="{SL}"/>'
+                               for x in (3.5, 15, 26.5))),
+        "player-track-next": tracks(False),
+        "player-track-prev": tracks(True),
+        "buffer": (blue,
+                   '<g transform="rotate(-45 16 16)">'
+                   f'<path d="M9 11H23A5 5 0 0 1 23 21H9A5 5 0 0 1 9 11Z" fill="url(#a)" stroke="{B}"/></g>'
+                   '<path d="M11 21L21 11" fill="none" stroke="#2f6fb5" class="bg"/>'
+                   + "".join(f'<rect x="{x - 1.5}" y="{y - 1.5}" width="3" height="3" fill="#ffffff" '
+                             f'stroke="{SL}"/>' for x, y in ((11, 21), (21, 11)))),
+    }
+    green = lg("g", (0, "#c4e8b3"), (1, "#8fcc78"))
+    # A triangle's inscribed circle (incircle of the triangle redraw:
+    # r 7.3 about (16.5, 20.2)), touching all three sides.
+    new["shape-circle-3tan"] = (green,
+                                '<path d="M16.5 4.5L28.5 27.5H4.5Z" fill="none" stroke="#2f6fb5" class="bg"/>'
+                                '<circle cx="16.5" cy="20.2" r="7.3" fill="url(#g)" stroke="#2e6b2a"/>')
+    # Side build 5: icons that still read badly at 20 px.
+    tile = '<rect x="{}" y="{}" width="10" height="10" fill="#eef3f9" stroke="#7d8792"/>'
+    new2 = {
+        # Vector tiles: four separate tiles (3 units clear), a road over
+        # the top two, a green shape in each lower one.
+        "vector-tiles": (green,
+                         "".join(tile.format(x, y) for x in (4.5, 18.5) for y in (4.5, 18.5))
+                         + '<path d="M6.5 12.5L9.5 9.5H23.5L26.5 12.5" fill="none" stroke="#2f6fb5" class="bg"/>'
+                         '<rect x="7.5" y="21.5" width="4" height="4" fill="url(#g)" stroke="#2e6b2a"/>'
+                         '<rect x="21.5" y="21.5" width="4" height="4" fill="url(#g)" stroke="#2e6b2a"/>'),
+        # Cut: a blue shape split along a 2:1 diagonal, its right piece
+        # lighter and lifted away.
+        "cut": ("",
+                '<path d="M3.5 5.5H17.5L6.5 27.5H3.5Z" fill="#6aa0d8" stroke="#24548c"/>'
+                '<path d="M21.5 3.5H28.5V25.5H10.5Z" fill="#a9c9ee" stroke="#24548c"/>'),
+        # Dissolve: two shapes made one, their old border dashed.
+        "dissolve": (green,
+                     '<path d="M4.5 8.5H17.5V4.5H28.5V24.5H15.5V28.5H4.5Z" fill="url(#g)" stroke="#2e6b2a"/>'
+                     '<path d="M16.5 9V24" fill="none" stroke="#ffffff" stroke-dasharray="2 2" class="bg"/>'),
+        # Colour swatches: a red card lying, a yellow one at 45 degrees, a
+        # blue one standing, its hole near the foot.
+        "color-swatch": ("",
+                         '<rect x="3.5" y="20.5" width="20" height="8" fill="#d9534a" stroke="#7a241e"/>'
+                         '<path d="M20.5 26.5L26.5 20.5L12.5 6.5L6.5 12.5Z" fill="#f0c64e" stroke="#8a6a1c"/>'
+                         '<rect x="19.5" y="3.5" width="9" height="25" fill="#4f8fd6" stroke="#1f4c80"/>'
+                         '<rect x="23" y="24" width="2" height="2" fill="#ffffff"/>'),
+        # Interpolation: a colour ramp over 3 x 3 cells, each diagonal band
+        # one shape (single cells read as accents and turned loud), from
+        # three points (white dots).
+        "interpolate": ("",
+                        "".join('<path d="' + "".join(f"M{4.5 + 8 * i} {4.5 + 8 * (k - i)}H{12.5 + 8 * i}V{12.5 + 8 * (k - i)}H{4.5 + 8 * i}Z"
+                                                      for i in range(3) if 0 <= k - i < 3)
+                                + f'" fill="{colour}"/>'
+                                for k, colour in enumerate(("#4f8fd6", "#5fb8a8", "#8cc96e", "#f0c64e", "#e8964a")))
+                        + '<rect x="4.5" y="4.5" width="24" height="24" fill="none" stroke="#5d6874"/>'
+                        + "".join(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#ffffff" stroke="#3d4650" data-flat="1"/>'
+                                  for x, y in ((8.5, 8.5), (24.5, 16.5), (16.5, 24.5)))),
+        # Paint: a yellow roller, its wire handle, a grey grip, clear of
+        # the bottom edge.
+        "paint": ("",
+                  '<rect x="4.5" y="4.5" width="19" height="7" fill="#f0c64e" stroke="#8a6a1c"/>'
+                  '<path d="M23.5 8H27.5V15.5H16.5V19.5" fill="none" stroke="#5d6874" class="bg"/>'
+                  '<rect x="14.5" y="19.5" width="4" height="8" fill="#a4adb7" stroke="#5d6874"/>'),
+    }
+    new.update(new2)
+    for name, drawing in new.items():
+        DETAILED[name] = drawing
+        PRO_DRAWN.pop(name, None)
+
+
+_flat_look_drawings()
+DETAIL_EVERYWHERE = frozenset(set(DETAILED) - DETAIL_ONLY_LARGE)
 
 
 # Colourful Pro drawings with darker exterior outlines: the layer stack's
