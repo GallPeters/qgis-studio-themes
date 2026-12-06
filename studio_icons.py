@@ -2546,6 +2546,19 @@ DETAILED = {
         '<circle cx="16" cy="12.5" r="3.7" fill="#ffffff" stroke="#86271f"/>'
         '',
     ),
+    # Georeferencer: a source point (red pin) linked to its place on the
+    # map (blue pin) by an arrow; each pin with a large white centre.
+    "map-pins": (
+        _lg("a", (0, "#f08a7f"), (1, "#b2362d")) + _lg("b", (0, "#6aa9e6"), (1, "#2c66ab")),
+        '<path d="M9.5 21.5C9.5 21.5 15.5 14.6 15.5 9.5A6 6 0 0 0 3.5 9.5C3.5 14.6 9.5 21.5 9.5 21.5Z" '
+        'fill="url(#a)" stroke="#86271f"/>'
+        '<circle cx="9.5" cy="9.5" r="2.5" fill="#ffffff" stroke="#86271f"/>'
+        '<path d="M22.5 29.5C22.5 29.5 28.5 22.6 28.5 17.5A6 6 0 0 0 16.5 17.5C16.5 22.6 22.5 29.5 22.5 29.5Z" '
+        'fill="url(#b)" stroke="#1f4c80"/>'
+        '<circle cx="22.5" cy="17.5" r="2.5" fill="#ffffff" stroke="#1f4c80"/>'
+        '<path d="M16.5 5.5H22.5V8.5" fill="none" stroke="#3d4650" stroke-width="1.6"/>'
+        '<path d="M19.5 8.5H25.5L22.5 11.5Z" fill="#3d4650"/>',
+    ),
     "pencil": (
         _lg("m", (0, "#f2f4f6"), (1, "#9aa3ad")),
         '<g transform="rotate(-45 16 16)">'

@@ -23,6 +23,7 @@ changelog=
           - Colourful Pro: every icon hinted for its size: straight edges exactly on the pixel grid with no half-tone pixels, one blended pixel on slanted and curved edges (no staircase), square corner pixels solid, badges and arrows as crisp as the icons. Clearly sharper on ~96 PPI office monitors.
           - Colourful Pro: one palette (seven colour families and slate, fixed shades), near-black lines in one slate ink, a clear gap between pieces that nearly touched (cut, split), tag letters larger where the tag allows (PG, ORA, WMS...) and never squeezed together.
           - Colourful Pro: icons keep v1.7's size and margins (none cut at the square's edge); database drums keep their round bottom, padlock shackles their curves, puzzle pieces round knobs and round holes; the Processing toolbox red a touch brighter.
+          - Colourful Pro: inner lines that stop at a frame no longer poke through it as small dark ticks (Raster Calculator, raster grids, tables, databases...); the Georeferencer two pins with large white centres, linked by an arrow.
           - Ribbon: a tab too wide for the window shows arrows at its ends to scroll to the commands that do not fit (the mouse wheel scrolls too).
           - Selected icons (dialog page lists, Layer Styling's rail, trees) keep their own colours: the selection colour stays behind them instead of tinting them green.
 

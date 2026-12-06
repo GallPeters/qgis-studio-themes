@@ -624,9 +624,58 @@ def grid(svg, px):
         k = min(max(math.floor((v - o) * sc), 0), math.ceil(units * sc) - 1)
         return ((k + 0.5) / sc) + o
 
+    def edge(v, o):
+        # The nearest pixel boundary, inside the canvas.
+        return min(max(round((v - o) * sc), 0), math.floor(units * sc)) / sc + o
+
+    def cap_at(m):
+        """The path's line cap: its own, else its innermost group's that
+        sets one, else the drawing's."""
+        tag = m.group(0) + m.string[m.end():m.string.find(">", m.end()) + 1]
+        own = _attr(tag, "stroke-linecap")
+        if own:
+            return own
+        head, prev = svg[:m.start()], None
+        while prev != head:
+            prev = head
+            head = re.sub(r"<g[^>]*>(?:(?!<g).)*?</g>", "", head, flags=re.S)
+        caps = re.findall(r'stroke-linecap="([^"]*)"', re.sub(r"<[^>]*/>", "", head))
+        return caps[-1] if caps else None
+
+    def open_ends(segs):
+        """The ends of open sub-paths drawn straight along an axis: index
+        -> the segment's other point."""
+        ends, n, i = {}, len(segs), 0
+        while i < n:
+            if segs[i][0] != "M":
+                i += 1
+                continue
+            j = i + 1
+            while j < n and segs[j][0] not in "MZ":
+                j += 1
+            if not (j < n and segs[j][0] == "Z") and j - 1 > i:
+                if segs[i + 1][0] == "L":
+                    ends[i] = segs[i + 1][2]
+                if segs[j - 1][0] == "L":
+                    ends[j - 1] = segs[j - 1][1]
+            i = j + 1 if j < n and segs[j][0] == "Z" else j
+        return ends
+
+    def end_point(e, other):
+        """A butt-capped line's end on the pixel boundary along the line
+        (its width still centred on a pixel): a pixel centre there pushed
+        the end half a pixel further, out through the frame it stops at
+        (the ticks on the raster calculator's grid)."""
+        if abs(e[0] - other[0]) * sc < 0.05 and abs(e[1] - other[1]) * sc >= 1:
+            return snap(e[0], ox), edge(e[1], oy)
+        if abs(e[1] - other[1]) * sc < 0.05 and abs(e[0] - other[0]) * sc >= 1:
+            return edge(e[0], ox), snap(e[1], oy)
+        return None
+
     def one(m):
         d = m.group(2)
         segs = _parse(d)
+        ends = open_ends(segs) if cap_at(m) in (None, "butt") else {}
         pts = [q for _k, _s, e, data in segs for q in ([e] + (list(data) if _k == "C" else []))]
         if not pts:
             return m.group(0)
@@ -634,11 +683,11 @@ def grid(svg, px):
         if (max(xs) - min(xs)) * sc < 3 and (max(ys) - min(ys)) * sc < 3:
             return m.group(0)
         out = []
-        for kind, _s, e, data in segs:
+        for index, (kind, _s, e, data) in enumerate(segs):
             if kind == "Z":
                 out.append("Z")
                 continue
-            ex, ey = snap(e[0], ox), snap(e[1], oy)
+            ex, ey = (index in ends and end_point(e, ends[index])) or (snap(e[0], ox), snap(e[1], oy))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":
