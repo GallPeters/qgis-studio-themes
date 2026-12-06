@@ -2911,7 +2911,9 @@ COLOR_PREFIX = "color:"
 # pixel grid: moving each corner onto it bent their edges (a pale near-
 # vertical column down the hammer head's side); exact diagonals are
 # smoothed evenly instead.
-UNSNAPPED = frozenset(("tool", "chevrons-down", "chevrons-up", "barrier-block"))
+# The styling brush (45 degrees, curved) too: snapped, its sides came out
+# lumpy, every pixel showing.
+UNSNAPPED = frozenset(("tool", "chevrons-down", "chevrons-up", "barrier-block", "brush", "palette"))
 # Colourful lines: square ends and sharp joins since 1.6 (round ends and
 # joins cut at a miter of 2 looked soft); a line ending on a pixel centre
 # then ends on a pixel edge.
@@ -4159,6 +4161,13 @@ def _flat_look_drawings():
                   '<path d="M23.5 8H27.5V15.5H16.5V19.5" fill="none" stroke="#5d6874" class="bg"/>'
                   '<rect x="14.5" y="19.5" width="4" height="8" fill="#a4adb7" stroke="#5d6874"/>'),
     }
+    # A cube on 2:1 pixel slopes (a true isometric angle stepped
+    # unevenly and its top point came out flat, as if cut off): a light
+    # top, a mid left side, a darker right side.
+    new2["cube"] = ("",
+                    '<path d="M16.5 4.5L28.5 10.5L16.5 16.5L4.5 10.5Z" fill="#b3cff0" stroke="#2f5f96"/>'
+                    '<path d="M4.5 10.5L16.5 16.5V28.5L4.5 22.5Z" fill="#7aa8dc" stroke="#2f5f96"/>'
+                    '<path d="M28.5 10.5L16.5 16.5V28.5L28.5 22.5Z" fill="#5a8fcf" stroke="#2f5f96"/>')
     new.update(new2)
     for name, drawing in new.items():
         DETAILED[name] = drawing
