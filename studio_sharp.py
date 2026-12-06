@@ -547,6 +547,10 @@ COLOUR_DARKER = 0.025
 # teal .58, blue .62, purple .58.
 FAMILY_SATS = {"red": 0.55, "brown": 0.57, "amber": 0.80, "green": 0.45, "teal": 0.53, "blue": 0.57,
                "purple": 0.53}
+# Per family: fills from mid-tone up this much lighter again (user,
+# 7.12.2026: the lines inside blue fills, database drums, the transparency
+# drop, were hard to see).
+FAMILY_LIGHTER = {"blue": 0.06}
 SLATE_H, SLATE_S = 213 / 360, 0.13
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -572,7 +576,7 @@ def palette(hexcol):
         h2, s2 = fam / 360, FAMILY_SATS.get(name, SATS[0])
         # Colours a step darker from mid-tone up: light vivid fills glared.
         if l2 >= 0.5 and l <= 0.975:
-            l2 -= FILL_DARKER
+            l2 -= FILL_DARKER - FAMILY_LIGHTER.get(name, 0.0)
         if l <= 0.975:
             l2 -= COLOUR_DARKER
     r, g, b = colorsys.hls_to_rgb(h2, l2, s2)
@@ -816,6 +820,28 @@ def grid(svg, px):
                 rx, ry, rot, fa, fs = data
                 (sx, sy), (dx, dy) = start, shift(start)
                 old = math.hypot(e[0] - sx, e[1] - sy)
+                if fa and abs(rx - ry) < 1e-6 and old < rx and out and out[-1].startswith("M"):
+                    # Most of a circle on a short chord (history's 330
+                    # degree arc): scaled by its snapped chord it doubled
+                    # and ran off the square. Its centre goes on a pixel
+                    # centre, its radius whole pixels, both ends back on it.
+                    h2 = (old / 2) ** 2
+                    coef = math.sqrt(max(rx * rx - h2, 0.0) / h2) * (-1 if fa == fs else 1)
+                    hx, hy = (sx - e[0]) / 2, (sy - e[1]) / 2
+                    ccx, ccy = coef * hy + (sx + e[0]) / 2, -coef * hx + (sy + e[1]) / 2
+                    ncx, ncy = snap(ccx, ox), snap(ccy, oy)
+                    r = max(1, round(rx * sc)) / sc
+
+                    def on_circle(p):
+                        vx, vy = p[0] - ccx, p[1] - ccy
+                        n = math.hypot(vx, vy) or 1.0
+                        return ncx + r * vx / n, ncy + r * vy / n
+                    (nsx, nsy), (ex, ey) = on_circle(start), on_circle(e)
+                    out[-1] = f"M{nsx:.3f} {nsy:.3f}"
+                    moved[(round(sx, 4), round(sy, 4))] = (nsx, nsy)
+                    out.append(f"A{r:.4f} {r:.4f} {rot:g} {int(fa)} {int(fs)} {ex:.3f} {ey:.3f}")
+                    moved[(round(e[0], 4), round(e[1], 4))] = (ex, ey)
+                    continue
                 new = math.hypot(ex - sx - dx, ey - sy - dy)
                 k = new / old if old > 1e-6 else 1.0
                 out.append(f"A{rx * k:.4f} {ry * k:.4f} {rot:g} {int(fa)} {int(fs)} {ex:.3f} {ey:.3f}")
