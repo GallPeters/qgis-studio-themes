@@ -5,8 +5,8 @@
 <h1 align="center">QGIS Studio Themes</h1>
 
 <p align="center">
-Six modern UI themes for QGIS 4: a clean stylesheet, a complete icon set,
-the Inter typeface and an optional ribbon.
+Modern themes that bring out the full power of QGIS,
+with a clean, professional interface and a complete set of icons.
 </p>
 
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
