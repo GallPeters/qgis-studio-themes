@@ -27,7 +27,7 @@ changelog=
           - Ribbon: a tab too wide for the window shows arrows at its ends to scroll to the commands that do not fit (the mouse wheel scrolls too).
           - Selected icons (dialog page lists, Layer Styling's rail, trees) keep their own colours: the selection colour stays behind them instead of tinting them green.
           - Colourful Pro, flat look: calm flat fills with an almost invisible top-to-bottom light (no hard shading), one even colour strength per colour family (richer, not pale, not glaring), inner lines lighter than outlines, coloured fills a step lighter on dark themes; simpler cells at small sizes; mirrored shapes stay mirrored on the pixel grid and every icon keeps a 1-2 px margin.
-          - Colourful Pro: redrawn on clean pixel slopes: triangles, simplify, offset, reverse line, lasso, vector tiles (four separate tiles), Voronoi, histogram cut, pie chart off, split, track next/previous, buffer, circle in triangle, cut, dissolve, colour swatches, interpolation, paint roller; add-vector's point smaller and clear of the polygon and line; the label tag's abc larger and centred; the hammer's handle lighter.
+          - Colourful Pro: redrawn on clean pixel slopes: triangles, simplify, offset, reverse line, lasso, vector tiles (four separate tiles), Voronoi, histogram cut, pie chart off, split, track next/previous, buffer, circle in triangle, cut, dissolve, colour swatches, interpolation (round points at every size), paint roller; add-vector's point smaller and clear of the polygon and line; the label tag's abc larger and centred; the hammer's handle lighter.
           - Ribbon: this plugin's own menu on the Plugins tab shows a gear (its settings) instead of the generic hammer.
 
      ** v1.7 (29.11.2026):
