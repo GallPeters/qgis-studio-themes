@@ -78,6 +78,11 @@ CURVE_CX, CURVE_CY, CURVE_R = -0.3, -0.2, 1.13
 # DARK_FILL, how much lighter (a dark shadow on a dark body hid).
 SHADOW_DARKER = 0.11
 DARK_FILL, SHADOW_LIGHTER = 0.4, 0.10
+# The flat look (_shade): almost flat fills, this much lighter at a
+# shape's top and darker at its bottom; shapes under ACCENT_SHARE of the
+# drawing (accents) at least ACCENT_SATURATION.
+SHADE_TOP_LIGHT, SHADE_BOTTOM_DARK = 0.02, 0.025
+ACCENT_SHARE, ACCENT_SATURATION = 0.10, 0.84
 # Icons of SMALL_DETAIL px and under: the shadow this much stronger, and
 # lines inside a fill in the full outline shade.
 SMALL_DETAIL, SMALL_SHADOW_EXTRA = 20, 0.05
@@ -104,6 +109,9 @@ LOW_DENSITY_OUTLINE = (0.75, 0.64, 0.55, 0.82, 0.66)
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
+# Coloured fills on dark themes: a lightness step lighter (the flat
+# look's darker fills read heavy on a dark window).
+FILL_DARK_LIFT = 0.06
 # The pixel added inside the outline: how far it takes the outline's
 # colour (the rest stays fill): all of it, a full 2 px line.
 EXTERIOR_INNER = 1.0
@@ -125,12 +133,13 @@ CAP_LINES = True
 # Lines inside a fill stay 1 px, this much darker (lightness) than the
 # outline shade; small details (under DETAIL_SHARE of the icon wide and
 # high) DETAIL_DARKER.
-INNER_DARKER = 0.117  # 1.12.2026: from 0.17 (lighter in steps, user)
+# The flat look: lighter than the outline (detail, not frame).
+INNER_DARKER = -0.10  # was 0.117 (darker than the outline)
 DETAIL_SHARE = 0.45
-DETAIL_DARKER = 0.137  # from 0.19
+DETAIL_DARKER = -0.06  # was 0.137
 # Low-density screens (LOW_DENSITY): inner lines and details a step
 # lighter again, half the outlines' step there.
-LOW_DENSITY_INNER = (0.10, 0.12)
+LOW_DENSITY_INNER = (-0.10, -0.06)
 
 
 def _inner_darker(detail=False):
@@ -185,6 +194,8 @@ def soften(color, dark=False):
         return _from_hls(h, l + DARK_GREY_LIFT, s)
     if s < 0.06 or l > 0.97 or l < 0.12:
         return color
+    if dark and s >= GREY and 0.3 < l < 0.9:
+        l += FILL_DARK_LIFT  # noqa: E741
     return _from_hls(h, l + (1 - l) * 0.03, s * 0.92)
 
 
@@ -766,6 +777,14 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
         left = min(max(0, (x0 + x1 - size + 1) // 2), big - size)
         top = min(max(0, (y0 + y1 - size + 1) // 2), big - size)
         image = image[top:top + size, left:left + size]
+    elif box is not None and big < size:
+        # Drawn smaller to fit the padding grid: centred on the square.
+        x0, y0, x1, y1 = box
+        canvas = np.zeros((size, size, 4), image.dtype)
+        left = min(max(0, (size - (x1 - x0)) // 2 - x0), size - big)
+        top = min(max(0, (size - (y1 - y0)) // 2 - y0), size - big)
+        canvas[top:top + big, left:left + big] = image
+        image = canvas
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
 
 
@@ -780,14 +799,34 @@ def _extent(svg, px):
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
 
 
+def _padding(size, svg):
+    """The clear pixels round a drawing at `size` (the padding grid): 1
+    under 24 px, 2 from 24 px; 1 there too for round and slanted drawings
+    (little of their box filled), which look smaller than square ones."""
+    pad = 1 if size < 24 else 2
+    alpha = _plain_raster(svg, size)[..., 3] > 0.15
+    ys, xs = np.nonzero(alpha)
+    if size >= 24 and len(xs) and alpha.sum() / ((np.ptp(xs) + 1) * (np.ptp(ys) + 1)) < 0.62:
+        pad -= 1
+    return pad
+
+
 def _filling(draw, size, svg, room=None):
     """(px, SVG at px, its extent): the largest px up to FILL_GROW times
-    `size` whose drawing is at most `room` (`size`) px wide and high;
-    `size` itself when nothing larger fits."""
-    room = size if room is None else room
+    `size` whose drawing fits the padding grid (at most `room` px too);
+    a smaller px (down to 80 %) when the drawing at `size` does not fit."""
+    room = min(size if room is None else room, size - 2 * _padding(size, svg))
     box = _extent(svg, size)
     if box is None:
         return size, svg, None
+    if (max(box[2] - box[0], box[3] - box[1]) > room or min(box[0], box[1]) <= 0
+            or max(box[2], box[3]) >= size):
+        for small in range(size - 1, int(size * 0.8) - 1, -1):
+            candidate = draw(small)
+            found = _extent(candidate, small)
+            if found is not None and max(found[2] - found[0], found[3] - found[1]) <= room:
+                return small, candidate, found
+        return size, svg, box
     span = max(box[2] - box[0], box[3] - box[1])
     # A first guess from the drawing's span, then down until it fits.
     big = min(int(size * FILL_GROW), size * room // max(1, span))
@@ -836,14 +875,14 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
         fill, raw = fill_of(tag), _attr(tag, "fill") or ""
         url = URL.match(raw)
         if url and url.group(1) in flat:
-            tag = _set(tag, "fill", soften(flat[url.group(1)]))
+            tag = _set(tag, "fill", soften(flat[url.group(1)], dark))
         elif fill == BLACK:
             tag = _set(tag, "fill", SOFT_BLACK)
         elif fill and fill not in BADGES and not raw.startswith("url"):
             tag = _set(tag, "fill", soften(fill, dark))
         tags.append(tag)
     svg = _rebuild(svg, leaves, tags)
-    svg = STOP_COLOR.sub(lambda m: f'stop-color="{soften(m.group(1))}"', svg)
+    svg = STOP_COLOR.sub(lambda m: f'stop-color="{soften(m.group(1), dark)}"', svg)
     gradients = dict(GRADIENT.findall(svg))
     leaves = _leaves(svg)
     count = len(leaves)
@@ -1271,11 +1310,11 @@ def fallback_outlines(svg):
 
 
 def _shade(out, size, fills, fill_masks, stroke_masks, flat=None):
-    """The flat curved shadow (see the module docstring), in place; none
-    on the shapes `flat` marks."""
-
-    # A flat shadow on each coloured shape where it shows (not under a
-    # later shape, not on a line), beyond one arc across the whole drawing.
+    """Almost flat fills, in place (the flat look): each coloured shape a
+    shade lighter at its top and darker at its bottom, hardly visible
+    (SHADE_TOP_LIGHT, SHADE_BOTTOM_DARK); small shapes (accents: a pin's
+    head, marks) in a stronger colour (ACCENT_SHARE, ACCENT_SATURATION).
+    None on the shapes `flat` marks."""
     lines = np.zeros((size, size), np.float32)
     for mask in stroke_masks:
         if mask is not None:
@@ -1284,33 +1323,37 @@ def _shade(out, size, fills, fill_masks, stroke_masks, flat=None):
     for mask in fill_masks:
         if mask is not None:
             drawn |= mask > 0.5
-    gy, gx = np.nonzero(drawn)
-    if not len(gx):
-        return
-    x0, y0 = gx.min(), gy.min()
-    width, height = gx.max() + 1 - x0, gy.max() + 1 - y0
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32) + 0.5
-    u, v = (xx - x0) / width - CURVE_CX, (yy - y0) / height - CURVE_CY
-    beyond = np.clip((np.sqrt(u * u + v * v) - CURVE_R) * (width + height) / 2 + 0.5, 0, 1)
+    total = max(1, int(drawn.sum()))
+    rows = np.mgrid[0:size, 0:size][0].astype(np.float32) + 0.5
     for i, mask in enumerate(fill_masks):
         fill = fills[i]
         if mask is None or fill is None or fill in BADGES or fill in (BLACK, SOFT_BLACK):
             continue
-        if flat is not None and flat[i]:
-            continue
-        _h, light, saturation = _hls(fill)
-        if light > UNSHADED_LIGHTNESS and saturation < UNSHADED_SATURATION:
+        hue, light, saturation = _hls(fill)
+        if saturation < 0.2:
             continue
         solid = mask > 0.5
         ys, xs = np.nonzero(solid)
-        if len(ys) < 30 or min(xs.max() - xs.min() + 1, ys.max() - ys.min() + 1) < SHADE_MIN:
+        if not len(ys):
             continue
         # Later shapes cover it, translucent ones too (a toolbox's seam).
         later = np.zeros((size, size), bool)
         for other in fill_masks[i + 1:]:
             if other is not None:
                 later |= other > 0.25
-        cover = beyond * (solid & ~later & (lines < 0.25))
-        if cover.any():
-            color = np.array(_rgb(shadow_for(fill, size <= SMALL_DETAIL)), np.float32)
-            out[..., :3] = out[..., :3] * (1 - cover[..., None]) + color * cover[..., None]
+        where = (solid & ~later & (lines < 0.25)).astype(np.float32)
+        if solid.sum() / total < ACCENT_SHARE and saturation < ACCENT_SATURATION:
+            saturation = ACCENT_SATURATION
+            base = np.array(_rgb(_from_hls(hue, light, saturation)), np.float32)
+            out[..., :3] = out[..., :3] * (1 - where[..., None]) + base * where[..., None]
+        if (flat is not None and flat[i]) or len(ys) < 30 or min(np.ptp(xs) + 1, np.ptp(ys) + 1) < SHADE_MIN:
+            continue
+        if light > UNSHADED_LIGHTNESS and saturation < UNSHADED_SATURATION:
+            continue
+        t = np.clip((rows - ys.min()) / max(1, np.ptp(ys)), 0, 1)
+        top = np.array(_rgb(_from_hls(hue, light + SHADE_TOP_LIGHT, saturation)), np.float32)
+        bottom = np.array(_rgb(_from_hls(hue, light - SHADE_BOTTOM_DARK, saturation)), np.float32)
+        up = np.clip(1 - 2 * t, 0, 1) * where
+        down = np.clip(2 * t - 1, 0, 1) * where
+        out[..., :3] = out[..., :3] * (1 - up[..., None]) + top * up[..., None]
+        out[..., :3] = out[..., :3] * (1 - down[..., None]) + bottom * down[..., None]

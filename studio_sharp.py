@@ -523,7 +523,16 @@ def sharpen_corners(svg):
 # (muted, vivid). Black (#000000, the outline signal) and white untouched.
 FAMILIES = {"red": 4, "brown": 26, "amber": 42, "green": 110, "teal": 178, "blue": 212, "purple": 266}
 LIGHT = (0.26, 0.38, 0.50, 0.62, 0.74, 0.85, 0.94)
-SATS = (0.55, 0.85)
+# The flat look: one saturation, lively but not loud (was muted 0.55 or
+# vivid 0.85); small accents stronger (studio_pro.ACCENT_SATURATION).
+SATS = (0.70,)
+# Per family: yellow (amber) needs more to read as yellow, not khaki;
+# green and teal less, or they turn loud.
+# Coloured fills from mid-tone up this much darker (lightness): the
+# lighter ones glared at this saturation.
+FILL_DARKER = 0.06
+FAMILY_SATS = {"red": 0.64, "brown": 0.62, "amber": 0.86, "green": 0.54, "teal": 0.58, "blue": 0.62,
+               "purple": 0.58}
 SLATE_H, SLATE_S = 213 / 360, 0.13
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
@@ -545,7 +554,11 @@ def palette(hexcol):
         # Brown is the muted orange; vivid orange goes to amber.
         if fam == FAMILIES["brown"] and s > 0.55 and l2 >= 0.5:
             fam = FAMILIES["amber"]
-        h2, s2 = fam / 360, min(SATS, key=lambda x: abs(x - s))
+        name = next(k for k, v in FAMILIES.items() if v == fam)
+        h2, s2 = fam / 360, FAMILY_SATS.get(name, SATS[0])
+        # Colours a step darker from mid-tone up: light vivid fills glared.
+        if l2 >= 0.5 and l <= 0.975:
+            l2 -= FILL_DARKER
     r, g, b = colorsys.hls_to_rgb(h2, l2, s2)
     return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
 
@@ -624,6 +637,15 @@ def grid(svg, px):
         k = min(max(math.floor((v - o) * sc), 0), math.ceil(units * sc) - 1)
         return ((k + 0.5) / sc) + o
 
+    def centred(v, c, o):
+        # A pixel centre counted from the shape's own centre `c`: points
+        # mirrored about it stay mirrored (a triangle's apex stays in the
+        # middle of its base); each snapped alone, they rounded one way.
+        cs = math.floor((c - o) * sc) + 0.5
+        k = cs + round((v - o) * sc - cs)
+        k = min(max(k, 0.5), math.ceil(units * sc) - 0.5)
+        return k / sc + o
+
     def edge(v, o):
         # The nearest pixel boundary, inside the canvas.
         return min(max(round((v - o) * sc), 0), math.floor(units * sc)) / sc + o
@@ -680,6 +702,7 @@ def grid(svg, px):
         if not pts:
             return m.group(0)
         xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         if (max(xs) - min(xs)) * sc < 3 and (max(ys) - min(ys)) * sc < 3:
             return m.group(0)
         out = []
@@ -687,7 +710,7 @@ def grid(svg, px):
             if kind == "Z":
                 out.append("Z")
                 continue
-            ex, ey = (index in ends and end_point(e, ends[index])) or (snap(e[0], ox), snap(e[1], oy))
+            ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":

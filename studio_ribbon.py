@@ -429,6 +429,8 @@ ICON_FALLBACKS = {
     "MetaSearch": "ribbon/web.svg",
 }
 GENERIC_MENU_ICON = "ribbon/tools.svg"
+# Icon-less plugin menus by title: this plugin's own (its settings) a gear.
+MENU_ICONS_BY_TITLE = {"QGIS Studio Themes": "ribbon/manage.svg"}
 # The tab other toolbars (plugins') get a group on, and the toolbar whose
 # actions are the buttons right of the tabs.
 PLUGIN_TAB = "Plugins"
@@ -1634,7 +1636,9 @@ class StudioRibbon(QObject):
     def _give_icon(self, button, action, kind):
         """A command QGIS gives no icon (most only in its menus): one of the
         theme's (ICON_FALLBACKS), or an empty one keeping labels in line."""
-        name = ICON_FALLBACKS.get(_key(action)) or (GENERIC_MENU_ICON if menu_of(action) is not None else None)
+        menu = menu_of(action)
+        name = ICON_FALLBACKS.get(_key(action)) or (
+            MENU_ICONS_BY_TITLE.get(clean(action.text()), GENERIC_MENU_ICON) if menu is not None else None)
         if name is not None and self._icons is not None and self._icons.adopt(action, name):
             self._adopted.append(action)
         elif kind != "icon":
