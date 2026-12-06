@@ -2,12 +2,14 @@
 <img src="icon.png" alt="QGIS Studio Themes icon" width="128">
 </p>
 
-<h1 align="center">
-QGIS Studio Themes
-<br>
-<sub><sub>Modern themes that bring out the full power of QGIS,
-with a clean, professional interface and a complete set of icons.</sub></sub>
-</h1>
+<h3 align="center">QGIS Studio Themes</h3>
+
+<p align="center">
+Modern themes that bring out the full power of QGIS,
+with a clean, professional interface and a complete set of icons.
+</p>
+
+---
 
 <p align="center">
 <kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with a Natural Earth project" width="820"></kbd>
