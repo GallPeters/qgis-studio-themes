@@ -5,8 +5,8 @@
 <h1 align="center">
 QGIS Studio Themes
 <br>
-<sub>Modern themes that bring out the full power of QGIS,
-with a clean, professional interface and a complete set of icons.</sub>
+<sub><sub>Modern themes that bring out the full power of QGIS,
+with a clean, professional interface and a complete set of icons.</sub></sub>
 </h1>
 
 <p align="center">
