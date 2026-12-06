@@ -50,6 +50,8 @@ Round of 7.12.2026: `FAMILY_SATS` calmer (red .55, green .45, others about -.05)
 
 Later 7.12.2026: `grid` moves C control points with their snapped ends (`moved`/`shift`; 66 of 1100 renders changed, all curves). `curvescan.py` (scratchpad): non-exempt icons rendered as is vs as if exempt; bug, list-numbers, file-database, arrow-merge added to `EXEMPT_PREFIX` (tool tried and reverted: its round handle end turned pointed). Brush: `OFF_GRID` (studio_sharp) and `UNSNAPPED` (studio_icons). Cube: DETAILED on 2:1 slopes. world-latitude / network: `_crs_globe` / `_network` drawn per px in pixel units (`_globe_grid`: chords on pixel rows, lens meridians from arcs) then `_px_units` back to 24 units (snap_svg reads 24 units; a px-unit viewBox thickened lines). temp-layer: DETAILED, explicit dashes. `_HULL_DOTS`: 1.5 unit slate squares.
 
+Grid, 7.12.2026 (last): `centred` rounds halves up (`floor(x + .5)`; `round` went to the even side, which depends on the shape's centre: shared points split a pixel, mirrors broke; 68 renders changed). Arcs: end snapped, radii scaled by the chord (83 renders, circles rounder). `_pro_color_px` sets `_ICON_TARGET.size` for every drawing; DETAILED tags with `class="large"` are dropped under 24 px (the photo's snow, also `data-flat`).
+
 ## 3. Open ideas (not approved, not built)
 Previewed to the user but not requested for building:
 - Redesigned Colourful drawings for weak icons (SQL/SHP/CSV letter icons, slate funnel, expand/collapse, edit-in-place, About, deselect, select-by-rectangle, copy, forms, SpatiaLite, scratch layer, vector, mesh). Preview script: `redesign.py` (see §5).

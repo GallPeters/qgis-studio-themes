@@ -2518,7 +2518,8 @@ DETAILED = {
         '<circle cx="22" cy="11.5" r="2.5" fill="#f8cf4f" stroke="#c9951e" stroke-width=".8"/>'
         '<path d="M13 26.5L20 15.5L27 24.2V26.5Z" fill="url(#n)" stroke="#5f7a5a" stroke-width=".8"/>'
         '<path d="M5 26.5V23.6L12 13.5L20.5 26.5Z" fill="url(#m)" stroke="#36752f" stroke-width=".8" stroke-linejoin="round"/>'
-        '<path d="M10.2 16.1L12 13.5L13.8 16.1L12.8 15.6L12 16.4L11.2 15.6Z" fill="#ffffff"/></g>'
+        '<path d="M8.05 19.2L12 13.5L15.7 19.2L13.9 17.8L12 19.6L10 17.8Z" fill="#ffffff" '
+        'class="large" data-flat="1"/></g>'
         '<rect x="3.5" y="5.5" width="25" height="21" fill="none" stroke="#5d6873"/>',
     ),
     "printer": (
@@ -2722,6 +2723,9 @@ def _detailed(glyph, transform, edge=1, snap=None, mode="light"):
 
     def element(match):
         tag = match.group(0)
+        # Details for large icons only (class "large": a mountain's snow).
+        if 'class="large"' in tag and (getattr(_ICON_TARGET, "size", None) or 32) < 24:
+            return ""
         if 'class="bg"' in tag:
             return tag
         tag = _EDGE.sub(stroke, tag)
@@ -4743,7 +4747,18 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
 
 
 def _pro_color_px(spec, size, scale, width, mode):
-    """render_icon_color_px's colour layer in Colourful Pro."""
+    """render_icon_color_px's colour layer in Colourful Pro, the icon's
+    size known to the drawings meanwhile (_ICON_TARGET: details shown only
+    on large icons)."""
+    before = getattr(_ICON_TARGET, "size", None)
+    _ICON_TARGET.size = size
+    try:
+        return _pro_color_px_at(spec, size, scale, width, mode)
+    finally:
+        _ICON_TARGET.size = before
+
+
+def _pro_color_px_at(spec, size, scale, width, mode):
     try:
         from . import studio_pro  # pylint: disable=import-outside-toplevel
     except ImportError:  # imported on its own (tools/)

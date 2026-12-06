@@ -34,6 +34,7 @@ changelog=
           - Colourful Pro: curves keep their shape on the pixel grid (curve handles move with their snapped ends: pins, eyes, droplets, globes no longer wobble); the bug, numbered list digits, a page's database drum and merge arrows keep their curves.
           - Colourful Pro: CRS and network globes drawn for each size: every parallel and meridian a single pixel line in place, meridians unbroken lenses; temporary layer's dashed edge readable at every size; hull points smaller and softer.
           - Colourful Pro: the photo's frame one thin line (no white mat and inner line); Clip a dashed frame readable at every size round the clipped shape.
+          - Colourful Pro: shapes true on the pixel grid: points shared by two shapes (a peak and its snow) snap to the same pixel and mirrored shapes stay exactly mirrored; circles drawn as arcs stay true circles; the photo's snow cap larger, shown from 24 px.
           - Panels (Layers, Browser, Processing...): their toolbars and trees keep the theme's larger icons after QGIS's Options dialog or another window opens (QGIS set its own small dock size on them again).
 
      ** v1.7 (29.11.2026):
