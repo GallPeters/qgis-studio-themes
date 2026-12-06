@@ -9,6 +9,8 @@ Modern themes that bring out the full power of QGIS,
 with a clean, professional interface and a complete set of icons.
 </p>
 
+---
+
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
 [light theme](docs/icons/all-icons-light.png) and a [dark theme](docs/icons/all-icons-dark.png).
 
