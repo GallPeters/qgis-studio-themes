@@ -720,7 +720,35 @@ def grid(svg, px):
                 rx, ry, rot, fa, fs = data
                 out.append(f"A{rx:g} {ry:g} {rot:g} {int(fa)} {int(fs)} {e[0]:.3f} {e[1]:.3f}")
         return m.group(1) + "".join(out) + m.group(3)
-    return re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg)
+    return _round_dots(re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg), sc)
+
+
+_DOT = re.compile(r'<circle\b[^>]*\sdata-dot="1"[^>]*/>')
+
+
+def _round_dots(svg, sc):
+    """Dots (circles marked data-dot, 1 px outline) round at every size:
+    one radius for all of them, on a half-pixel step, and each centre
+    placed so the dot's outer edge lies on pixel boundaries both ways (a
+    centre on a pixel boundary one way and a pixel centre the other drew
+    an oval)."""
+    dots = _DOT.findall(svg)
+    if not dots:
+        return svg
+    radii = [float(_attr(d, "r")) * sc for d in dots]
+    r = max(1.0, round(2 * sum(radii) / len(radii)) / 2)
+
+    def place(v):
+        edge = round(v * sc - r - 0.5)
+        return (edge + r + 0.5) / sc
+
+    for d in dots:
+        cx, cy = float(_attr(d, "cx")), float(_attr(d, "cy"))
+        new = re.sub(r'\scx="[^"]*"', f' cx="{place(cx):.3f}"', d)
+        new = re.sub(r'\scy="[^"]*"', f' cy="{place(cy):.3f}"', new)
+        new = re.sub(r'\sr="[^"]*"', f' r="{r / sc:.3f}"', new)
+        svg = svg.replace(d, new, 1)
+    return svg
 
 
 # ---- Gaps --------------------------------------------------------------------

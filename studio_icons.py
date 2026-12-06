@@ -4142,15 +4142,15 @@ def _flat_look_drawings():
                          '<rect x="23" y="24" width="2" height="2" fill="#ffffff"/>'),
         # Interpolation: a colour ramp over 3 x 3 cells, each diagonal band
         # one shape (single cells read as accents and turned loud), from
-        # three points (white dots).
+        # three points (white dots, kept round: studio_sharp._round_dots).
         "interpolate": ("",
                         "".join('<path d="' + "".join(f"M{4.5 + 8 * i} {4.5 + 8 * (k - i)}H{12.5 + 8 * i}V{12.5 + 8 * (k - i)}H{4.5 + 8 * i}Z"
                                                       for i in range(3) if 0 <= k - i < 3)
                                 + f'" fill="{colour}"/>'
                                 for k, colour in enumerate(("#4f8fd6", "#5fb8a8", "#8cc96e", "#f0c64e", "#e8964a")))
                         + '<rect x="4.5" y="4.5" width="24" height="24" fill="none" stroke="#5d6874"/>'
-                        + "".join(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#ffffff" stroke="#3d4650" data-flat="1"/>'
-                                  for x, y in ((8.5, 8.5), (24.5, 16.5), (16.5, 24.5)))),
+                        + "".join(f'<circle cx="{x}" cy="{y}" r="2.5" fill="#ffffff" stroke="#3d4650" data-flat="1" data-dot="1"/>'
+                                  for x, y in ((9.5, 9.5), (23.5, 16.5), (16.5, 23.5)))),
         # Paint: a yellow roller, its wire handle, a grey grip, clear of
         # the bottom edge.
         "paint": ("",
