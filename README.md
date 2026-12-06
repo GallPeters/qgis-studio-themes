@@ -72,6 +72,17 @@ pixels, so it stays sharp at every size and screen scaling.
 <kbd><img src="docs/screenshots/premium-dark_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
 </p>
 
+### All Colourful Pro icons
+
+Every Colourful Pro icon at 16, 24 and 32 px, magnified 2x so each pixel
+shows: [light theme](docs/icons/all-icons-light.png),
+[dark theme](docs/icons/all-icons-dark.png).
+
+<p>
+<a href="docs/icons/all-icons-light.png"><img src="docs/icons/all-icons-light.png" alt="All Colourful Pro icons at 16, 24 and 32 px, light theme" width="820"></a><br><br>
+<a href="docs/icons/all-icons-dark.png"><img src="docs/icons/all-icons-dark.png" alt="All Colourful Pro icons at 16, 24 and 32 px, dark theme" width="820"></a>
+</p>
+
 ### Data providers
 
 In Colourful Pro, every database, web service and file type has the same
