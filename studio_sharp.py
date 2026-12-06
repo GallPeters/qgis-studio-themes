@@ -658,7 +658,11 @@ def grid(svg, px):
         # mirrored about it stay mirrored (a triangle's apex stays in the
         # middle of its base); each snapped alone, they rounded one way.
         cs = math.floor((c - o) * sc) + 0.5
-        k = cs + round((v - o) * sc - cs)
+        # Halves always up: round() went to the even side, which depends
+        # on the shape's centre, so shapes sharing a point (a peak and its
+        # snow) snapped it a pixel apart, and mirrored points stopped
+        # mirroring about cs.
+        k = cs + math.floor((v - o) * sc - cs + 0.5)
         k = min(max(k, 0.5), math.ceil(units * sc) - 0.5)
         return k / sc + o
 
@@ -734,10 +738,7 @@ def grid(svg, px):
             if kind == "Z":
                 out.append("Z")
                 continue
-            if kind == "A":
-                ex, ey = e
-            else:
-                ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
+            ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":
@@ -745,8 +746,16 @@ def grid(svg, px):
                 (d1x, d1y), (d2x, d2y) = shift(start), (ex - e[0], ey - e[1])
                 out.append(f"C{c1x + d1x:.3f} {c1y + d1y:.3f} {c2x + d2x:.3f} {c2y + d2y:.3f} {ex:.3f} {ey:.3f}")
             else:
+                # Arcs: the end on the grid too and the radii scaled with the
+                # chord, so a circle of two half arcs stays a true circle
+                # (its start snapped, its end and radius not, the halves
+                # differed).
                 rx, ry, rot, fa, fs = data
-                out.append(f"A{rx:g} {ry:g} {rot:g} {int(fa)} {int(fs)} {e[0]:.3f} {e[1]:.3f}")
+                (sx, sy), (dx, dy) = start, shift(start)
+                old = math.hypot(e[0] - sx, e[1] - sy)
+                new = math.hypot(ex - sx - dx, ey - sy - dy)
+                k = new / old if old > 1e-6 else 1.0
+                out.append(f"A{rx * k:.4f} {ry * k:.4f} {rot:g} {int(fa)} {int(fs)} {ex:.3f} {ey:.3f}")
             moved[(round(e[0], 4), round(e[1], 4))] = (ex, ey)
         return m.group(1) + "".join(out) + m.group(3)
     return _round_dots(re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg), sc)
