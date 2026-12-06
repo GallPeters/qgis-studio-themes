@@ -9,12 +9,12 @@ QGIS Studio Themes
 with a clean, professional interface and a complete set of icons.</sub>
 </h1>
 
-**See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
-[light theme](docs/icons/all-icons-light.png) and a [dark theme](docs/icons/all-icons-dark.png).
-
 <p align="center">
 <kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with a Natural Earth project" width="820"></kbd>
 </p>
+
+**See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
+[light theme](docs/icons/all-icons-light.png) and a [dark theme](docs/icons/all-icons-dark.png).
 
 ## Install
 
