@@ -3,6 +3,9 @@
 Six modern UI themes for QGIS 4: a clean stylesheet, a complete icon set,
 the Inter typeface and an optional ribbon.
 
+**See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
+[light theme](docs/icons/all-icons-light.png) and a [dark theme](docs/icons/all-icons-dark.png).
+
 <p align="center">
 <kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with a Natural Earth project" width="820"></kbd>
 </p>
@@ -70,17 +73,6 @@ pixels, so it stays sharp at every size and screen scaling.
 
 <b>QGIS classic</b><br>
 <kbd><img src="docs/screenshots/premium-dark_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
-</p>
-
-### All Colourful Pro icons
-
-Every Colourful Pro icon at 16, 24 and 32 px, magnified 2x so each pixel
-shows: [light theme](docs/icons/all-icons-light.png),
-[dark theme](docs/icons/all-icons-dark.png).
-
-<p>
-<a href="docs/icons/all-icons-light.png"><img src="docs/icons/all-icons-light.png" alt="All Colourful Pro icons at 16, 24 and 32 px, light theme" width="820"></a><br><br>
-<a href="docs/icons/all-icons-dark.png"><img src="docs/icons/all-icons-dark.png" alt="All Colourful Pro icons at 16, 24 and 32 px, dark theme" width="820"></a>
 </p>
 
 ### Data providers
