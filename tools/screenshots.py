@@ -62,6 +62,15 @@ WAIT = float(os.environ.get("STUDIO_SHOT_WAIT", "600"))
 PANELS = ("Layers", "Browser", "LayerStyling", "ProcessingToolbox")
 
 
+def dock_map(window):
+    """The main window's panels by name; Processing's under its QGIS 3 name
+    too (QGIS 4.4 calls it ProcessingToolboxDockWidget)."""
+    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    if "ProcessingToolbox" not in docks and "ProcessingToolboxDockWidget" in docks:
+        docks["ProcessingToolbox"] = docks["ProcessingToolboxDockWidget"]
+    return docks
+
+
 def pump(count=10):
     for _ in range(count):
         QApplication.processEvents()
@@ -254,7 +263,7 @@ def hero(layer):
         root.removeChildNode(node)
     iface.mapCanvas().setCanvasColor(canvas)
     iface.mapCanvas().setExtent(QgsRectangle(-12, 34, 42, 62))
-    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    docks = dock_map(window)
     docks["Browser"].hide()
     docks["LayerStyling"].hide()
     pump()
@@ -281,7 +290,7 @@ def hero_project(window):
     QgsProject.instance().read(HERO_PROJECT)
     pump(30)
     layout(window)
-    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    docks = dock_map(window)
     docks["Browser"].hide()
     docks["LayerStyling"].hide()
     pump()
@@ -347,9 +356,9 @@ def layout(window):
     """The same window layout whatever the profile saved: Browser over
     Layers on the left, Layer Styling over Processing on the right, and
     only the toolbars docked at the top."""
-    docks = {dock.objectName(): dock for dock in window.findChildren(QDockWidget)}
+    docks = dock_map(window)
     for dock in docks.values():
-        if dock.objectName() not in PANELS:
+        if dock not in (docks.get(name) for name in PANELS):
             dock.hide()
     for name, area in (("Browser", Qt.DockWidgetArea.LeftDockWidgetArea),
                        ("Layers", Qt.DockWidgetArea.LeftDockWidgetArea),

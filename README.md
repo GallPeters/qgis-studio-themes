@@ -12,7 +12,7 @@
 ---
 
 <p align="center">
-<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with a Natural Earth project" width="820"></kbd>
+<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Premium Dark with Colourful Pro icons and a Natural Earth project" width="820"></kbd>
 </p>
 
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
@@ -29,43 +29,21 @@ Requires QGIS 4.0 or later.
 
 ## Themes
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<b>Studio Pro Light</b><br>Light grey, blue accents<br><br>
-<kbd><img src="docs/screenshots/pro-light.png" alt="Studio Pro Light" width="400"></kbd>
-</td>
-<td width="50%" valign="top">
-<b>Studio Premium Dark</b><br>Neutral grey, QGIS green accents<br><br>
-<kbd><img src="docs/screenshots/premium-dark.png" alt="Studio Premium Dark" width="400"></kbd>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<b>Studio Web Dark</b><br>Navy, like qgis.org<br><br>
-<kbd><img src="docs/screenshots/web-dark.png" alt="Studio Web Dark" width="400"></kbd>
-</td>
-<td width="50%" valign="top">
-<b>Studio Orange Dark</b><br>Near-black, orange accents<br><br>
-<kbd><img src="docs/screenshots/orange-dark.png" alt="Studio Orange Dark" width="400"></kbd>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<b>Studio Orange Light</b><br>Warm paper, <a href="https://kartoza.com">Kartoza</a> colours<br><br>
-<kbd><img src="docs/screenshots/orange-light.png" alt="Studio Orange Light" width="400"></kbd>
-</td>
-<td width="50%" valign="top">
-<b>Studio QGIS Light</b><br>Light paper, <a href="https://qgis.org/styleguide/">QGIS brand</a> colours<br><br>
-<kbd><img src="docs/screenshots/qgis-light.png" alt="Studio QGIS Light" width="400"></kbd>
-</td>
-</tr>
-</table>
+Colours, left to right: window, fields, selection, text and accent.
+
+| Theme | Look | Colours |
+|---|---|---|
+| **Studio Premium Dark** | Neutral grey, QGIS green accents | <img src="docs/themes/premium.svg" alt="Studio Premium Dark colours" height="24"> |
+| **Studio Web Dark** | Navy, like qgis.org | <img src="docs/themes/web.svg" alt="Studio Web Dark colours" height="24"> |
+| **Studio Orange Dark** | Near-black, orange accents | <img src="docs/themes/dark.svg" alt="Studio Orange Dark colours" height="24"> |
+| **Studio Pro Light** | Light grey, blue accents | <img src="docs/themes/pro.svg" alt="Studio Pro Light colours" height="24"> |
+| **Studio Orange Light** | Warm paper, <a href="https://kartoza.com">Kartoza</a> colours | <img src="docs/themes/light_orange.svg" alt="Studio Orange Light colours" height="24"> |
+| **Studio QGIS Light** | Light paper, <a href="https://qgis.org/styleguide/">QGIS brand</a> colours | <img src="docs/themes/qgis_light.svg" alt="Studio QGIS Light colours" height="24"> |
 
 ## Icons
 
-- **Monochrome**: clean line icons in the theme's colour.
 - **Colourful Pro**: flat colour icons in soft tones, like professional GIS icon sets: 1 px outlines in each object's own colour and a curved flat shadow on the lower right. Databases, web services and files carry a coloured name tag (PG, WMS, PDF...). The default.
+- **Monochrome**: clean line icons in the theme's colour.
 - **QGIS classic**: QGIS's own icons.
 
 Monochrome and Colourful Pro replace icons across the whole interface. Every
@@ -73,17 +51,17 @@ icon is drawn for its exact pixel size, its edges and letters on whole
 pixels, so it stays sharp at every size and screen scaling.
 
 <p>
-<b>Monochrome</b><br>
-<kbd><img src="docs/screenshots/premium-dark_icons-mono.png" alt="Monochrome icons" width="820"></kbd><br><br>
-
 <b>Colourful Pro</b><br>
 <kbd><img src="docs/screenshots/premium-dark_icons-color.png" alt="Colourful Pro icons" width="820"></kbd><br><br>
+
+<b>Monochrome</b><br>
+<kbd><img src="docs/screenshots/premium-dark_icons-mono.png" alt="Monochrome icons" width="820"></kbd><br><br>
 
 <b>QGIS classic</b><br>
 <kbd><img src="docs/screenshots/premium-dark_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
 </p>
 
-### Data providers
+## Data providers
 
 In Colourful Pro, every database, web service and file type has the same
 look: its shape (a database, a globe or a page) with a name tag in the
