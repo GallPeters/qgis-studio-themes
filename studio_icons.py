@@ -3697,7 +3697,10 @@ LAYOUT_TOOLS["resize-tallest"] = (_boxes(_transpose([(1.5, 3, 10, 8), (1.5, 14, 
                                   'stroke-linecap="round"/>')
 
 # Hulls: points and the hull around them; centroids: a polygon's centre.
-_HULL_DOTS = "".join(_dot(x, y, 1.3, "#3a4654") for x, y in ((6, 11), (11, 6), (16, 9), (12, 16), (8, 17)))
+# The points: small soft slate squares, no outline (dark outlined round
+# dots read big and hard, user 7.12.2026).
+_HULL_DOTS = "".join(f'<rect x="{x - .75}" y="{y - .75}" width="1.5" height="1.5" fill="#5d6874" stroke="none"/>'
+                     for x, y in ((6, 11), (11, 6), (16, 9), (12, 16), (8, 17)))
 _HULL_CONVEX = (f'<path d="M3 10L10 2.5L20 5L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
                 + _HULL_DOTS)
 _HULL_CONCAVE = (f'<path d="M3 10L10 2.5L20 5L14 12L21.5 16L12 21.5L4 18Z" fill="{_PALE_GREEN}" stroke="#000000"/>'
@@ -3817,6 +3820,90 @@ _NETWORK = ('<circle cx="12" cy="9" r="8.5" fill="#a0c0e2" stroke="#000000"/>'
             'M4.5 13H19.5M12 17.5V20" fill="none" stroke="#000000"/>'
             '<rect x="1.5" y="20.2" width="21" height="1.6" fill="#5d6874" stroke="#000000"/>'
             '<circle cx="12" cy="21" r="2.2" fill="#66a466" stroke="#000000"/>')
+_PX_NUM = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)")
+_PX_TOK = re.compile(r"[A-Za-z]|[-+]?(?:\d+\.?\d*|\.\d+)")
+
+
+def _px_units(body, px):
+    """A body drawn in device pixels (`px` square) in the 24 unit grid the
+    rest of the pipeline expects (studio_pro's snapping reads 24 units):
+    coordinates, sizes and arc radii scaled, arc flags and angles kept."""
+    unit = 24 / px
+
+    def path(m):
+        out, cmd, i = [], "", 0
+        for tok in _PX_TOK.findall(m.group(2)):
+            if tok.isalpha():
+                cmd, i = tok, 0
+                out.append(tok)
+                continue
+            keep = cmd in "Aa" and i % 7 in (2, 3, 4)
+            out.append(tok if keep else f"{float(tok) * unit:.4f}")
+            i += 1
+        return m.group(1) + " ".join(out) + m.group(3)
+    body = re.sub(r'(\sd=")([^"]*)(")', path, body)
+    return re.sub(r'(\s(?:cx|cy|r|x|y|width|height)=")([^"]*)(")',
+                  lambda m: f"{m.group(1)}{float(m.group(2)) * unit:.4f}{m.group(3)}", body)
+
+
+def _globe_grid(m, cy, radius, n_parallels):
+    """A globe's lines in pixel units, every one on a pixel centre: the
+    equator and `n_parallels` parallels each side (chords of the circle),
+    a meridian ellipse whose widest points are pixel centres. (Drawn as
+    one curve pole to pole, a meridian's middle fell between pixels: a
+    thick, doubled line at 20-24 px, broken at the equator.)"""
+    lines = []
+    step = radius / (n_parallels + 1)
+    for k in range(-n_parallels, n_parallels + 1):
+        y = cy + round(k * step)
+        half = math.floor(math.sqrt(max(0.0, radius * radius - (y - cy) ** 2)))
+        if half >= 1:
+            lines.append(f"M{m - half + .5} {y + .5}H{m + half + .5}")
+    # The meridians: a lens, two circular arcs pole to pole whose widest
+    # points (on the equator) are pixel centres; curved all along (a tall
+    # ellipse ran straight down its middle rows, a bar more than a curve).
+    rx = max(1, round(radius * 0.55))
+    arc = (radius * radius + rx * rx) / (2 * rx)
+    top, bottom = cy - radius, cy + radius
+    ellipse = (f"M{m + .5} {top + .5}A{arc:.4f} {arc:.4f} 0 0 0 {m + .5} {bottom + .5}"
+               f"A{arc:.4f} {arc:.4f} 0 0 0 {m + .5} {top + .5}Z")
+    return "".join(lines), ellipse
+
+
+def _crs_globe(px, mode):  # pylint: disable=unused-argument
+    """CRS: a blue globe, its parallels, central meridian and meridian
+    ellipse in thin white lines, each on its own pixel row or column."""
+    a = 1
+    b = px - 2 if (px - 3) % 2 == 0 else px - 3
+    m, radius = (a + b) // 2, (b - a) // 2
+    lines, ellipse = _globe_grid(m, m, radius, 1)
+    body = (f'<circle cx="{m + .5}" cy="{m + .5}" r="{radius}" fill="#5f97d6" stroke="#000000"/>'
+            f'<path d="{lines}M{m + .5} {a + 1.5}V{b - .5}" fill="none" stroke="#ffffff" stroke-opacity=".75" '
+            'stroke-linecap="butt"/>'
+            f'<path d="{ellipse}" fill="none" stroke="#ffffff" stroke-opacity=".75"/>')
+    return _pro_svg(px, _px_units(body, px))
+
+
+def _network(px, mode):  # pylint: disable=unused-argument
+    """Network: a light globe (parallels and a meridian ellipse, each on
+    its own pixel row or column) on a stem, a bar and a green node."""
+    radius = round(px * 0.34)
+    m = px // 2 - (1 if px % 2 == 0 else 0)
+    cy = 1 + radius
+    bar = px - 4
+    lines, ellipse = _globe_grid(m, cy, radius, 1)
+    node = max(1.5, round(px * 0.09 * 2) / 2)
+    body = (f'<circle cx="{m + .5}" cy="{cy + .5}" r="{radius}" fill="#a0c0e2" stroke="#000000"/>'
+            f'<path d="{lines}" fill="none" stroke="#000000"/>'
+            f'<path d="{ellipse}" fill="none" stroke="#000000"/>'
+            f'<path d="M{m + .5} {cy + radius + .5}V{bar}" fill="none" stroke="#000000"/>'
+            f'<rect x="1" y="{bar}" width="{px - 2}" height="{max(1, round(px / 16))}" fill="#5d6874" '
+            'stroke="#000000"/>'
+            f'<circle cx="{m + .5}" cy="{bar + max(1, round(px / 16)) / 2}" r="{node}" fill="#66a466" '
+            'stroke="#000000"/>')
+    return _pro_svg(px, _px_units(body, px))
+
+
 # A stopwatch: a grey bezel round a white face, crown and side button, a hand.
 _STOPWATCH = ('<rect x="9.5" y=".5" width="5" height="2.5" rx=".6" fill="#8b96a3" stroke="#000000"/>'
               '<path d="M18.2 5.6L20.3 3.5L22.4 5.6L20.3 7.7Z" fill="#8b96a3" stroke="#000000"/>'
@@ -4003,10 +4090,10 @@ PRO_DRAWN = {
     "elev-below": _drawn(_ELEV_BELOW), "hull-convex": _drawn(_HULL_CONVEX), "hull-concave": _drawn(_HULL_CONCAVE),
     "centroids": _drawn(_CENTROIDS), "simplify": _drawn(_SIMPLIFY), "tracing": _drawn(_TRACING),
     "voronoi": _drawn(_VORONOI), "interpolate": _interpolate, "temp-layer": _drawn(_TEMP_LAYER),
-    "file-zip": _zip_file, "world-latitude": _drawn(_CRS_GLOBE), "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
+    "file-zip": _zip_file, "world-latitude": _crs_globe, "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
     "table-column": _drawn(_TABLE_COLUMN), "table-row": _drawn(_TABLE_ROW),
     "search-next": _drawn(_SEARCH_NEXT), "search-prev": _drawn(_SEARCH_PREV), "close-x": _drawn(_CLOSE_X),
-    "database": _drawn(_DATABASE), "network": _drawn(_NETWORK), "stopwatch": _drawn(_STOPWATCH),
+    "database": _drawn(_DATABASE), "network": _network, "stopwatch": _drawn(_STOPWATCH),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},
@@ -4168,6 +4255,14 @@ def _flat_look_drawings():
                     '<path d="M16.5 4.5L28.5 10.5L16.5 16.5L4.5 10.5Z" fill="#b3cff0" stroke="#2f5f96"/>'
                     '<path d="M4.5 10.5L16.5 16.5V28.5L4.5 22.5Z" fill="#7aa8dc" stroke="#2f5f96"/>'
                     '<path d="M28.5 10.5L16.5 16.5V28.5L28.5 22.5Z" fill="#5a8fcf" stroke="#2f5f96"/>')
+    # Temporary layer: a layer on 2:1 pixel slopes over the dashed edge of
+    # one below; the dashes drawn as three pieces (one a V through the
+    # point), dashes and gaps 4 units, at least 2 px at 16 px (a dash
+    # pattern on a 1 px line all but vanished).
+    new2["temp-layer"] = ("",
+                          '<path d="M4.5 17.5L8.5 19.5M12.5 21.5L16.5 23.5L20.5 21.5M24.5 19.5L28.5 17.5" '
+                          'fill="none" stroke="#3d4650" stroke-linecap="square" stroke-linejoin="miter" class="bg"/>'
+                          '<path d="M16.5 5.5L28.5 11.5L16.5 17.5L4.5 11.5Z" fill="#cfe0f3" stroke="#2f5f96"/>')
     new.update(new2)
     for name, drawing in new.items():
         DETAILED[name] = drawing

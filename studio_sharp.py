@@ -47,6 +47,10 @@ EXEMPT_PREFIX = (
     "brand-python", "puzzle", "lock", "plant", "palette", "link", "paperclip", "magnet", "user", "circles", "chart-dots",
     "chart-scatter", "layer-point", "label-eye", "copyright", "tree-", "close-x", "bold", "italic",
     "strikethrough", "underline", "heading", "letter-case", "typography", "text-", "language",
+    # 7.12.2026 (curve scan: large curves flattened): the bug's round body,
+    # digits, a page's database drum, curved merge arrows (not the hammer:
+    # its small round handle end came out pointed).
+    "bug", "list-numbers", "file-database", "arrow-merge",
 )
 
 
@@ -718,19 +722,32 @@ def grid(svg, px):
         if (max(xs) - min(xs)) * sc < 3 and (max(ys) - min(ys)) * sc < 3:
             return m.group(0)
         out = []
-        for index, (kind, _s, e, data) in enumerate(segs):
+        # Where each point went: a curve's control points move with the
+        # end they belong to, so the curve keeps its shape (left behind,
+        # they bent circles and the brush unevenly, lumps showing).
+        moved = {}
+
+        def shift(p):
+            q = moved.get((round(p[0], 4), round(p[1], 4)))
+            return (0.0, 0.0) if q is None else (q[0] - p[0], q[1] - p[1])
+        for index, (kind, start, e, data) in enumerate(segs):
             if kind == "Z":
                 out.append("Z")
                 continue
-            ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
+            if kind == "A":
+                ex, ey = e
+            else:
+                ex, ey = (index in ends and end_point(e, ends[index])) or (centred(e[0], cx, ox), centred(e[1], cy, oy))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":
                 (c1x, c1y), (c2x, c2y) = data
-                out.append(f"C{c1x:.3f} {c1y:.3f} {c2x:.3f} {c2y:.3f} {ex:.3f} {ey:.3f}")
+                (d1x, d1y), (d2x, d2y) = shift(start), (ex - e[0], ey - e[1])
+                out.append(f"C{c1x + d1x:.3f} {c1y + d1y:.3f} {c2x + d2x:.3f} {c2y + d2y:.3f} {ex:.3f} {ey:.3f}")
             else:
                 rx, ry, rot, fa, fs = data
                 out.append(f"A{rx:g} {ry:g} {rot:g} {int(fa)} {int(fs)} {e[0]:.3f} {e[1]:.3f}")
+            moved[(round(e[0], 4), round(e[1], 4))] = (ex, ey)
         return m.group(1) + "".join(out) + m.group(3)
     return _round_dots(re.sub(r'(<path\b[^>]*?\sd=")([^"]*)(")', one, svg), sc)
 

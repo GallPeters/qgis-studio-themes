@@ -31,6 +31,8 @@ changelog=
           - Ribbon: this plugin's own menu on the Plugins tab shows a gear (its settings) instead of the generic hammer.
           - Colourful Pro: every colour a little calmer (red and green most) and a touch darker, badge dots too; round outlines (Identify, circles, clocks) no longer show dark pixels sticking out at their diagonals.
           - Colourful Pro: the 3D cube redrawn on even pixel steps with a pointed top (it looked cut off); the styling brush smooth along its slant (it stepped visibly) and whole at 16 px.
+          - Colourful Pro: curves keep their shape on the pixel grid (curve handles move with their snapped ends: pins, eyes, droplets, globes no longer wobble); the bug, numbered list digits, a page's database drum and merge arrows keep their curves.
+          - Colourful Pro: CRS and network globes drawn for each size: every parallel and meridian a single pixel line in place, meridians unbroken lenses; temporary layer's dashed edge readable at every size; hull points smaller and softer.
           - Panels (Layers, Browser, Processing...): their toolbars and trees keep the theme's larger icons after QGIS's Options dialog or another window opens (QGIS set its own small dock size on them again).
 
      ** v1.7 (29.11.2026):
