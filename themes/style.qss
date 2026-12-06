@@ -144,6 +144,16 @@ QStatusBar QAbstractSpinBox:focus {
 QStatusBar QAbstractSpinBox:focus {
     padding-right: 20px;
 }
+/* QGIS sizes the coordinate field to its text + 16 px (frame, margins):
+ * 8 px padding each side made the text overflow, and the field scrolled
+ * its first character out of view (issue #8). Border 2 + Qt's margins 4
+ * + padding 8 = 14 px fits. */
+QStatusBar QLineEdit,
+QStatusBar QLineEdit:hover,
+QStatusBar QLineEdit:focus {
+    padding-left: 4px;
+    padding-right: 4px;
+}
 QSizeGrip {
     width: 12px;
     height: 12px;

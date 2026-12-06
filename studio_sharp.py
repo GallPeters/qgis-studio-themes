@@ -44,7 +44,7 @@ EXEMPT_PREFIX = (
     "lifebuoy", "map-pin", "pin", "pinned", "point", "droplet", "flame", "heart", "cloud", "eye", "sun",
     "brightness-", "contrast", "chart-pie", "chart-arcs", "oval", "sphere", "shape-circle", "shape-ellipse",
     "buffer", "cap-round", "join-round", "feat-chamfer", "wave-sine", "vector-spline", "vector-bezier", "lasso",
-    "brand-python", "plant", "palette", "link", "paperclip", "magnet", "user", "circles", "chart-dots",
+    "brand-python", "puzzle", "lock", "plant", "palette", "link", "paperclip", "magnet", "user", "circles", "chart-dots",
     "chart-scatter", "layer-point", "label-eye", "copyright", "tree-", "close-x", "bold", "italic",
     "strikethrough", "underline", "heading", "letter-case", "typography", "text-", "language",
 )
@@ -53,6 +53,11 @@ EXEMPT_PREFIX = (
 def exempt(spec):
     base = spec.split("+")[0]
     return any(base == p or base.startswith(p) for p in EXEMPT_PREFIX)
+
+
+# Drawn in device pixels already (studio_icons PRO_PIXEL): left as drawn;
+# the geometry steps pushed their triangles onto the square's edges.
+UNTOUCHED = frozenset(("tree-expand", "tree-collapse"))
 
 
 _TOK = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -411,6 +416,11 @@ def sharpen_path(d, mode="full", small=4.0):
                         c = None
                 if c is not None:
                     pts = [c, e]
+                elif prev and nxt and turn is not None and turn > 150 and chord > small:
+                    # A wide curve between two parallel sides: a drum's or
+                    # cylinder's round bottom (database). Flattened, the
+                    # drum read as cut off: it keeps its curve.
+                    pts = None
                 elif prev and nxt:
                     # Straight sides that do not meet (a gear tooth's top,
                     # the gap between teeth): a straight chord.
@@ -592,7 +602,10 @@ def grid(svg, px):
     sc = px / units
 
     def snap(v, o):
-        return ((math.floor((v - o) * sc) + 0.5) / sc) + o
+        # Kept inside the canvas: a vertex on its edge went half a pixel
+        # out and was cut off (Collapse All's triangles).
+        k = min(max(math.floor((v - o) * sc), 0), math.ceil(units * sc) - 1)
+        return ((k + 0.5) / sc) + o
 
     def one(m):
         d = m.group(2)
@@ -749,7 +762,7 @@ def finish(svg, px):
     corners (round things keep their curves), clear gaps, larger tag
     letters, vertices on pixel centres. Line drawings stay lines."""
     spec = getattr(_STATE, "spec", None)
-    if spec is None or not ON:
+    if spec is None or not ON or spec.split("+")[0] in UNTOUCHED:
         return svg
     try:
         svg = recolour(svg)

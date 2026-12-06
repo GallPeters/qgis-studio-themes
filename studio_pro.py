@@ -771,7 +771,10 @@ def upgrade(draw, size, ink, fill=True, bright=False, line=1, shade=True, firm=F
 
 def _extent(svg, px):
     """(left, top, right, bottom) of what `svg` draws at `px` px, or None."""
-    ys, xs = np.nonzero(_raster(svg, px)[..., 3] > 0.15)
+    # Measured smoothed (as v1.7) even while studio_sharp hints: the hinted
+    # raster drops faint edge pixels, so drawings grew a pixel further and
+    # touched the square's edges (read as cut off, issue of 6.12.2026).
+    ys, xs = np.nonzero(_plain_raster(svg, px)[..., 3] > 0.15)
     if not len(xs):
         return None
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
