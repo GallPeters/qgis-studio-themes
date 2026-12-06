@@ -4,14 +4,9 @@
 
 <p align="center">
 <picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/title-dark.png">
-<img src="docs/title-light.png" alt="QGIS Studio Themes" width="406">
+<source media="(prefers-color-scheme: dark)" srcset="docs/title-dark.svg">
+<img src="docs/title-light.svg" alt="QGIS Studio Themes. Modern themes that bring out the full power of QGIS, with a clean, professional interface and a complete set of icons." width="640">
 </picture>
-</p>
-
-<p align="center">
-Modern themes that bring out the full power of QGIS,<br>
-with a clean, professional interface and a complete set of icons.
 </p>
 
 ---
