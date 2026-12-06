@@ -765,8 +765,13 @@ ICON_MAP = {
     "cap_flat.svg": "cap-flat", "cap_round.svg": "cap-round", "cap_square.svg": "cap-square",
     "join_bevel.svg": "join-bevel", "join_miter.svg": "join-miter", "join_round.svg": "join-round",
     "downloading_svg.svg": "cloud-download", "extents.svg": "frame",
-    "grass_location.svg": "map-2", "grass_mapset.svg": "folder", "grass_mapset_open.svg": "folder-open",
-    "grass_mapset_search.svg": "folder-open",
+    # GRASS projects and mapsets: QGIS gives both the GRASS logo
+    # (grass_mapset.svg; a project's icon() asks for it too), so they stand
+    # apart from the plain folders listed beside them (issue #9: as folders
+    # every GRASS folder looked listed twice). The open mapset checked, the
+    # ones in the search path with a magnifier, as QGIS marks them.
+    "grass_location.svg": "plant", "grass_mapset.svg": "plant", "grass_mapset_open.svg": "plant+check",
+    "grass_mapset_search.svg": "plant+search",
     "labelingCalloutCurved.svg": "vector-spline", "labelingCalloutManhattan.svg": "corner-down-right",
     "labelingCalloutSimple.svg": "line", "locked_repeating.svg": "repeat",
     "mAction3DNavigation.svg": "cube", "mActionActive.svg": "circle-check", "mActionAddAmsLayer.svg": "web-ams",
@@ -3153,6 +3158,13 @@ def _tag_band(label, colour, px, top=TAG_TOP, height=TAG_HEIGHT, sides=(TAG_LEFT
         boxes = [_glyph_box(c) for c in letters]
         span = sum(ink for _a, _l, ink in boxes) + gap * (len(boxes) - 1)
         font = round(min(font_max, text_width / span), 2)
+        if len(boxes) > 1 and font * span < text_width:
+            # Letters already at their largest (ZIP, PG): the tag's spare
+            # width goes between them, up to 0.12 em more (one pixel apart,
+            # rounded to pixels they touched).
+            extra = min((text_width / font - span) / (len(boxes) - 1), 0.12)
+            gap += extra
+            span += extra * (len(boxes) - 1)
         baseline = top + height / 2 + 0.36 * font
         x = 12 - font * span / 2
         parts = []
@@ -3912,6 +3924,34 @@ def _network(px, mode):  # pylint: disable=unused-argument
     return _pro_svg(px, _px_units(body, px))
 
 
+def _settings_gear(px, mode):  # pylint: disable=unused-argument
+    """Settings: an eight-toothed steel gear and its hub hole drawn on the
+    pixel grid of each size, symmetric about the square's exact centre
+    (snapped at 24 units, its teeth came out uneven and the hole a pixel
+    off centre). Every offset from the centre is rounded the same way in
+    all directions, so the teeth match and the hole is centred."""
+    c = px / 2
+
+    def off(v):
+        # Lines on pixel centres: from a centre on a pixel boundary (even
+        # px) half pixels out, from a pixel centre (odd px) whole ones.
+        k = math.floor(abs(v)) + 0.5 if px % 2 == 0 else round(abs(v))
+        return math.copysign(k, v)
+    tip = c - 0.5
+    root, hole = tip * 10.2 / 13.5, max(1.5, off(tip * 4.5 / 13.5))
+    pitch = 2 * math.pi / 8
+    base, top = 0.62 * pitch / 2, 0.42 * pitch / 2
+    pts = []
+    for i in range(8):
+        a = i * pitch - math.pi / 2
+        for r, t in ((root, a - base), (tip, a - top), (tip, a + top), (root, a + base)):
+            pts.append((c + off(r * math.cos(t)), c + off(r * math.sin(t))))
+    outline = "M" + "L".join(f"{x:g} {y:g}" for x, y in pts) + "Z"
+    hub = f"M{c - hole:g} {c:g}A{hole:g} {hole:g} 0 1 1 {c + hole:g} {c:g}A{hole:g} {hole:g} 0 1 1 {c - hole:g} {c:g}Z"
+    body = f'<path d="{outline}{hub}" fill="#c6ccd4" fill-rule="evenodd" stroke="#4f5a66"/>'
+    return _pro_svg(px, _px_units(body, px))
+
+
 # A stopwatch: a grey bezel round a white face, crown and side button, a hand.
 _STOPWATCH = ('<rect x="9.5" y=".5" width="5" height="2.5" rx=".6" fill="#8b96a3" stroke="#000000"/>'
               '<path d="M18.2 5.6L20.3 3.5L22.4 5.6L20.3 7.7Z" fill="#8b96a3" stroke="#000000"/>'
@@ -4101,7 +4141,7 @@ PRO_DRAWN = {
     "file-zip": _zip_file, "world-latitude": _crs_globe, "keyboard": _drawn(_KEYBOARD), "system": _drawn(_SYSTEM),
     "table-column": _drawn(_TABLE_COLUMN), "table-row": _drawn(_TABLE_ROW),
     "search-next": _drawn(_SEARCH_NEXT), "search-prev": _drawn(_SEARCH_PREV), "close-x": _drawn(_CLOSE_X),
-    "database": _drawn(_DATABASE), "network": _network, "stopwatch": _drawn(_STOPWATCH),
+    "database": _drawn(_DATABASE), "network": _network, "settings": _settings_gear, "stopwatch": _drawn(_STOPWATCH),
     "parts-join": _drawn(_PARTS_JOIN), "parts-split": _drawn(_PARTS_SPLIT),
     "web-afs": _globe_tag("AFS", "teal"), "web-ams": _globe_tag("AMS", "blue"),
     **{name: _drawn(body) for name, body in SHAPE_TOOLS.items()},

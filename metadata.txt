@@ -18,6 +18,7 @@ icon=icon.png
 changelog=
 
      ** v1.8 (06.12.2026):
+          - Browser: GRASS projects and mapsets show the GRASS icon again instead of a plain folder, so they no longer look like the folders listed beside them (issue #9); the open mapset and mapsets in the search path keep their marks.
           - Status bar: the coordinate box no longer hides its first digit or minus sign after the cursor moves (issue #8).
           - Colourful Pro, sharp and on the pixel grid: rounded corners are now pointed 90 degree corners and peaks (mountain tops, tags, brackets, triangles, folders); round things keep their curves (pan hand, magnifier, curved arrows, globes, pins, eye, letters). Line icons stay lines.
           - Colourful Pro: every icon hinted for its size: straight edges exactly on the pixel grid with no half-tone pixels, one blended pixel on slanted and curved edges (no staircase), square corner pixels solid, badges and arrows as crisp as the icons. Clearly sharper on ~96 PPI office monitors.
@@ -36,7 +37,8 @@ changelog=
           - Colourful Pro: the photo's frame one thin line (no white mat and inner line); Clip a dashed frame readable at every size round the clipped shape.
           - Colourful Pro: shapes true on the pixel grid: points shared by two shapes (a peak and its snow) snap to the same pixel and mirrored shapes stay exactly mirrored; circles drawn as arcs stay true circles; the photo's snow cap larger, shown from 24 px.
           - Colourful Pro: icons mirrored as a whole (merge, split and join arrows, arrow pairs, pyramids, pins, heart, databases, globes) snapped about their own middle, both sides exactly alike; arrowheads, chevrons and triangles end in a sharp single-pixel point instead of a flat 2x2 block.
-          - Colourful Pro: History (Processing toolbox, query history) a whole round clock again (its circle had grown and was cut off at the bottom); blue fills a little lighter so the lines inside them (database drums, transparency drop, globes) read clearly.
+          - Colourful Pro: History (Processing toolbox, query history) a whole round clock again (its circle had grown and was cut off at the bottom); blue fills a little lighter so the lines inside them (database drums, transparency drop, globes) read clearly; short tag names (ZIP, WMS, PG) use the tag's spare width to keep their letters clearly apart.
+          - Colourful Pro: the settings gear (this plugin's menu, Options) drawn for each size, exactly symmetric with its hole in the centre and all teeth alike.
           - Panels (Layers, Browser, Processing...): their toolbars and trees keep the theme's larger icons after QGIS's Options dialog or another window opens (QGIS set its own small dock size on them again).
 
      ** v1.7 (29.11.2026):
