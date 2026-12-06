@@ -89,4 +89,4 @@ Ask the user before building any of them.
 ## 6. Release workflow
 1. Edit → changelog in `metadata.txt` (short, plain bullets) → commit.
 2. Rebuild zip from `git archive HEAD` of: LICENSE, `__init__.py`, fonts, icon.png, icon.svg, icons, metadata.txt, the 8 `.py` modules, themes; prefix `qgis_studio_themes/`, no directory entries → `releases/qgis_studio_themes-<ver>.zip` → commit "Rebuild v<ver> release zip".
-3. Push (`git push` sometimes fails transiently; retry). Commit/push only when the user asks.
+3. Push (`git push` sometimes fails transiently; retry). From the office network a push of more than about 1-2 MB fails with HTTP 503 every time (7.12.2026: zip + preview sheets): push large files in separate commits, one push each (code, then the zip, then each sheet). Commit/push only when the user asks.
