@@ -1064,6 +1064,9 @@ def finish(svg, px):
     spec = getattr(_STATE, "spec", None)
     if spec is None or not ON or spec.split("+")[0] in UNTOUCHED:
         return svg
+    if 'data-exact="1"' in svg[:200]:
+        # Drawn exactly on the pixel grid (studio_pixel): the palette only.
+        return recolour(svg)
     try:
         svg = recolour(svg)
         svg = _sharpened(svg, spec)

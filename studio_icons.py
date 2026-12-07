@@ -25,6 +25,11 @@ import re
 import threading
 from pathlib import Path
 
+try:
+    from . import studio_pixel
+except ImportError:  # imported on its own (tools/)
+    import studio_pixel  # pylint: disable=import-error
+
 GLYPHS_DIR = Path(__file__).parent / "icons" / "tabler"
 
 ICON_MAP = {
@@ -146,16 +151,16 @@ ICON_MAP = {
     "mIconFile.svg": "file",
     # ---- Map navigation ---------------------------------------------------
     "mActionPan.svg": "hand-stop",
-    "mActionPanToSelected.svg": "focus-centered",
+    "mActionPanToSelected.svg": "pan-selected",
     "mActionZoomIn.svg": "zoom-in",
     "mActionZoomOut.svg": "zoom-out",
     # A magnifier framed, "zoom to everything" (arrows read as fullscreen).
     "mActionZoomFullExtent.svg": "zoom-scan",
-    "mActionZoomToSelected.svg": "zoom-check",
-    "mActionZoomToLayer.svg": "zoom-in-area",
-    "mActionZoomActual.svg": "zoom-reset",
-    "mActionZoomLast.svg": "arrow-back",
-    "mActionZoomNext.svg": "arrow-forward",
+    "mActionZoomToSelected.svg": "zoom-selected",
+    "mActionZoomToLayer.svg": "zoom-layer",
+    "mActionZoomActual.svg": "zoom-native",
+    "mActionZoomLast.svg": "zoom-last",
+    "mActionZoomNext.svg": "zoom-next",
     "mActionNewMap.svg": "map-2+plus",
     "mActionNew3DMap.svg": "cube+plus",
     "mActionNewBookmark.svg": "bookmark+plus",
@@ -245,7 +250,7 @@ ICON_MAP = {
     "mActionScaleFeature.svg": "feat-scale",
     "mActionSimplify.svg": "simplify",
     "mActionAddRing.svg": "ring-polygon+plus",
-    "mActionFillRing.svg": "ring-polygon+check",
+    "mActionFillRing.svg": "ring-filled+check",
     "mActionDeleteRing.svg": "ring-polygon+x",
     "mActionAddPart.svg": "feat-parts+plus",
     "mActionDeletePart.svg": "feat-parts+x",
@@ -296,9 +301,9 @@ ICON_MAP = {
     "mActionShowUnplacedLabel.svg": "label-unplaced",
     "mActionPinLabels.svg": "pinned",
     "mActionShowHideLabels.svg": "label-eye",
-    "mActionMoveLabel.svg": "arrows-move",
-    "mActionRotateLabel.svg": "rotate",
-    "mActionChangeLabelProperties.svg": "adjustments",
+    "mActionMoveLabel.svg": "label-move",
+    "mActionRotateLabel.svg": "label-rotate",
+    "mActionChangeLabelProperties.svg": "label-props",
     "mActionText.svg": "text-point",
     "mActionTextAlongLine.svg": "text-line",
     "mActionTextInsideRect.svg": "text-rect",
@@ -322,8 +327,8 @@ ICON_MAP = {
     "mActionDecreaseBrightness.svg": "brightness-down",
     "mActionIncreaseContrast.svg": "contrast+plus",
     "mActionDecreaseContrast.svg": "contrast+minus",
-    "mActionIncreaseGamma.svg": "sun-high+plus",
-    "mActionDecreaseGamma.svg": "sun-high+minus",
+    "mActionIncreaseGamma.svg": "gamma+plus",
+    "mActionDecreaseGamma.svg": "gamma+minus",
     # ---- Mesh -------------------------------------------------------------
     "mActionMeshDigitizing.svg": "mesh-edit",
     "mActionMeshSelectPolygon.svg": "lasso-polygon",
@@ -347,17 +352,17 @@ ICON_MAP = {
     "propertyicons/labelbackground.svg": "background",
     "propertyicons/labelshadow.svg": "shadow",
     "propertyicons/labelcallout.svg": "annotation",
-    "propertyicons/labelplacement.svg": "map-pin",
-    "propertyicons/labelmask.svg": "mask",
+    "propertyicons/labelplacement.svg": "label-placement",
+    "propertyicons/labelmask.svg": "label-mask",
     "propertyicons/attributes.svg": "list-details",
     "propertyicons/sourcefieldsandforms.svg": "forms",
-    "propertyicons/join.svg": "link",
-    "propertyicons/relations.svg": "affiliate",
+    "propertyicons/join.svg": "table-join",
+    "propertyicons/relations.svg": "table-relations",
     "propertyicons/action.svg": "bolt",
     "propertyicons/display.svg": "message-dots",
     "propertyicons/rendering.svg": "adjustments-horizontal",
     "propertyicons/render.svg": "adjustments-horizontal",
-    "propertyicons/transparency.svg": "droplet-half",
+    "propertyicons/transparency.svg": "transparency",
     "propertyicons/histogram.svg": "chart-histogram",
     "propertyicons/pyramids.svg": "pyramid",
     "propertyicons/colors.svg": "color-swatch",
@@ -393,7 +398,7 @@ ICON_MAP = {
     "mActionFormView.svg": "forms",
     "mActionHistory.svg": "history",
     "mIconStopwatch.svg": "stopwatch",
-    "mShadingRenderer.svg": "sun",
+    "mShadingRenderer.svg": "hillshade",
     "mIconPaintEffects.svg": "sparkles",
     "mSourceFields.svg": "list-details",
     "mActionArrowUp.svg": "arrow-up",
@@ -425,7 +430,7 @@ ICON_MAP = {
     "mActionDeleteAttribute.svg": "table-column+x",
     "mActionNewTableRow.svg": "table-row+plus",
     "mActionOpenTableInvalid.svg": "table+x",
-    "mActionSelectedToTop.svg": "arrow-bar-to-up",
+    "mActionSelectedToTop.svg": "selection-top",
     "mActionHandleStoreFilterExpressionUnchecked.svg": "bookmark",
     "mActionHandleStoreFilterExpressionChecked.svg": "bookmark+check",
     "mDockify.svg": "app-window",
@@ -492,7 +497,7 @@ ICON_MAP = {
     "MetaSearch.svg": "world-search",
     # ---- Options / project properties ------------------------------------
     "transformation.svg": "transform",
-    "relation.svg": "affiliate",
+    "relation.svg": "table-relations",
     "mIconFonts.svg": "typography",
     "mIconLayout.svg": "layout",
     "mIconGPU.svg": "cpu",
@@ -520,7 +525,7 @@ ICON_MAP = {
     "mActionDigitizeWithSegment.svg": "line",
     "mActionNew3DMapGlobe.svg": "world+plus",
     "mActionNewElevationProfile.svg": "mountain+plus",
-    "georeferencer/mGeorefRun.svg": "map-pins",
+    "georeferencer/mGeorefRun.svg": "georef-run",
     "mActionTerminal.svg": "terminal-2",
     "mIconPythonFile.svg": "brand-python",
     "console/iconClearConsole.svg": "eraser",
@@ -619,7 +624,7 @@ ICON_MAP = {
     "mActionViewScaleInCanvas.svg": "zoom-scan",
     "mActionAtlasFirst.svg": "player-skip-back",
     "mActionAtlasLast.svg": "player-skip-forward",
-    "mActionAtlasNext.svg": "chevron-right",
+    "mActionAtlasNext.svg": "chevron-next",
     "mActionAtlasPrev.svg": "chevron-left",
     "mActionAtlasSettings.svg": "book-2",
     "mIconAtlas.svg": "book-2",
@@ -666,7 +671,7 @@ ICON_MAP = {
     "algorithms/mAlgorithmIntersect.svg": "layers-intersect",
     "algorithms/mAlgorithmLineDensity.svg": "raster-grid",
     "algorithms/mAlgorithmLineIntersections.svg": "intersection",
-    "algorithms/mAlgorithmLineToPolygon.svg": "polygon",
+    "algorithms/mAlgorithmLineToPolygon.svg": "line-to-polygon",
     "algorithms/mAlgorithmMeanCoordinates.svg": "target",
     "algorithms/mAlgorithmMergeLayers.svg": "arrows-join",
     "algorithms/mAlgorithmMultiToSingle.svg": "parts-split",
@@ -674,7 +679,7 @@ ICON_MAP = {
     "algorithms/mAlgorithmNetworkAnalysis.svg": "route",
     "algorithms/mAlgorithmNormalRaster.svg": "dice",
     "algorithms/mAlgorithmOffsetLines.svg": "baseline-density-medium",
-    "algorithms/mAlgorithmPolygonToLine.svg": "line",
+    "algorithms/mAlgorithmPolygonToLine.svg": "polygon-to-line",
     "algorithms/mAlgorithmRandomExponentialRaster.svg": "dice",
     "algorithms/mAlgorithmRandomGammaRaster.svg": "dice",
     "algorithms/mAlgorithmRandomPointsInPolygons.svg": "chart-scatter",
@@ -825,8 +830,8 @@ ICON_MAP = {
     "mIcon3dAxis.svg": "cube", "mIconAlignBottom.svg": "layout-align-bottom", "mIconAlignCenter.svg": "align-center",
     "mIconAlignJustify.svg": "align-justified", "mIconAlignLeft.svg": "align-left",
     "mIconAlignRight.svg": "align-right", "mIconAlignTop.svg": "layout-align-top",
-    "mIconAlignVCenter.svg": "layout-align-middle", "mIconAllRings.svg": "circles",
-    "mIconExteriorRing.svg": "circle", "mIconInteriorRings.svg": "ring-polygon",
+    "mIconAlignVCenter.svg": "layout-align-middle", "mIconAllRings.svg": "ring-all",
+    "mIconExteriorRing.svg": "ring-exterior", "mIconInteriorRings.svg": "ring-interior",
     "mIconArrangeSymbolsLeft.svg": "arrow-bar-to-left", "mIconArrangeSymbolsRight.svg": "arrow-bar-to-right",
     "mIconBrowserRelations.svg": "hierarchy-2", "mIconCamera.svg": "photo",
     "mIconCertificate.svg": "shield-check", "mIconCertificateMissing.svg": "alert-triangle",
@@ -920,7 +925,7 @@ ICON_MAP = {
     "ribbon/close.svg": "file-x",
     "ribbon/exit.svg": "logout",
     "ribbon/revert.svg": "arrow-back-up",
-    "ribbon/reselect.svg": "history",
+    "ribbon/reselect.svg": "reselect",
     "ribbon/snapping.svg": "magnet",
     "ribbon/export.svg": "file-export",
     "ribbon/import.svg": "file-import",
@@ -939,7 +944,7 @@ ICON_MAP = {
     "ribbon/filter.svg": "filter",
     "ribbon/measure.svg": "ruler-measure",
     "ribbon/elevation.svg": "elev-below",
-    "ribbon/decorations.svg": "frame",
+    "ribbon/decorations.svg": "decorations",
     "ribbon/preview.svg": "eye", "ribbon/scale-visibility.svg": "eye+search",
     "ribbon/panels.svg": "layout-sidebar",
     "ribbon/full-screen.svg": "maximize",
@@ -1520,6 +1525,15 @@ GLYPH_ALIASES = {
     "field-json": "braces", "field-array-text": "brackets", "field-array-int": "brackets",
     "field-array-real": "brackets", "field-date": "calendar", "field-datetime": "calendar-time",
     "field-time": "clock", "field-bool": "toggle-left", "field-geom": "shape",
+    # v1.9 exact drawings (studio_pixel) with names of their own.
+    "zoom-selected": "zoom-check", "zoom-layer": "zoom-in-area", "zoom-native": "zoom-reset",
+    "zoom-last": "arrow-back", "zoom-next": "arrow-forward", "pan-selected": "focus-centered",
+    "label-move": "arrows-move", "label-rotate": "rotate", "label-props": "adjustments",
+    "label-placement": "map-pin", "label-mask": "mask", "transparency": "droplet-half", "table-join": "link",
+    "table-relations": "affiliate", "gamma": "sun-high", "hillshade": "sun", "selection-top": "arrow-bar-to-up",
+    "decorations": "frame", "reselect": "history", "georef-run": "map-pins", "line-to-polygon": "polygon",
+    "polygon-to-line": "line", "ring-filled": "circle-dashed", "ring-exterior": "circle",
+    "ring-interior": "circle-dashed", "ring-all": "circles", "chevron-next": "chevron-right",
 }
 
 
@@ -2958,7 +2972,8 @@ COLOR_BADGED = {
 def _color_spec(spec):
     """(glyph, badge) of a spec as the Colourful style draws it."""
     glyph, _, badge = spec.partition("+")
-    if glyph in COLOR_BADGED:
+    # Exact drawings (studio_pixel) draw their own arrows, no badge.
+    if glyph in COLOR_BADGED and glyph not in PIXEL_EXACT:
         glyph, _, own = COLOR_BADGED[glyph].partition("+")
         badge = badge or own
     return glyph, badge
@@ -4857,8 +4872,10 @@ def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
         body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
                                   fill=False, line=line, dark=mode == "dark")
         return _pro_holed(body, size)
-    body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=True, line=line,
-                              dark=mode == "dark")
+    # Exact drawings (studio_pixel) are drawn at the icon's own size: a
+    # larger in-between size would move their points off the pixel grid.
+    body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=glyph not in PIXEL_EXACT,
+                              line=line, dark=mode == "dark")
     return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
 
 
@@ -5013,3 +5030,23 @@ def _render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode)
         parts.append(f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(radius)}" fill="{fill}"/>')
     parts.append("</svg>")
     return "".join(parts)
+
+
+# ---- v1.9: drawings exactly on the pixel grid (studio_pixel) ---------------
+# The arrows (solid, coloured by direction), the polygons with holes
+# (a square, a square hole) and the icons that now show what they do (label
+# mask, transparency, joins, relations, gamma, hillshade, the zooms, label
+# tools, ...). Colourful Pro only; the other styles draw GLYPH_ALIASES.
+def _pixel_drawn(body):
+    def draw(px, mode):  # pylint: disable=unused-argument
+        return studio_pixel.svg_at(body, px)
+    return draw
+
+
+PIXEL_EXACT = studio_pixel.drawings({
+    "vertex": _vertex, "dot": _dot, "label_tag": _label_tag, "abc": _abc, "font": _FONT, "glass": GLASS,
+    "blue": _BLUE_LINE, "green": _GREEN_FILL, "pale_green": _PALE_GREEN, "yellow": _YELLOW, "slate": _SLATE,
+    "red": _RED,
+})
+for _name, _body in PIXEL_EXACT.items():
+    PRO_DRAWN[_name] = _pixel_drawn(_body)
