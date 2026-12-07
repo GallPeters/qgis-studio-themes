@@ -171,6 +171,9 @@ def capture(theme, layer):
     pump()
     style(layer, theme)
     window = iface.mainWindow()
+    # The Home tab whatever tab the profile restored (a Data tab run saves
+    # Data as the last tab).
+    ribbon_tab(window, "Home")
     settle()
     window.grab().save(os.path.join(OUT, f"{tag}.png"))
     if ICON_STYLES:
@@ -273,6 +276,8 @@ def hero(layer):
     iface.layerTreeView().setCurrentLayer(layer)
     settle()
     pump(30)
+    ribbon_tab(window, "Home")
+    settle()
     window.grab().save(os.path.join(OUT, "hero-project.png"))
     project.removeMapLayer(provinces.id())
     project.removeMapLayer(borders.id())
@@ -318,6 +323,8 @@ def hero_project(window):
         if field.text().startswith("Loading layer"):
             field.setText("")
     pump()
+    ribbon_tab(window, "Home")
+    settle()
     window.grab().save(os.path.join(OUT, "hero-project.png"))
 
 

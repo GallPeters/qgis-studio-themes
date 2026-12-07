@@ -29,16 +29,18 @@ Requires QGIS 4.0 or later.
 
 ## Themes
 
+**Studio Premium Dark** and **Studio Pro Light** are the main dark and light themes; the others are alternatives.
+
 Colours, left to right: window, fields, selection, text and accent.
 
 | Theme | Look | Colours |
 |---|---|---|
-| **Studio Premium Dark** | Neutral grey, QGIS green accents | <img src="docs/themes/premium.svg" alt="Studio Premium Dark colours" height="24"> |
-| **Studio Web Dark** | Navy, like qgis.org | <img src="docs/themes/web.svg" alt="Studio Web Dark colours" height="24"> |
-| **Studio Orange Dark** | Near-black, orange accents | <img src="docs/themes/dark.svg" alt="Studio Orange Dark colours" height="24"> |
-| **Studio Pro Light** | Light grey, blue accents | <img src="docs/themes/pro.svg" alt="Studio Pro Light colours" height="24"> |
-| **Studio Orange Light** | Warm paper, <a href="https://kartoza.com">Kartoza</a> colours | <img src="docs/themes/light_orange.svg" alt="Studio Orange Light colours" height="24"> |
-| **Studio QGIS Light** | Light paper, <a href="https://qgis.org/styleguide/">QGIS brand</a> colours | <img src="docs/themes/qgis_light.svg" alt="Studio QGIS Light colours" height="24"> |
+| **Studio Premium Dark** · main dark | Neutral grey, QGIS green accents | <img src="docs/themes/premium.svg" alt="Studio Premium Dark colours" height="24"> |
+| **Studio Pro Light** · main light | Light grey, blue accents | <img src="docs/themes/pro.svg" alt="Studio Pro Light colours" height="24"> |
+| Studio Web Dark | Navy, like qgis.org | <img src="docs/themes/web.svg" alt="Studio Web Dark colours" height="24"> |
+| Studio Orange Dark | Near-black, orange accents | <img src="docs/themes/dark.svg" alt="Studio Orange Dark colours" height="24"> |
+| Studio Orange Light | Warm paper, <a href="https://kartoza.com">Kartoza</a> colours | <img src="docs/themes/light_orange.svg" alt="Studio Orange Light colours" height="24"> |
+| Studio QGIS Light | Light paper, <a href="https://qgis.org/styleguide/">QGIS brand</a> colours | <img src="docs/themes/qgis_light.svg" alt="Studio QGIS Light colours" height="24"> |
 
 ## Icons
 
