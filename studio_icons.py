@@ -89,7 +89,7 @@ ICON_MAP = {
     "mActionNewMeshLayer.svg": "mesh-tin+star",
     "mActionNewVirtualLayer.svg": "sql-raised+star",
     # ---- Layers panel -----------------------------------------------------
-    "mActionAddGroup.svg": "box-multiple+plus",
+    "mActionAddGroup.svg": "group-layers+plus",
     "mActionRemoveLayer.svg": "stack-2+x",
     "mActionDuplicateLayer.svg": "copy",
     "mActionShowAllLayers.svg": "eye",
@@ -140,7 +140,7 @@ ICON_MAP = {
     "mIconGeometryCollectionLayer.svg": "shape",
     "mIconFolder.svg": "folder",
     # Layer tree groups: layers held together, like layout Group Items.
-    "mActionFolder.svg": "box-multiple",
+    "mActionFolder.svg": "group-layers",
     "mIconFolderOpen.svg": "folder-open",
     "mIconFolderHome.svg": "home",
     "mIconFavorites.svg": "star",
@@ -1508,6 +1508,7 @@ CUSTOM_GLYPHS["layer-point"] = '<path d="M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
     "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple",
+    "stack-2-small": "stack-2",
     # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
     "system": "cpu",
     "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
@@ -4879,8 +4880,11 @@ def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
     drawn = PRO_DRAWN[glyph]
     if badge and badge not in COLOR_BADGE_MARKS:
         # A badge drawn in the accent masks (an active dot): the drawing in
-        # the badged place, the hole cut, no dot here.
-        body = studio_pro.upgrade(lambda px: _badged_place(drawn(px, mode), px), size, pro_ink,
+        # the badged place, the hole cut, no dot here. Exact drawings stay
+        # at their own size and place (scaled, their pixels tore).
+        def place(px):
+            return drawn(px, mode) if glyph in PIXEL_EXACT else _badged_place(drawn(px, mode), px)
+        body = studio_pro.upgrade(place, size, pro_ink,
                                   fill=False, line=line, dark=mode == "dark")
         return _pro_holed(body, size)
     # Exact drawings (studio_pixel) are drawn at the icon's own size: a
