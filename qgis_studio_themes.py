@@ -41,7 +41,8 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from . import studio_icons, studio_pixel, studio_pro, studio_ribbon, studio_sharp, studio_toolbars
+from . import (studio_icons, studio_pixel, studio_pro, studio_pxicons, studio_pxkit, studio_ribbon, studio_sharp,
+               studio_toolbars)
 from .studio_events import EventHub, menu_of
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
@@ -213,7 +214,7 @@ def shared_sources():
     # studio_toolbars gives the toolbar name rules and sizes (tokens).
     sources = [
         METADATA, SHARED_STYLE, SHARED_TOKENS, Path(studio_icons.__file__), Path(studio_toolbars.__file__),
-        Path(studio_pixel.__file__), Path(__file__),
+        Path(studio_pixel.__file__), Path(studio_pxkit.__file__), Path(studio_pxicons.__file__), Path(__file__),
     ]
     sources += sorted(WIDGET_GLYPHS.glob("*.svg"))
     sources += sorted(studio_icons.GLYPHS_DIR.glob("*.svg"))
@@ -341,7 +342,7 @@ def masks_key():
     """Names the masks of these drawings, as studio_icons draws them: masks
     of another plugin version are never used."""
     digest = hashlib.sha1(f"{MASK_FORMAT}|{ATLAS_COLUMNS}|{'|'.join(atlas_specs())}".encode())
-    for module in (studio_icons, studio_pro, studio_sharp, studio_pixel):
+    for module in (studio_icons, studio_pro, studio_sharp, studio_pixel, studio_pxkit, studio_pxicons):
         digest.update(Path(module.__file__).read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()[:16]
 

@@ -17,11 +17,12 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v1.9 (07.12.2026):
+     ** v1.9 (08.12.2026):
           - Plugin icon: the colour wheel flows on into the Q's tail (green above, orange below), the Q a little bigger and the grid a little clearer.
           - Colourful Pro: every arrow is a solid colour arrow (green forward / up / redo / export, orange back / down / undo, blue neutral) instead of a thin line, drawn exactly on the pixel grid and symmetric at every size.
           - Colourful Pro: icons that now show what they do: label mask, transparency, joins, relations, gamma, hillshade, zoom to selection / layer / last / next / native resolution, pan to selection, label move / rotate / properties / placement, move selection to top, decorations, reselect, start georeferencing, lines to polygons and back.
           - Colourful Pro: polygons with holes (add / fill / delete ring, exterior / interior / all rings, inverted polygons) are a square with a square hole.
+          - Colourful Pro: 144 icons redrawn pixel by pixel at every size: polygons are squares instead of odd blobs, every line is 1 px, no blurred pixels, symmetric and clearer (text tools, layout, charts, line caps and joins, clocks, chains, labels, shape tools and more).
 
      ** v1.8 (06.12.2026):
           - New plugin icon: a Q in a full colour wheel, its tail reaching into the centre as in the QGIS logo, on a navy tile with a map grid.
