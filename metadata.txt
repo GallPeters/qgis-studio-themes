@@ -24,6 +24,7 @@ changelog=
           - Colourful Pro: polygons with holes (add / fill / delete ring, exterior / interior / all rings, inverted polygons) are a square with a square hole.
           - Colourful Pro: 144 icons redrawn pixel by pixel at every size: polygons are squares instead of odd blobs, every line is 1 px, no blurred pixels, symmetric and clearer (text tools, layout, charts, line caps and joins, clocks, chains, labels, shape tools and more).
           - Colourful Pro: every icon crisper: each pixel solid, one colour per line, exactly symmetric, nothing cut off at the edges; the label tool and Layer Styling tab icons redrawn; dark halos around overlapping marks on dark themes.
+          - Colourful Pro: 218 more icons redrawn pixel by pixel (globes, databases, files, tables, field types, arrows, layers and more): no pale double bands or blurred edges, every line 1 px. New group icon (a frame holding stacked layers) for layer groups and Add Group. Icons with an active dot keep their full size. Label icons at 16 and 20 px show two lines instead of unreadable "abc" letters.
 
      ** v1.8 (06.12.2026):
           - New plugin icon: a Q in a full colour wheel, its tail reaching into the centre as in the QGIS logo, on a navy tile with a map grid.

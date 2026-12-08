@@ -192,6 +192,59 @@ def head_set(cx, base, w, d):
     return out, tip
 
 
+# ---- small labels: "abc" as two lines ------------------------------------------
+ABC_LINES_MAX = 20   # px: at this size and under, label letters are two lines
+_ABC = re.compile(r'<text\b[^>]*>[abc]</text>')
+_FILL = re.compile(r'fill="(#[0-9a-fA-F]{6})"')
+_SHAPE_FILL = re.compile(r'<(?:path|rect|circle|ellipse|polygon)\b[^>]*?fill="(#[0-9a-fA-F]{6})"')
+
+
+def _fill_pixels(body, size):
+    """The pixels of `body` (24 unit grid) in its last filled shape's fill colour."""
+    fills = _SHAPE_FILL.findall(body)
+    if not fills:
+        return set()
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+           f'viewBox="0 0 {size} {size}" stroke-width="1">{body_at(body, size)}</svg>')
+    image = sp._plain_raster(svg, size)
+    want = sp.np.array(sp._rgb(fills[-1]), sp.np.float32)
+    near = (sp.np.abs(image[..., :3] - want).max(-1) < 0.03) & (image[..., 3] > 0.99)
+    ys, xs = sp.np.nonzero(near)
+    return set(zip(xs.tolist(), ys.tolist()))
+
+
+def abc_lines(inside, size):
+    """Two 1 px lines, one under the other, centred on the fill `inside`
+    (its full-width rows), never touching its edge."""
+    if not inside:
+        return set()
+    rows = {}
+    for x, y in inside:
+        rows.setdefault(y, set()).add(x)
+    widest = max(len(v) for v in rows.values())
+    body = sorted(y for y, v in rows.items() if len(v) >= 0.6 * widest)
+    y0, y1 = body[0], body[-1]
+    h = y1 - y0 + 1
+    block = 3 if (h - 3) % 2 == 0 else 4      # a 1 px gap, or 2 px to stay centred
+    if h - block < 2:
+        block = 3 if h - 3 >= 2 else h
+    top = y0 + (h - block) // 2
+    pair = (top, top + block - 1)
+    lo = max(min(rows[y]) for y in pair)
+    hi = min(max(rows[y]) for y in pair)
+    for y in pair:  # the run of fill through the middle of both rows
+        xs = rows[y]
+        mid = (lo + hi) // 2
+        a = b = mid
+        while a - 1 in xs:
+            a -= 1
+        while b + 1 in xs:
+            b += 1
+        lo, hi = max(lo, a), min(hi, b)
+    m = 1 if size <= 16 else 2
+    return {(x, y) for y in pair for x in range(lo + m, hi - m + 1)}
+
+
 DROPPED = []   # pixels a drawing put outside its square (a cut-off mark): must stay empty
 
 
@@ -202,6 +255,7 @@ class G:
         self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
         self.out = []
         self.text = False   # letters drawn: later pixel marks go above them (data-top)
+        self.inside = set()  # the last body's fill pixels (where small "abc" lines go)
 
     def by(self, table):
         return table[self.px] if self.px in table else table[min(table, key=lambda s: abs(s - self.px))]
@@ -258,6 +312,7 @@ class G:
     def shape(self, pix, col, edge=None):
         """A body: its fill, and a 1 px edge in its own darker shade."""
         e = edge_set(pix)
+        self.inside = pix - e
         self.pixels(pix - e, col)
         return self.pixels(e, edge or edge_of(col))
 
@@ -369,7 +424,18 @@ class G:
         X, Y = int(round(self.mid(cx, d))), int(round(self.mid(cy, d)))
         return fit(self.ring_arrow_px(X, Y, d, cw, w, n), self.px)
 
-    def units(self, body):
+    def units(self, body, letters=False):
+        """A body on the 24 unit grid. Up to ABC_LINES_MAX px, a label's
+        "abc" (unreadable there) becomes two lines in its colour, centred
+        on the tag's fill (user, 8.12.2026); `letters` keeps the letters."""
+        abc = _ABC.findall(body)
+        if abc and not letters and self.px <= ABC_LINES_MAX:
+            rest = _ABC.sub("", body)
+            if rest.strip():
+                self.add(body_at(rest, self.px))
+                self.inside = _fill_pixels(rest, self.px)
+            ink = _FILL.search(abc[0]).group(1)
+            return self.pixels(abc_lines(self.inside, self.px), ink)
         self.text = self.text or "<text" in body
         return self.add(body_at(body, self.px))
 
