@@ -1,4 +1,4 @@
-"""The README's icon sheets: every Colourful Pro icon at 16, 24 and 32 px,
+r"""The README's icon sheets: every Colourful Pro icon at 16, 24 and 32 px,
 each icon pixel 2x2 screen pixels.
 
     python-qgis tools/all_icons.py docs/icons/all-icons-light.png light
