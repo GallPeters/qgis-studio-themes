@@ -2972,6 +2972,9 @@ COLOR_BADGED = {
 def _color_spec(spec):
     """(glyph, badge) of a spec as the Colourful style draws it."""
     glyph, _, badge = spec.partition("+")
+    # Specs drawn whole by studio_pxicons (a chain with its own arrow).
+    if spec in PX_SPEC_OWN:
+        return PX_SPEC_OWN[spec], ""
     # Exact drawings (studio_pixel) draw their own arrows, no badge.
     if glyph in COLOR_BADGED and glyph not in PIXEL_EXACT:
         glyph, _, own = COLOR_BADGED[glyph].partition("+")
@@ -5050,3 +5053,28 @@ PIXEL_EXACT = studio_pixel.drawings({
 })
 for _name, _body in PIXEL_EXACT.items():
     PRO_DRAWN[_name] = _pixel_drawn(_body)
+
+
+# ---- v1.9 (8.12.2026): drawings decided pixel by pixel (studio_pxicons) ----
+# 144 Colourful Pro icons (polygons as squares, text tools, charts, line
+# styles, clocks, chains, labels, shape tools, ...) drawn in device pixels at
+# each size: bodies with a 1 px edge, every line 1 px, no blended pixels.
+# They replace the studio_pixel drawings of the same name. Colourful Pro
+# only; Monochrome and Classic keep their glyphs.
+try:
+    from . import studio_pxicons
+except ImportError:  # imported on its own (tools/)
+    import studio_pxicons  # pylint: disable=import-error
+
+
+def _px_drawn(name):
+    def draw(px, mode):
+        return studio_pxicons.svg(name, px, mode)
+    return draw
+
+
+PX_SPEC_OWN = studio_pxicons.SPEC_OWN
+for _name in studio_pxicons.ICONS:
+    PRO_DRAWN[_name] = _px_drawn(_name)
+    PIXEL_EXACT[_name] = "pixel"
+    COLOR_BADGED.pop(_name, None)

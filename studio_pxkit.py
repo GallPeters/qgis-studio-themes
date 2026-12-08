@@ -1,0 +1,360 @@
+"""Colourful Pro drawings decided pixel by pixel (v1.9, 8.12.2026): the
+helpers studio_pxicons draws with.
+
+Every mark is placed in device pixels at the icon's own size: bodies (pages,
+boxes, polygons) are filled pixel sets with a 1 px edge in their own darker
+shade; lines, rings, arrows, slashes and dots are flat colour, 1 px wide (the
+user's rule: every line 1 px at every size). Shapes marked data-line="1" are
+drawn exactly as given by studio_pro (no outline, shading or accent boost).
+A few bodies shared with the older drawings (the label tag, abc letters) go
+through body_at: studio_pixel's placement on the 24 unit grid, plus
+data-min="N" (a stroke or filled rect at least N px), rect rx scaled and dash
+lengths of at least 1 px.
+"""
+import math
+import re
+
+try:
+    from . import studio_pixel as sp_px
+    from . import studio_pro as sp
+except ImportError:  # imported on its own (tools/)
+    import studio_pixel as sp_px  # pylint: disable=import-error
+    import studio_pro as sp  # pylint: disable=import-error
+
+_fmt, _ATTR, _TAG = sp_px._fmt, sp_px._ATTR, sp_px._TAG  # pylint: disable=protected-access
+
+
+def body_at(body, size):
+    scale, snap = sp_px._snapper(size)
+    centre = size / 2
+
+    def element(match):
+        tag, attrs, close = match.group(1), dict(_ATTR.findall(match.group(2))), match.group(3)
+        free = attrs.pop("data-free", None) is not None
+        least = int(attrs.pop("data-min", "1"))
+        stroke = attrs.get("stroke", "#000000")
+        width = max(1, round(float(attrs.get("stroke-width", 24 / size)) * scale))
+        if "stroke-width" in attrs:
+            width = max(width, least)
+            attrs["stroke-width"] = str(width)
+        half = stroke != "none" and width % 2 == 1
+
+        def place(value):
+            return value * scale if free else snap(value, half)
+        if "stroke-dasharray" in attrs:
+            attrs["stroke-dasharray"] = " ".join(_fmt(max(1, round(float(v) * scale)))
+                                                 for v in attrs["stroke-dasharray"].split())
+        if tag == "path":
+            attrs["d"] = sp_px._path_at(attrs["d"], place, scale)
+        elif tag == "rect":
+            x, y = float(attrs["x"]), float(attrs["y"])
+            w, h = float(attrs["width"]), float(attrs["height"])
+            left, top = place(x), place(y)
+            right, bottom = place(x + w), place(y + h)
+            if stroke == "none":
+                if right - left < least:
+                    if (left + right) / 2 < centre: right = left + least
+                    else: left = right - least
+                if bottom - top < least:
+                    if (top + bottom) / 2 < centre: bottom = top + least
+                    else: top = bottom - least
+            attrs.update(x=_fmt(left), y=_fmt(top), width=_fmt(max(1, right - left)),
+                         height=_fmt(max(1, bottom - top)))
+            for k in ("rx", "ry"):
+                if k in attrs:
+                    attrs[k] = _fmt(float(attrs[k]) * scale)
+        elif tag in ("circle", "ellipse"):
+            cx, cy = float(attrs["cx"]), float(attrs["cy"])
+            rx, ry = (float(attrs["r"]),) * 2 if tag == "circle" else (float(attrs["rx"]), float(attrs["ry"]))
+            x, y = place(cx), place(cy)
+            if free:
+                rx, ry = rx * scale, ry * scale
+            else:
+                rx, ry = place(cx + rx) - x, place(cy + ry) - y
+                if not half:
+                    rx, ry = round(rx), round(ry)
+            attrs.update(cx=_fmt(x), cy=_fmt(y))
+            if tag == "circle":
+                attrs["r"] = _fmt(min(rx, ry))
+            else:
+                attrs.update(rx=_fmt(rx), ry=_fmt(ry))
+        elif tag == "text":
+            for key in ("x", "y", "font-size"):
+                attrs[key] = _fmt(float(attrs[key]) * scale)
+        return "<" + tag + "".join(f' {k}="{v}"' for k, v in attrs.items()) + close + ">"
+    return _TAG.sub(element, body)
+
+
+WHITE = "#ffffff"
+
+
+def f(v):
+    return f"{v:.3f}".rstrip("0").rstrip(".")
+
+
+def edge_of(col):
+    return sp._exterior_color(sp.soften(col))
+
+
+N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+# ---- pixel sets (px coordinates; a pixel is (x, y), its centre x+.5, y+.5) --
+def rect_set(x0, y0, x1, y1):
+    return {(x, y) for x in range(int(x0), int(x1)) for y in range(int(y0), int(y1))}
+
+
+def disc_set(cx, cy, d):
+    r2 = (d / 2) ** 2 + d * .08
+    return {(x, y) for x in range(int(cx - d) - 1, int(cx + d) + 2) for y in range(int(cy - d) - 1, int(cy + d) + 2)
+            if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r2}
+
+
+def ring_set(cx, cy, d, w):
+    return disc_set(cx, cy, d) - disc_set(cx, cy, d - 2 * w)
+
+
+def poly_set(pts):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    out = set()
+    for y in range(int(min(ys)) - 1, int(max(ys)) + 2):
+        for x in range(int(min(xs)) - 1, int(max(xs)) + 2):
+            px, py, inside = x + .5, y + .5, False
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+                if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
+                    inside = not inside
+            if inside:
+                out.add((x, y))
+    return out
+
+
+def capsule_set(x0, y0, x1, y1):
+    """A horizontal stadium filling [x0, x1) x [y0, y1)."""
+    r = (y1 - y0) / 2
+    cy, a, b = (y0 + y1) / 2, x0 + r, x1 - r
+    r2 = r * r + 2 * r * .08
+    out = set()
+    for x in range(int(x0), int(x1)):
+        for y in range(int(y0), int(y1)):
+            px, py = x + .5, y + .5
+            qx = min(max(px, a), b)
+            if (px - qx) ** 2 + (py - cy) ** 2 <= r2:
+                out.add((x, y))
+    return out
+
+
+def edge_set(pix):
+    return {(x, y) for x, y in pix if any((x + dx, y + dy) not in pix for dx, dy in N4)}
+
+
+def dilate(pix):
+    return pix | {(x + dx, y + dy) for x, y in pix for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+
+
+def head_set(cx, base, w, d):
+    """A stepped (45 degree) arrowhead: its base row/column w px wide centred
+    on cx (cx - w/2 whole), starting at the edge `base` and pointing d
+    ('u', 'd', 'l', 'r'). Returns (pixels, tip edge)."""
+    out, i, wid = set(), 0, w
+    while wid > 0:
+        lo = int(round(cx - wid / 2))
+        for a in range(lo, lo + wid):
+            if d == "d":
+                out.add((a, base + i))
+            elif d == "u":
+                out.add((a, base - 1 - i))
+            elif d == "r":
+                out.add((base + i, a))
+            else:
+                out.add((base - 1 - i, a))
+        i += 1
+        wid -= 2
+    tip = base + i if d in "dr" else base - i
+    return out, tip
+
+
+class G:
+    def __init__(self, px):
+        self.px, self.k, self.c = px, px / 24, px / 2
+        self.T = 1                            # every line 1 px (iron rule)
+        self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
+        self.out = []
+
+    def by(self, table):
+        return table[self.px] if self.px in table else table[min(table, key=lambda s: abs(s - self.px))]
+
+    # ---- placing ------------------------------------------------------------
+    def sym(self, v):
+        o = v - self.c
+        return self.c + math.copysign(math.floor(abs(o) + .5), o)
+
+    def p(self, u):
+        return int(self.sym(u * self.k))
+
+    def start(self, u, d):
+        """Left/top px edge of a d px wide thing centred on unit u, mirror-consistent."""
+        v = u * self.k
+        if abs(v - self.c) < 1e-6:
+            return int(math.floor(self.c - d / 2))
+        return int(self.sym(v - d / 2) if v < self.c else self.sym(v + d / 2) - d)
+
+    def span(self, centre_u, t):
+        a = self.start(centre_u, t)
+        return a, a + t
+
+    def mid(self, u, d):
+        return self.start(u, d) + d / 2
+
+    # ---- emitting -----------------------------------------------------------
+    def add(self, s):
+        self.out.append(s)
+        return self
+
+    def pixels(self, pix, col, line=True):
+        rows = {}
+        for x, y in pix:
+            if 0 <= x < self.px and 0 <= y < self.px:
+                rows.setdefault(y, set()).add(x)
+        d = []
+        for y, xs in sorted(rows.items()):
+            xs = sorted(xs)
+            start = prev = xs[0]
+            for x in xs[1:] + [None]:
+                if x is None or x != prev + 1:
+                    d.append(f"M{start} {y}H{prev + 1}V{y + 1}H{start}Z")
+                    if x is not None:
+                        start = x
+                prev = x if x is not None else prev
+        if d:
+            flag = ' data-line="1"' if line else ""
+            self.add(f'<path d="{"".join(d)}" fill="{col}" stroke="none"{flag}/>')
+        return self
+
+    def shape(self, pix, col, edge=None):
+        """A body: its fill, and a 1 px edge in its own darker shade."""
+        e = edge_set(pix)
+        self.pixels(pix - e, col)
+        return self.pixels(e, edge or edge_of(col))
+
+    def rect_px(self, x0, y0, x1, y1, fill, outline=False):
+        if outline:
+            return self.shape(rect_set(x0, y0, x1, y1), fill)
+        return self.pixels(rect_set(x0, y0, x1, y1), fill)
+
+    def fill(self, x0, y0, x1, y1, col):
+        return self.rect_px(self.p(x0), self.p(y0), self.p(x1), self.p(y1), col)
+
+    def box(self, x0, y0, x1, y1, col):
+        return self.rect_px(self.p(x0), self.p(y0), self.p(x1), self.p(y1), col, True)
+
+    def hl(self, y, x0, x1, col, t=None):
+        a, b = self.span(y, t or self.T)
+        return self.rect_px(self.p(x0), a, self.p(x1), b, col)
+
+    def vl(self, x, y0, y1, col, t=None):
+        a, b = self.span(x, t or self.T)
+        return self.rect_px(a, self.p(y0), b, self.p(y1), col)
+
+    def sq(self, cx, cy, n, col, outline=False):
+        x0, y0 = self.start(cx, n), self.start(cy, n)
+        return self.rect_px(x0, y0, x0 + n, y0 + n, col, outline)
+
+    def vertex(self, cx, cy, n=None):
+        return self.sq(cx, cy, n or self.V, WHITE, True)
+
+    def disc(self, cx, cy, d, col, body=False):
+        x, y = self.mid(cx, d), self.mid(cy, d)
+        s = disc_set(x, y, d)
+        return self.shape(s, col) if body else self.pixels(s, col)
+
+    def dot(self, cx, cy, col, d=None):
+        return self.disc(cx, cy, d or self.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8}), col)
+
+    def brush(self, samples, w, col):
+        pix = set()
+        for x, y in samples:
+            x0, y0 = math.floor(x - w / 2 + .5), math.floor(y - w / 2 + .5)
+            pix.update((x0 + i, y0 + j) for i in range(w) for j in range(w))
+        return pix
+
+    def seg_set(self, pts, w=None):
+        w = w or self.T
+        smp = []
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            X0, Y0, X1, Y1 = x0 * self.k, y0 * self.k, x1 * self.k, y1 * self.k
+            n = int(max(abs(X1 - X0), abs(Y1 - Y0)) * 4) + 1
+            smp += [(X0 + (X1 - X0) * i / n, Y0 + (Y1 - Y0) * i / n) for i in range(n + 1)]
+        return self.brush(smp, w, None)
+
+    def seg(self, pts, col, w=None):
+        return self.pixels(self.seg_set(pts, w), col)
+
+    def diag(self, x0, y0, n, t, col, down=True):
+        """A 45 degree bar from px (x0, y0), n steps, t px thick: each row t px."""
+        pix = {(x0 + i + j, y0 + (i if down else -i)) for i in range(n) for j in range(t)}
+        return self.pixels(pix, col)
+
+    def arrow(self, cx, tail, tip, col, s=None, n=None, horizontal=False):
+        """A straight arrow along x = cx (or y = cx), from the unit tail to the tip,
+        shaft s px, head s + 2n wide, its sides 45 degree steps."""
+        s = s or self.T
+        n = n or self.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+        w = s + 2 * n
+        c = self.mid(cx, s)
+        t0, t1 = self.p(tail), self.p(tip)
+        L = (w + 1) // 2
+        if t1 > t0:  # pointing down / right
+            base = t1 - L
+            hd, _ = head_set(c, base, w, "r" if horizontal else "d")
+            shaft = (t0, base)
+        else:
+            base = t1 + L
+            hd, _ = head_set(c, base, w, "l" if horizontal else "u")
+            shaft = (base, t0)
+        a = int(c - s / 2)
+        sh = rect_set(shaft[0], a, shaft[1], a + s) if horizontal else rect_set(a, shaft[0], a + s, shaft[1])
+        return self.pixels(hd | sh, col)
+
+    def ring(self, cx, cy, d, col, w=None):
+        x, y = self.mid(cx, d), self.mid(cy, d)
+        return self.pixels(ring_set(x, y, d, w or self.T), col)
+
+    def ring_arrow_set(self, cx, cy, d, cw=True, w=None, n=None):
+        """A ring arrow: a ring of d px (even), open in its upper right quarter,
+        a stepped head at its top end pointing right (cw) or mirrored."""
+        w = w or self.T
+        n = n or self.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+        X, Y = self.mid(cx, d), self.mid(cy, d)
+        r = ring_set(X, Y, d, w)
+        r = {(x, y) for x, y in r if not (x + .5 > X and y + .5 < Y)}
+        h = w + 2 * n
+        yc = Y - d / 2 + w / 2
+        hd, _ = head_set(yc, int(X), h, "r")
+        pix = r | hd
+        if not cw:
+            pix = {(int(2 * X) - 1 - x, y) for x, y in pix}
+        return pix
+
+    def units(self, body):
+        return self.add(body_at(body, self.px))
+
+    def path(self, d, col, outline=True, extra=""):
+        toks, out, cmd, i = re.findall(r"[MLHVACQZ]|-?\d*\.?\d+", d), [], "", 0
+        while i < len(toks):
+            t = toks[i]
+            if t.isalpha():
+                cmd = t; out.append(t); i += 1; continue
+            if cmd == "A":
+                rx, ry, rot, lg, sw, x, y = toks[i:i + 7]
+                out.append(f"{f(float(rx) * self.k)} {f(float(ry) * self.k)} {rot} {lg} {sw} "
+                           f"{f(float(x) * self.k)} {f(float(y) * self.k)}")
+                i += 7
+            else:
+                out.append(f(float(t) * self.k)); i += 1
+        stroke = 'stroke="#000000"' if outline else 'stroke="none"'
+        return self.add(f'<path d="{" ".join(out)}" fill="{col}" {stroke}{extra}/>')
+
+    def svg(self):
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" data-exact="1" width="{self.px}" height="{self.px}" '
+                f'viewBox="0 0 {self.px} {self.px}" stroke-width="1" stroke-linejoin="miter" '
+                f'stroke-miterlimit="2.5">{"".join(self.out)}</svg>')

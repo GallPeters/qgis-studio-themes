@@ -890,6 +890,11 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     # Shapes marked data-flat (type tags under white letters): no shadow,
     # one even colour, so the letters read crisp on it.
     flat = ['data-flat="1"' in tag for _s, _e, tag in leaves]
+    # Shapes marked data-line (studio_pxkit: lines, rings, arrows, dots and
+    # bodies decided pixel by pixel) are drawn exactly as given: no shading,
+    # accent boost or exterior outline.
+    exact = ['data-line="1"' in tag for _s, _e, tag in leaves]
+    styled = [None if exact[i] else fill for i, fill in enumerate(fills)]
     strokes = [(_attr(tag, "stroke") or "").lower() for _s, _e, tag in leaves]
 
     def alone(index, fill, stroke):
@@ -991,13 +996,19 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
         if mask is not None and fills[i] in BADGES:
             badges |= mask > 0.25
     if shade and size >= EFFECTS_FROM:
-        _shade(out, size, fills, fill_masks, stroke_masks, flat)
+        _shade(out, size, styled, fill_masks, stroke_masks, flat)
     if free:
         # Free lines' smoothed edge pixels firmer, so curves read as one
         # solid colour, not a lighter rim like a shadow.
         alone = ~_dilated(top >= 0) & (out[..., 3] < 1)
         out[..., 3] = np.where(alone, np.clip((out[..., 3] - FIRM_LOW) / (1 - 2 * FIRM_LOW), 0, 1), out[..., 3])
-    out = _exterior(out, size, top, fills, badges, line_px, firm, ring)
+    if any(exact):
+        keep = np.isin(top, [i for i, e in enumerate(exact) if e])
+        kept = out[keep].copy()
+        out = _exterior(out, size, top, styled, badges, line_px, firm, ring)
+        out[keep] = kept
+    else:
+        out = _exterior(out, size, top, fills, badges, line_px, firm, ring)
     # Firmer outer edges: the smoothed pixels around the drawing.
     alpha = out[..., 3]
     out[..., 3] = np.where((alpha > 0) & (alpha < 1), np.clip((alpha - EDGE_FIRM) / (1 - 2 * EDGE_FIRM), 0, 1),
