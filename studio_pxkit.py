@@ -143,6 +143,25 @@ def capsule_set(x0, y0, x1, y1):
     return out
 
 
+def peel(pix, w):
+    """The outer w px of a pixel set, layer by layer (each layer the pixels
+    with a 4-neighbour outside): a clean ring, 8-connected, no doubled steps."""
+    out, rest = set(), set(pix)
+    for _ in range(w):
+        e = edge_set(rest)
+        out |= e
+        rest -= e
+    return out
+
+
+def fit(pix, size):
+    """`pix` moved by whole pixels into the square (nothing cut off)."""
+    xs, ys = [x for x, _ in pix], [y for _, y in pix]
+    dx = -min(xs) if min(xs) < 0 else min(0, size - 1 - max(xs))
+    dy = -min(ys) if min(ys) < 0 else min(0, size - 1 - max(ys))
+    return {(x + dx, y + dy) for x, y in pix}
+
+
 def edge_set(pix):
     return {(x, y) for x, y in pix if any((x + dx, y + dy) not in pix for dx, dy in N4)}
 
@@ -173,12 +192,16 @@ def head_set(cx, base, w, d):
     return out, tip
 
 
+DROPPED = []   # pixels a drawing put outside its square (a cut-off mark): must stay empty
+
+
 class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
         self.T = 1                            # every line 1 px (iron rule)
         self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
         self.out = []
+        self.text = False   # letters drawn: later pixel marks go above them (data-top)
 
     def by(self, table):
         return table[self.px] if self.px in table else table[min(table, key=lambda s: abs(s - self.px))]
@@ -215,6 +238,8 @@ class G:
         for x, y in pix:
             if 0 <= x < self.px and 0 <= y < self.px:
                 rows.setdefault(y, set()).add(x)
+            else:
+                DROPPED.append((self.px, x, y, col))
         d = []
         for y, xs in sorted(rows.items()):
             xs = sorted(xs)
@@ -226,7 +251,7 @@ class G:
                         start = x
                 prev = x if x is not None else prev
         if d:
-            flag = ' data-line="1"' if line else ""
+            flag = (' data-line="1"' if line else "") + (' data-top="1"' if self.text else "")
             self.add(f'<path d="{"".join(d)}" fill="{col}" stroke="none"{flag}/>')
         return self
 
@@ -319,23 +344,33 @@ class G:
         x, y = self.mid(cx, d), self.mid(cy, d)
         return self.pixels(ring_set(x, y, d, w or self.T), col)
 
-    def ring_arrow_set(self, cx, cy, d, cw=True, w=None, n=None):
-        """A ring arrow: a ring of d px (even), open in its upper right quarter,
-        a stepped head at its top end pointing right (cw) or mirrored."""
-        w = w or self.T
-        n = n or self.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
-        X, Y = self.mid(cx, d), self.mid(cy, d)
-        r = ring_set(X, Y, d, w)
+    RING_W = 2   # ring arrows 2 px at every size (user, 8.12.2026: 1 px circles read thin and broken)
+
+    def ring_n(self):
+        return self.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+
+    def ring_arrow_px(self, X, Y, d, cw=True, w=None, n=None):
+        """A ring arrow round the px point (X, Y) (whole numbers, d even): a
+        clean ring open in its upper right quarter, a stepped head at its top
+        end pointing right (cw) or mirrored. The head stands n px above the ring."""
+        w = w or self.RING_W
+        n = n or self.ring_n()
+        r = peel(disc_set(X, Y, d), w)
         r = {(x, y) for x, y in r if not (x + .5 > X and y + .5 < Y)}
-        h = w + 2 * n
-        yc = Y - d / 2 + w / 2
-        hd, _ = head_set(yc, int(X), h, "r")
+        top = Y - d // 2
+        hd, _ = head_set(top + w / 2, X, w + 2 * n, "r")
         pix = r | hd
         if not cw:
-            pix = {(int(2 * X) - 1 - x, y) for x, y in pix}
+            pix = {(2 * X - 1 - x, y) for x, y in pix}
         return pix
 
+    def ring_arrow_set(self, cx, cy, d, cw=True, w=None, n=None):
+        """ring_arrow_px about the unit point (cx, cy), moved into the square."""
+        X, Y = int(round(self.mid(cx, d))), int(round(self.mid(cy, d)))
+        return fit(self.ring_arrow_px(X, Y, d, cw, w, n), self.px)
+
     def units(self, body):
+        self.text = self.text or "<text" in body
         return self.add(body_at(body, self.px))
 
     def path(self, d, col, outline=True, extra=""):

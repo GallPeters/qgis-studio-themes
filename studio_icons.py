@@ -297,9 +297,9 @@ ICON_MAP = {
     "mIconTopologicalEditing.svg": "hexagons",
     # ---- Labels / annotations ---------------------------------------------
     "mActionLabeling.svg": "abc",
-    "mActionShowPinnedLabels.svg": "pin",
+    "mActionShowPinnedLabels.svg": "label-pinned",
     "mActionShowUnplacedLabel.svg": "label-unplaced",
-    "mActionPinLabels.svg": "pinned",
+    "mActionPinLabels.svg": "pin",
     "mActionShowHideLabels.svg": "label-eye",
     "mActionMoveLabel.svg": "label-move",
     "mActionRotateLabel.svg": "label-rotate",
@@ -348,10 +348,10 @@ ICON_MAP = {
     "propertyicons/labels.svg": "abc",
     "propertyicons/labeltext.svg": "typography",
     "propertyicons/labelformatting.svg": "text-size",
-    "propertyicons/labelbuffer.svg": "border-outer",
-    "propertyicons/labelbackground.svg": "background",
+    "propertyicons/labelbuffer.svg": "label-buffer",
+    "propertyicons/labelbackground.svg": "border-outer",
     "propertyicons/labelshadow.svg": "shadow",
-    "propertyicons/labelcallout.svg": "annotation",
+    "propertyicons/labelcallout.svg": "label-callout",
     "propertyicons/labelplacement.svg": "label-placement",
     "propertyicons/labelmask.svg": "label-mask",
     "propertyicons/attributes.svg": "list-details",
@@ -1507,6 +1507,7 @@ CUSTOM_GLYPHS["layer-point"] = '<path d="M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
+    "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple",
     # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
     "system": "cpu",
     "anno-line": "line", "anno-polygon": "polygon", "anno-marker": "map-pin", "intersection": "x", "clip": "crop", "ring-polygon": "circle-dashed", "inverted-polygon": "square-off", "vector-tiles": "layout-grid", "mesh-edit": "triangles", "layers-symdiff": "layers-difference", "dissolve": "layers-union", "buffer": "border-outer", "select-invert": "arrows-exchange", "reverse-line": "arrows-exchange", "floppies": "device-floppy", "pencils": "pencil", "undo-all": "arrow-back-up", "histogram-cut": "chart-histogram", "scalebar": "ruler", "measure-area": "ruler-2", "snap-middle": "separator-vertical", "snap-end": "arrow-bar-to-right", "elev-line": "mountain", "elev-above": "mountain", "elev-below": "mountain", "hull-convex": "hexagon", "hull-concave": "polygon", "centroids": "circle-dot", "simplify": "ease-in-out-control-points", "tracing": "route", "voronoi": "hexagons", "interpolate": "grain", "temp-layer": "cpu", "parts-join": "arrows-join", "parts-split": "arrows-split", "web-afs": "world-share", "web-ams": "world", "shape-circle-2p": "circle", "shape-circle-3p": "circle", "shape-circle-center": "circle", "shape-circle-2tan": "circle", "shape-circle-3tan": "circle", "shape-ellipse-center-2p": "oval", "shape-ellipse-center-point": "oval", "shape-ellipse-extent": "oval", "shape-ellipse-foci": "oval", "shape-rect-3p-distance": "rectangle", "shape-rect-3p-projected": "rectangle", "shape-rect-center": "rectangle", "shape-rect-extent": "rectangle", "shape-polygon-2p": "hexagon", "shape-polygon-center-corner": "hexagon", "shape-polygon-center-point": "hexagon", "distribute-h-left": "layout-distribute-vertical", "distribute-v-left": "layout-distribute-horizontal", "distribute-h-center": "layout-distribute-vertical", "distribute-v-center": "layout-distribute-horizontal", "distribute-h-right": "layout-distribute-vertical", "distribute-v-right": "layout-distribute-horizontal", "distribute-h-space": "layout-distribute-vertical", "distribute-v-space": "layout-distribute-horizontal", "resize-narrowest": "arrow-autofit-width", "resize-widest": "arrow-autofit-width", "resize-shortest": "arrow-autofit-height", "resize-tallest": "arrow-autofit-height", 
@@ -3942,7 +3943,13 @@ def _network(px, mode):  # pylint: disable=unused-argument
     return _pro_svg(px, _px_units(body, px))
 
 
-def _settings_gear(px, mode):  # pylint: disable=unused-argument
+# Options gear (user, 8.12.2026: a bigger hole; the diagonal teeth stood out
+# further than the axis ones on the pixel grid, a plus/cross look).
+GEAR_HOLE = 5.6 / 13.5
+GEAR_DIAGONAL = 0.6
+
+
+def _settings_gear(px, mode, hole_share=GEAR_HOLE, diagonal=GEAR_DIAGONAL):  # pylint: disable=unused-argument
     """Settings: an eight-toothed steel gear and its hub hole drawn on the
     pixel grid of each size, symmetric about the square's exact centre
     (snapped at 24 units, its teeth came out uneven and the hole a pixel
@@ -3956,13 +3963,14 @@ def _settings_gear(px, mode):  # pylint: disable=unused-argument
         k = math.floor(abs(v)) + 0.5 if px % 2 == 0 else round(abs(v))
         return math.copysign(k, v)
     tip = c - 0.5
-    root, hole = tip * 10.2 / 13.5, max(1.5, off(tip * 4.5 / 13.5))
+    root, hole = tip * 10.2 / 13.5, max(1.5, off(tip * hole_share))
     pitch = 2 * math.pi / 8
     base, top = 0.62 * pitch / 2, 0.42 * pitch / 2
     pts = []
     for i in range(8):
         a = i * pitch - math.pi / 2
-        for r, t in ((root, a - base), (tip, a - top), (tip, a + top), (root, a + base)):
+        reach = tip - (diagonal if i % 2 else 0)   # diagonal teeth read longer on the grid
+        for r, t in ((root, a - base), (reach, a - top), (reach, a + top), (root, a + base)):
             pts.append((c + off(r * math.cos(t)), c + off(r * math.sin(t))))
     outline = "M" + "L".join(f"{x:g} {y:g}" for x, y in pts) + "Z"
     hub = f"M{c - hole:g} {c:g}A{hole:g} {hole:g} 0 1 1 {c + hole:g} {c:g}A{hole:g} {hole:g} 0 1 1 {c - hole:g} {c:g}Z"
@@ -5078,3 +5086,8 @@ for _name in studio_pxicons.ICONS:
     PRO_DRAWN[_name] = _px_drawn(_name)
     PIXEL_EXACT[_name] = "pixel"
     COLOR_BADGED.pop(_name, None)
+try:
+    from . import studio_pro as _studio_pro
+except ImportError:  # imported on its own (tools/)
+    import studio_pro as _studio_pro  # pylint: disable=import-error
+_studio_pro.EXACT_SPECS.update(PIXEL_EXACT)
