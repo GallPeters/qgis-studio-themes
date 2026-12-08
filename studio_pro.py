@@ -894,6 +894,9 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     # bodies decided pixel by pixel) are drawn exactly as given: no shading,
     # accent boost or exterior outline.
     exact = ['data-line="1"' in tag for _s, _e, tag in leaves]
+    # data-top (studio_pxkit): pixel marks drawn after a label's letters
+    # (a badge arrow and its halo) stay above them.
+    over_text = [i for i, (_s, _e, tag) in enumerate(leaves) if 'data-top="1"' in tag]
     styled = [None if exact[i] else fill for i, fill in enumerate(fills)]
     strokes = [(_attr(tag, "stroke") or "").lower() for _s, _e, tag in leaves]
 
@@ -1015,6 +1018,9 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
                            alpha)
     # Letters (real text) on top, as drawn: the shadow and outlines above
     # repainted the shapes under them.
+    over = np.isin(top, over_text) if over_text else None
+    if over is not None:
+        above = out[over].copy()
     if TEXT.search(svg):
         layers = _letter_layers(LEAF.sub("", svg), size)
         # One move for all of them: the word (its letters may be separate
@@ -1031,6 +1037,8 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
             top_alpha = a + out[..., 3:4] * (1 - a)
             out[..., :3] = (rgb * a + out[..., :3] * out[..., 3:4] * (1 - a)) / np.maximum(top_alpha, 1e-6)
             out[..., 3:4] = top_alpha
+    if over is not None:
+        out[over] = above
     if studio_sharp.ON and studio_sharp.active():
         out = studio_sharp.square_corners(out)
     return out
@@ -1042,7 +1050,197 @@ def finish_icon(svg, size):
     if np is None or not studio_sharp.ON or "<image" not in svg:
         return svg
     image = studio_sharp.pixel_finish(_plain_raster(svg, size))
+    # v1.9 (user, 8.12.2026): no half-transparent pixels: each pixel drawn
+    # or clear (the smoothed rims read soft and blurred).
+    image[..., 3] = _solid_alpha(image[..., 3])
+    image[..., :3] *= image[..., 3:4] > 0
+    spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
+    if spec and spec.split("+")[0] not in EXACT_SPECS:
+        image = _crisp(image)
+    spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
+    if spec and "+" not in spec and spec not in NOT_MIRRORED:
+        image = _symmetric(image)
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+# v1.9 (8.12.2026): drawings meant to be symmetric that came out a pixel or
+# two off (rounding on the grid: bookmark, pins, droplet, star, octagons)
+# are made exactly symmetric. An icon whose shape and colours match its own
+# mirror image (about its own middle) but for a few pixels gets one half
+# mirrored onto the other, the fuller half kept. Badged icons are left alone.
+PALETTE_NEAR = 0.05   # colours closer than this are one colour
+THIN_FROM = 0.2       # a thin line's fainter pixels kept from here (see _solid_alpha)
+SOLID_FROM = 0.5      # alpha at which a pixel is drawn (below: clear)
+MIRROR_SHAPE = 0.03    # at most this share of the drawing's pixels differ (at least 2)
+MIRROR_COLOUR = 0.07   # a pixel differs from its mirror by more than this: it counts as different
+NOT_MIRRORED = frozenset()
+
+
+def _solid_alpha(al):
+    """Each pixel drawn or clear. Drawn from SOLID_FROM; a fainter pixel
+    (from THIN_FROM) stays when it is the stronger of a thin line's two
+    halves (a 1 px line between two pixel rows becomes one solid row, not
+    none), which a smoothed rim never is (its inner neighbour is solid)."""
+    p = np.pad(al, 1)
+    up, down, left, right = p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]
+    peak = ((al >= up) & (al > down)) | ((al >= left) & (al > right))
+    keep = (al >= SOLID_FROM) | ((al >= THIN_FROM) & peak)
+    return np.where(keep, 1.0, 0.0)
+
+
+EXACT_SPECS = set()   # drawn pixel by pixel already (studio_icons fills it): no clean-up
+
+
+_N4 = ((-1, 0), (1, 0), (0, -1), (0, 1))
+_N8 = _N4 + ((-1, -1), (-1, 1), (1, -1), (1, 1))
+
+
+def _blend_of(c, a, b):
+    """t when colour c is t*a + (1-t)*b (within a little), else None."""
+    d = b - a
+    n = float((d * d).sum())
+    if n < 0.004:
+        return None
+    t = float(((c - a) * d).sum()) / n
+    if not 0.12 < t < 0.88 or np.abs(a + t * d - c).max() > 0.045:
+        return None
+    return t
+
+
+def _palette(rgb, on):
+    """The drawing's colours, most used first, colours closer than
+    PALETTE_NEAR taken as one."""
+    q = np.round(rgb[on] * 64) / 64
+    uniq, counts = np.unique(q, axis=0, return_counts=True)
+    palette = []
+    for idx in np.argsort(-counts):
+        c = uniq[idx]
+        if not any(np.abs(c - p).max() < PALETTE_NEAR for p in palette):
+            palette.append(c)
+    return np.array(palette, np.float32)
+
+
+def _crisp(image):
+    """Vector drawings made crisp after their smoothed rims went solid
+    (user, 8.12.2026: mixed pixels in lines, broken diagonal outlines,
+    bumps and bites): near colours made one; a pixel mixed from two of its
+    neighbours' colours (an edge or line smoothed into its neighbour) takes
+    the nearer one; one-pixel bumps on flat edges removed, one-pixel bites
+    filled. Points (arrow tips, V notches) are kept."""
+    z = image.shape[0]
+    on = image[..., 3] > 0.5
+    if not on.any():
+        return image
+    pal = _palette(image[..., :3], on)
+    d = np.abs(image[..., :3][:, :, None, :] - pal[None, None]).max(-1)
+    idx = np.where(on, d.argmin(-1), -1)
+
+    def opaque(y, x):
+        return 0 <= y < z and 0 <= x < z and on[y, x]
+    for _ in range(3):
+        new = idx.copy()
+        changed = False
+        for y in range(z):
+            for x in range(z):
+                if not on[y, x]:
+                    continue
+                c = pal[idx[y, x]]
+                nb = sorted({int(idx[y + dy, x + dx]) for dy, dx in _N8 if opaque(y + dy, x + dx)} - {int(idx[y, x])})
+                best = None
+                for i in range(len(nb)):
+                    for j in range(i + 1, len(nb)):
+                        t = _blend_of(c, pal[nb[i]], pal[nb[j]])
+                        if t is not None:
+                            k = nb[i] if t < 0.5 else nb[j]
+                            err = float(np.abs(pal[k] - c).max())
+                            if best is None or err < best[0]:
+                                best = (err, k)
+                if best is not None:
+                    new[y, x] = best[1]
+                    changed = True
+        idx = new
+        if not changed:
+            break
+    # bumps and bites
+    for y in range(z):
+        for x in range(z):
+            if not on[y, x]:
+                continue
+            nbs = [(dy, dx) for dy, dx in _N8 if opaque(y + dy, x + dx)]
+            n4 = [q for q in nbs if q in _N4]
+            if len(n4) != 1:
+                continue
+            dy, dx = n4[0]
+            if any(q != (dy, dx) and not (q[0] == dy if dy else q[1] == dx) for q in nbs):
+                continue
+            py, px_ = y + dy, x + dx
+            if all(opaque(py + (k if dx else 0), px_ + (0 if dx else k)) for k in (-2, -1, 1, 2)):
+                on[y, x] = False
+    for y in range(z):
+        for x in range(z):
+            if on[y, x]:
+                continue
+            n4 = [q for q in _N4 if opaque(y + q[0], x + q[1])]
+            if len(n4) != 3:
+                continue
+            oy, ox = [q for q in _N4 if q not in n4][0]
+            if not any(opaque(y + oy + (k if ox == 0 else 0), x + ox + (0 if ox == 0 else k)) for k in range(-2, 3)):
+                on[y, x] = True
+                idx[y, x] = min((idx[y + q[0], x + q[1]] for q in n4), key=lambda i: float(pal[i].sum()))
+    out = np.zeros_like(image)
+    out[..., :3] = np.where(on[..., None], pal[np.clip(idx, 0, None)], 0)
+    out[..., 3] = on
+    return out
+
+
+def _mirror_axis(alpha, axis):
+    on = (alpha > 0.5).any(axis=1 - axis)
+    idx = np.nonzero(on)[0]
+    return (idx[0], idx[-1]) if len(idx) else None
+
+
+def _symmetric(image):
+    for axis in (1, 0):  # left/right, then top/bottom
+        span = _mirror_axis(image[..., 3], axis)
+        if span is None:
+            continue
+        a, b = span
+        part = image[:, a:b + 1] if axis == 1 else image[a:b + 1]
+        flip = part[:, ::-1] if axis == 1 else part[::-1]
+        mask, fmask = part[..., 3] > 0.5, flip[..., 3] > 0.5
+        n = int(mask.sum())
+        differ = int((mask ^ fmask).sum())
+        if differ == 0 or differ > max(2, MIRROR_SHAPE * n):
+            if differ:
+                continue
+        both = mask & fmask
+        colour = np.abs(part[..., :3] - flip[..., :3]).max(-1)[both]
+        if differ == 0 and (colour.size == 0 or colour.max() < 0.02):
+            continue  # already symmetric
+        # letters and one-sided details: their pixels differ from the mirror
+        if differ + int((colour > MIRROR_COLOUR).sum()) > max(2, MIRROR_SHAPE * n):
+            continue
+        w = part.shape[1] if axis == 1 else part.shape[0]
+        half = w // 2
+        if axis == 1:
+            first, second = part[:, :half], part[:, w - half:]
+        else:
+            first, second = part[:half], part[w - half:]
+        keep_first = first[..., 3].sum() >= second[..., 3].sum()
+        out = part.copy()
+        if axis == 1:
+            if keep_first:
+                out[:, w - half:] = part[:, :half][:, ::-1]
+            else:
+                out[:, :half] = part[:, w - half:][:, ::-1]
+            image = image.copy(); image[:, a:b + 1] = out
+        else:
+            if keep_first:
+                out[w - half:] = part[:half][::-1]
+            else:
+                out[:half] = part[w - half:][::-1]
+            image = image.copy(); image[a:b + 1] = out
+    return image
 
 
 def crisp_mask(svg, size):

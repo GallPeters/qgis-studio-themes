@@ -5,10 +5,10 @@ import math
 
 try:
     from . import studio_icons as si
-    from .studio_pxkit import G, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set
+    from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set
 except ImportError:  # imported on its own (tools/)
     import studio_icons as si  # pylint: disable=import-error
-    from studio_pxkit import (G, rect_set, disc_set, ring_set, poly_set, capsule_set,  # pylint: disable=import-error
+    from studio_pxkit import (G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set,  # pylint: disable=import-error
                               dilate, head_set)
 
 INK, SLATE, MID, LINE = "#2b3036", "#5d6874", "#8b96a3", "#6b7682"
@@ -18,6 +18,7 @@ GREEN, ORANGE, RED, AMBER, YELLOW = "#5fae5a", "#ec7a2e", "#d9534a", "#e3922f", 
 SAGE, PALE_GREEN, WHITE, GREY = "#a7c19a", "#d6e3cd", "#ffffff", "#9aa5b1"
 SEL = "#f2cf63"
 ICONS = {}
+HALO = "#fefefe"   # white; dark themes swap it for HALO_DARK in svg()
 
 
 def icon(*names):
@@ -30,7 +31,7 @@ def icon(*names):
 
 def halo(g, pix):
     """A 1 px white ring round a mark laid over other shapes."""
-    return g.pixels(dilate(pix) - pix, WHITE)
+    return g.pixels(dilate(pix) - pix, HALO)
 
 
 # ============================================================================ Text
@@ -279,7 +280,7 @@ def _(g):
     g.hl(4, 2, 22, PALE_BLUE).hl(20, 2, 22, PALE_BLUE)
     g.hl(12, 3, 21, BLUE_L)
     n = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
-    g.sq(3, 12, n, BLUE_L).sq(21, 12, n, BLUE_L)
+    g.sq(4, 12, n, BLUE_L).sq(20, 12, n, BLUE_L)
 
 
 @icon("line-dashed")
@@ -438,14 +439,14 @@ def _pencil_px(g, tx, ty, length):
 def _(g):
     _page(g, 2, 17)
     g.hl(8, 5, 11, GREY).hl(12, 5, 11, GREY)
-    _pencil_px(g, 6, 23, 17)
+    _pencil_px(g, 7, 21.5, 13)
 
 
 @icon("file-settings")
 def _(g):
     _page(g, 2, 17)
     g.hl(8, 5, 11, GREY).hl(12, 5, 11, GREY)
-    _gear(g, 16.5, 16.5, 7.5)
+    _gear(g, 16, 16, 6.5)
 
 
 def _gear(g, cx, cy, r):
@@ -559,10 +560,10 @@ def _(g):
 @icon("chart-dots")
 def _(g):
     _axes(g)
-    pts = ((6.5, 15.5), (11.5, 9.5), (16.5, 13.5), (21, 4.5))
+    pts = ((6.5, 16), (11.5, 10), (16, 13.5), (20.5, 5))
     g.seg(pts, BLUE_L, 1)
     for x, y in pts:
-        g.dot(x, y, AMBER, g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 6}))
+        g.dot(x, y, AMBER, g.by({16: 4, 20: 4, 24: 4, 28: 6, 32: 6}))
 
 
 @icon("chart-scatter")
@@ -619,10 +620,10 @@ icon("join-round")(lambda g: _join(g, "round"))
 
 @icon("circle-dashed")
 def _(g):
-    d = g.p(23) - g.p(1)
+    d = g.p(21) - g.p(3)
     g.shape(disc_set(g.c, g.c, d), PALE_BLUE)
     g.rect_px(int(g.c), g.span(12, 1)[0], g.p(21), g.span(12, 1)[1], BLUE_L)
-    g.dot(20.5, 12, AMBER)
+    g.dot(20.5, 12, AMBER, g.by({16: 4, 20: 4, 24: 4, 28: 6, 32: 6}))
     g.vertex(12, 12)
 
 
@@ -710,9 +711,9 @@ icon("current-location")(lambda g: _target(g, BLUE))
 
 @icon("focus-centered")
 def _(g):
-    n = g.by({16: 2, 20: 4, 24: 4, 28: 4, 32: 6})
-    for x in (3, 12, 21):
-        for y in (3, 12, 21):
+    n = g.by({16: 2, 20: 2, 24: 4, 28: 4, 32: 4})
+    for x in (3.5, 12, 20.5):
+        for y in (3.5, 12, 20.5):
             if (x, y) != (12, 12):
                 g.sq(x, y, n, GREY)
     g.sq(12, 12, g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 12}), RED, True)
@@ -732,8 +733,8 @@ def _(g):
     ya, yb, xm = g.span(19, s), g.span(5, s), g.span(12, s)
     g.pixels(rect_set(g.p(4), ya[0], xm[1], ya[1]) | rect_set(xm[0], yb[0], xm[1], ya[1])
              | rect_set(xm[0], yb[0], g.p(20), yb[1]), BLUE_L)
-    d = g.by({16: 6, 20: 6, 24: 8, 28: 8, 32: 10})
-    g.disc(4, 19, d, GREEN).disc(20, 5, d, RED)
+    d = g.by({16: 4, 20: 6, 24: 6, 28: 8, 32: 8})
+    g.disc(4.5, 19.5, d, GREEN).disc(19.5, 4.5, d, RED)
 
 
 @icon("contrast")
@@ -980,7 +981,7 @@ def _move4(g, cx, cy, r, w, col):
 @icon("feat-move")
 def _(g):
     g.box(6, 6, 18, 18, SAGE)
-    _move4(g, 12, 12, 12, g.by({16: 7, 20: 7, 24: 9, 28: 9, 32: 11}), BLUE)
+    _move4(g, 12, 12, 11, g.by({16: 7, 20: 7, 24: 9, 28: 9, 32: 11}), BLUE)
 
 
 def _ring_badge(g, cx, cy):
@@ -1130,7 +1131,7 @@ def _(g):
 def _(g):
     g.units(TAG)
     w = g.by({16: 3, 20: 3, 24: 5, 28: 5, 32: 5})
-    X, Y = g.mid(16.5, 1), g.mid(16.5, 1)
+    X, Y = g.mid(16, 1), g.mid(16, 1)
     R = round(7 * g.k)
     L = (w + 1) // 2
     x, y = int(X), int(Y)
@@ -1189,9 +1190,9 @@ def _(g):
     g.shape(diamond(g.p(1) + gap), "#6193c9")
     g.shape(diamond(g.p(1)), PALE_BLUE)
     d = g.by({16: 10, 20: 12, 24: 14, 28: 16, 32: 18})
-    X = Y = g.px - d / 2
+    X = Y = g.px - 1 - d / 2
     disc = disc_set(X, Y, d)
-    g.pixels(dilate(disc) - disc, WHITE)
+    halo(g, disc)
     g.pixels(disc_set(X, Y, d - 2), WHITE)
     g.pixels(disc - disc_set(X, Y, d - 2), BLUE)
     c = int(X)  # hands: 1 px, from the centre up and to the right
@@ -1289,6 +1290,378 @@ def _tool(name):
 for _n in si.SHAPE_TOOLS:
     ICONS[_n] = _tool(_n)
 
+# ============================================================================ Round of 8.12.2026 (user review)
+TAG_FILL, TAG_INK = "#eccc78", "#26292d"
+GREEN_V = "#3a9a48"
+GLASS = "#dbe8f5"
+ZOOM_BLUE = "#1f5ea8"
+STEEL, GEAR_EDGE = "#c6ccd4", "#66717d"
+MAP_GREEN = "#a9cf98"
+LAYER_GREEN = "#7db46c"
+HALO_DARK = "#202327"   # the halo on dark themes: white glared (user)
+
+
+def _tag_at(g, dx=0, dy=0, fill=TAG_FILL, letters=TAG_INK):
+    """The label tag (studio_icons._label_tag) moved by whole units."""
+    g.units(f'<path d="M{1 + dx} {1.5 + dy}H{17 + dx}L{21.5 + dx} {8 + dy}L{17 + dx} {14.5 + dy}H{1 + dx}Z" '
+            f'fill="{fill}" stroke="#000000"/>' + si._abc(10 + dx, 10.8 + dy, 8, letters))
+
+
+# ---- gear ---------------------------------------------------------------------
+def gear_px(px, corner=None):
+    """An eight-toothed gear decided per size, symmetric about both axes and
+    both diagonals: a round body, a round hole, four straight teeth on the
+    axes and four square blocks on the diagonals, every tooth standing out
+    the same number of pixels (the earlier one: diagonal teeth read longer,
+    a plus)."""
+    c = px // 2
+    T = {16: (8, 5.1, 2.1, 2, 2), 20: (10, 6.3, 2.6, 2, 3), 24: (12, 7.6, 3.1, 3, 3),
+         28: (14, 9.0, 3.7, 3, 4), 32: (16, 10.2, 4.2, 4, 4)}
+    R, rb, rh, half, sq = T[min(T, key=lambda k: abs(k - px))]
+    out = set()
+    for x in range(px):
+        for y in range(px):
+            dx, dy = abs(x + .5 - c), abs(y + .5 - c)
+            r2 = dx * dx + dy * dy
+            if r2 <= rh * rh:
+                continue
+            body = r2 <= rb * rb
+            axis = (dx <= half and dy <= R) or (dy <= half and dx <= R)
+            # diagonal tooth: a square block whose outer corner reaches as far
+            # past the body as the axis teeth do
+            reach = (rb + (R - rb)) / math.sqrt(2) + (corner or .3)
+            diag = reach - sq <= dx <= reach and reach - sq <= dy <= reach
+            if body or axis or diag:
+                out.add((x, y))
+    return out
+
+
+# ---- ring arrows ------------------------------------------------------------
+def _ring_centred(g, cw):
+    """A ring arrow centred in the square, its head included."""
+    n, w = g.ring_n(), g.RING_W
+    d = g.px - 2 - n
+    d -= d % 2
+    top = (g.px - d + n) // 2
+    X = g.px // 2
+    return X, top + d // 2, d, g.ring_arrow_px(X, top + d // 2, d, cw, w, n)
+
+
+@icon("history")
+def _(g):
+    X, Y, d, pix = _ring_centred(g, False)
+    g.pixels(pix, BLUE)
+    a = d // 2 - g.RING_W - g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    g.pixels(rect_set(X - 1, Y - 1 - a, X, Y) | rect_set(X - 1, Y - 1, X - 1 + a - 1, Y), LETTER_INK)
+
+
+@icon("refresh")
+def _(g):
+    n, w = g.ring_n(), g.RING_W
+    d = g.px - 2 * n
+    X = Y = g.px // 2
+    ring = peel(disc_set(X, Y, d), w)
+    L = (w + 2 * n + 1) // 2
+    hd, _ = head_set(X + d / 2 - w / 2, Y, w + 2 * n, "d")
+    arc = {(x, y) for x, y in ring if y < Y and not (x < X and y >= Y - L - 2)}
+    half = arc | hd
+    g.pixels(half | {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in half}, BLUE)
+
+
+# ---- magnifiers ---------------------------------------------------------------
+def _glass(g):
+    """The zoom glass (odd diameter: a 1 px line runs through its middle) and handle."""
+    d = g.by({16: 11, 20: 13, 24: 15, 28: 19, 32: 21})
+    X = Y = g.p(1) + d / 2
+    g.shape(disc_set(X, Y, d), GLASS)
+    t = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    s0 = int(X + d * .36)
+    n2 = g.p(23) - s0 - t + 1
+    g.pixels({(s0 + i + j, s0 + i) for i in range(n2) for j in range(t)}, SLATE)
+    return X, Y, d
+
+
+def _glass_arrow(g, left):
+    X, Y, d = _glass(g)
+    n = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    w, L = 1 + 2 * n, n + 1
+    a = int(d / 2) - 2
+    row = int(Y)
+    x0, x1 = int(X) - a, int(X) + a + 1
+    if left:
+        hd, _ = head_set(Y, x0 + L, w, "l")
+        sh = rect_set(x0 + L, row, x1, row + 1)
+    else:
+        hd, _ = head_set(Y, x1 - L, w, "r")
+        sh = rect_set(x0, row, x1 - L, row + 1)
+    g.pixels(hd | sh, ZOOM_BLUE)
+
+
+icon("zoom-last")(lambda g: _glass_arrow(g, True))
+icon("zoom-next")(lambda g: _glass_arrow(g, False))
+
+
+def _diamond(x0, y0, W, H):
+    cx, cy = x0 + W / 2, y0 + H / 2
+    return {(x, y) for x in range(x0, x0 + W) for y in range(y0, y0 + H)
+            if abs(x + .5 - cx) / (W / 2) + abs(y + .5 - cy) / (H / 2) <= 1.0 + .5 / H}
+
+
+@icon("zoom-layer")
+def _(g):
+    X, Y, d = _glass(g)
+    W = g.by({16: 7, 20: 9, 24: 11, 28: 13, 32: 15})
+    H = (W + 1) // 2
+    gap = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    x0, y0 = int(X - W / 2), int(Y - (H + gap) / 2)
+    g.shape(_diamond(x0, y0 + gap, W, H), LAYER_GREEN)
+    g.shape(_diamond(x0, y0, W, H), YELLOW)
+
+
+# ---- layouts --------------------------------------------------------------------
+@icon("layout-board")
+def _(g):
+    """Layouts (Layout Manager): one layout page behind another, decided per size."""
+    px = g.px
+    o = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    P = px - 2 - o
+    mw = round((P - 4) * .6)
+    mh = P - 7
+    step = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+
+    def page(x0, y0, front):
+        g.shape(rect_set(x0, y0, x0 + P, y0 + P), WHITE)
+        lx = x0 + 2 + mw + 1
+        g.pixels(set().union(*[rect_set(lx, y0 + 2 + i * step, x0 + P - 2, y0 + 3 + i * step) for i in range(3)]), GREY)
+        if front:
+            g.shape(rect_set(x0 + 2, y0 + 2, x0 + 2 + mw, y0 + 2 + mh), MAP_GREEN)
+            g.pixels(rect_set(x0 + 2, y0 + P - 3, x0 + 2 + mw, y0 + P - 2), GREY)
+    page(1 + o, 1, False)
+    page(1, 1 + o, True)
+
+
+# ---- selection, lists -----------------------------------------------------------
+@icon("deselect")
+def _(g):
+    g.box(1, 4, 19, 22, SEL)
+    x = _x_set(g, 19, 5, 4)
+    halo(g, x)
+    g.pixels(x, RED)
+
+
+@icon("list-check")
+def _(g):
+    def check(y):
+        n = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+        vx = g.p(1) + n
+        vy = g.span(y, 1)[1] + n // 2          # the tip: one pixel
+        pix = {(vx - i, vy - i) for i in range(n + 1)} | {(vx + i, vy - i) for i in range(2 * n + 1)}
+        pix |= {(vx - i, vy - i - 1) for i in range(n)} | {(vx + i, vy - i - 1) for i in range(2 * n)}
+        g.pixels(pix, GREEN_V)
+    _bullets(g, check)
+
+
+# ---- labels -----------------------------------------------------------------------
+@icon("label-props")
+def _(g):
+    g.units(TAG)
+    n = g.by({16: 3, 20: 3, 24: 3, 28: 5, 32: 5})
+    for y, kx in ((17.5, 16.5), (21.5, 8.5)):
+        a, b = g.span(y, 1)
+        g.rect_px(g.p(2), a, g.p(22), b, LINE)
+        k0 = g.start(kx, n)
+        g.rect_px(k0, a - n // 2, k0 + n, a - n // 2 + n, BLUE)
+
+
+@icon("label-mask")
+def _(g):
+    """Mask: the label over a road (blue), the road cut away round the label."""
+    _tag_at(g, 0, 4)
+    w = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    x0 = g.start(11, w)
+    top, bot = g.p(5.5), g.p(18.5)
+    g.rect_px(x0, 0, x0 + w, top - 1, BLUE).rect_px(x0, bot + 1, x0 + w, g.px, BLUE)
+
+
+@icon("label-buffer")
+def _(g):
+    """Buffer: "abc" with a white halo round the letters, over the map."""
+    g.box(1, 3, 23, 21, SAGE)
+    halo_txt = si._abc(12, 15.2, 10.5, WHITE).replace(
+        'stroke="none"', 'stroke="#ffffff" stroke-width="2.6" data-min="2" stroke-linejoin="round"')
+    g.units(halo_txt + si._abc(12, 15.2, 10.5, TAG_INK))
+
+
+@icon("label-callout")
+def _(g):
+    """Callout: a yellow label whose wedge points down to the feature's dot."""
+    X0, Y0, X1, Y1 = g.p(7), g.p(2), g.p(23), g.p(15)
+    a, b = g.p(9), g.p(14)
+    tx, ty = g.p(5), g.p(19)
+    wedge = poly_set([(a, Y1 - 1), (b, Y1 - 1), (tx, ty)])
+    g.shape(rect_set(X0, Y0, X1, Y1) | wedge, TAG_FILL)
+    g.units(si._abc(15, 11.4, 8, TAG_INK))
+    g.dot(4, 20, RED, g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 6}))
+
+
+def _pin_px(X, top, d):
+    """A map pin decided per pixel, symmetric about the column boundary X
+    (d even): the round top half of a disc, then 45 degree sides down to a
+    2 px point. No hole."""
+    cy = top + d // 2
+    pix = {(x, y) for x, y in disc_set(X, cy, d) if y < cy}
+    for i in range(d // 2):
+        hw = d // 2 - i
+        pix |= {(x, cy + i) for x in range(X - hw, X + hw)}
+    return pix
+
+
+@icon("label-placement")
+def _(g):
+    _tag_at(g)
+    d = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 12})
+    X = int(g.mid(18.5, d))
+    pin = _pin_px(X, g.px - 1 - d, d)
+    halo(g, pin)
+    g.shape(pin, RED)
+
+
+def _diag_pin(g, tx, ty):
+    """The pushpin at 45 degrees, its point at the unit point (tx, ty)
+    down left: needle, collar, body, cap."""
+    s = math.sqrt(.5)
+
+    def P(u, v):
+        return ((tx + (u + v) * s) * g.k, (ty + (-u + v) * s) * g.k)
+    outline = [(u * 1.1, v * 1.1) for u, v in ((4, -4), (5.5, -4), (5.5, -2), (9, -2), (9, -3.5), (11, -3.5),
+                                               (11, 3.5), (9, 3.5), (9, 2), (5.5, 2), (5.5, 4), (4, 4))]
+    body = poly_set([P(u, v) for u, v in outline])
+    X, Y = int(tx * g.k), int(ty * g.k)
+    n = round(5 * s * g.k)
+    needle = {(X + i, Y - 1 - i) for i in range(n)}
+    return body, needle
+
+
+@icon("label-pinned")
+def _(g):
+    _tag_at(g)
+    body, needle = _diag_pin(g, 10.5, 23.5)
+    halo(g, body | needle)
+    g.pixels(needle, SLATE)
+    g.shape(body, RED)
+
+
+@icon("label-unplaced")
+def _(g):
+    _tag_at(g, 0, 4, RED, "#ffffff")
+
+
+# ---- feature tools ------------------------------------------------------------------
+@icon("feat-split")
+def _(g):
+    """Split: two parts either side of a dashed amber cut; the cut 1 px on a
+    pixel column, the parts mirrored about it (the whole half a pixel left
+    of the middle on even sizes, never the cut off centre)."""
+    px = g.px
+    lc = px // 2 - 1
+    a, gap = g.p(1), g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    top, bot = g.p(3), px - g.p(3)
+    g.shape(rect_set(a, top, lc - gap, bot), SAGE)
+    g.shape(rect_set(lc + 1 + gap, top, 2 * lc + 1 - a, bot), SAGE)
+    y0, y1 = g.p(1), px - g.p(1)
+    dash, space = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4}), g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 2})
+    L = y1 - y0
+
+    def on(t):
+        t = min(t, L - 1 - t)
+        return t % (dash + space) < dash
+    g.pixels({(lc, y) for y in range(y0, y1) if on(y - y0)}, AMBER)
+
+
+@icon("feat-scale")
+def _(g):
+    """Scale: the polygon grown from its old size (dashed) at the lower left,
+    a 45 degree arrow out of its corner (head a right triangle at the tip)."""
+    px = g.px
+    a = g.p(1)
+    s = g.p(16) - a
+    y1 = px - a
+    g.shape(rect_set(a, y1 - s, a + s, y1), SAGE)
+    gs = s // 2 + 1
+    edge = edge_of(SAGE)
+    dash = {(x, y1 - gs) for x in range(a + 1, a + gs) if (x - a) % 3 != 2}
+    dash |= {(a + gs - 1, y) for y in range(y1 - gs, y1 - 1) if (y1 - 1 - y) % 3 != 2}
+    g.pixels(dash, edge)
+    tx, ty = px - 1 - a, a
+    m = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    head = {(tx - i, ty + j) for i in range(m) for j in range(m) if i + j < m}
+    cx, cy = a + s - 1, y1 - s
+    shaft = {(tx - k, ty + k) for k in range(1, tx - cx + 1)}
+    g.pixels(head | shaft, BLUE_L)
+
+
+@icon("eraser")
+def _(g):
+    """An eraser at 45 degrees, centred and symmetric about its long axis
+    (the line x + y = size - 1): a red body, a pale rubber end at the lower left."""
+    px = g.px
+    C = (px - 1) / 2
+    s = math.sqrt(.5)
+    span = (C - .6) / s
+    wh = span * .32
+    lh = span - wh
+
+    def P(u, v):
+        return (C + .5 + (u + v) * s, C + .5 + (-u + v) * s)
+    split = -lh * .3
+    body = poly_set([P(split, -wh), P(lh, -wh), P(lh, wh), P(split, wh)])
+    tip = poly_set([P(-lh, -wh), P(split, -wh), P(split, wh), P(-lh, wh)]) - body
+    g.shape(body, RED)
+    g.shape(tip, "#f2bdb6")
+
+
+# ---- pages and arrows redrawn exactly ------------------------------------------------
+@icon("file")
+def _(g):
+    """A page: white, folded corner, a blue title and three grey lines."""
+    _page(g, 4, 20)
+    g.hl(7.5, 7, 12, BLUE_L, g.by({16: 1, 20: 1, 24: 2, 28: 2, 32: 2}))
+    for y, x1 in ((12, 17), (15.5, 17), (19, 14)):
+        g.hl(y, 7, x1, GREY)
+
+
+@icon("arrows-up-right")
+def _(g):
+    """A 45 degree arrow, symmetric about its axis: a straight shaft of one
+    width all the way, a head with square legs at the tip."""
+    px = g.px
+    a = g.by({16: 1, 20: 1, 24: 1, 28: 2, 32: 2})
+    tx, ty = px - 1 - a, a
+    C = tx + ty
+    m = g.by({16: 9, 20: 11, 24: 13, 28: 15, 32: 17})
+    s = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    head = {(tx - i, ty + j) for i in range(m) for j in range(m) if i + j < m}
+    lo = a - (px - 1 - a)
+    shaft = {(x, y) for x in range(px) for y in range(px) if abs(x + y - C) <= s and lo <= x - y <= tx - ty}
+    g.shape(head | shaft, BLUE)
+
+
+# ---- group of layers (alternative to box-multiple, not mapped yet) ------------------
+@icon("group-layers")
+def _(g):
+    """A group: a frame holding a stack of three layers (blue, green, yellow on top)."""
+    px = g.px
+    g.shape(rect_set(1, 1, px - 1, px - 1), "#e6eef6")
+    W = px - 6
+    W -= 1 - W % 2
+    H = (W + 1) // 2
+    gap = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    x0 = (px - W) // 2
+    y0 = (px - (H + 2 * gap)) // 2
+    for i, col in ((2, "#6193c9"), (1, LAYER_GREEN), (0, YELLOW)):
+        g.shape(_diamond(x0, y0 + i * gap, W, H), col)
+
+
 SPEC_OWN = {"link+down": "link_down", "link+out": "link_out"}
 
 
@@ -1297,5 +1670,5 @@ def svg(name, px, mode="light"):
     ICONS[name](g)
     s = g.svg()
     if mode == "dark":
-        s = s.replace(LETTER_INK, si.THEME_INK["dark"])
+        s = s.replace(LETTER_INK, si.THEME_INK["dark"]).replace(HALO, HALO_DARK)
     return s

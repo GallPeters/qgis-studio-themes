@@ -23,6 +23,7 @@ changelog=
           - Colourful Pro: icons that now show what they do: label mask, transparency, joins, relations, gamma, hillshade, zoom to selection / layer / last / next / native resolution, pan to selection, label move / rotate / properties / placement, move selection to top, decorations, reselect, start georeferencing, lines to polygons and back.
           - Colourful Pro: polygons with holes (add / fill / delete ring, exterior / interior / all rings, inverted polygons) are a square with a square hole.
           - Colourful Pro: 144 icons redrawn pixel by pixel at every size: polygons are squares instead of odd blobs, every line is 1 px, no blurred pixels, symmetric and clearer (text tools, layout, charts, line caps and joins, clocks, chains, labels, shape tools and more).
+          - Colourful Pro: every icon crisper: each pixel solid, one colour per line, exactly symmetric, nothing cut off at the edges; the label tool and Layer Styling tab icons redrawn; dark halos around overlapping marks on dark themes.
 
      ** v1.8 (06.12.2026):
           - New plugin icon: a Q in a full colour wheel, its tail reaching into the centre as in the QGIS logo, on a navy tile with a map grid.
