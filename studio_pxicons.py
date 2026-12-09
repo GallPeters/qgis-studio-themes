@@ -5503,21 +5503,19 @@ except ImportError:  # imported on its own (tools/)
 _R4_EDGE_GREY = _w1("#758292")
 
 
-# ---- 1. pan: explore (a sphere with four arrowheads) --------------------------------------
+# ---- 1. pan: a square with four arrowheads ------------------------------------------------
 @icon("hand-stop")
 def _(g):
-    """Pan (user: like an explore button, flat, no shadow): a blue sphere in
-    the middle with a flat lighter highlight up left, and four slate
-    arrowheads pointing out, a pixel clear of it. Exactly symmetric."""
+    """Pan (round 5, user: a square, not a sphere): a blue square with a pale
+    square inside it (flat), four slate arrowheads pointing out a pixel
+    clear of it. Exactly symmetric."""
     px = g.px
-    d, w = g.by({16: (8, 6), 20: (10, 6), 24: (12, 8), 28: (14, 8), 32: (16, 10)})
+    d, w = g.by({16: (8, 6), 20: (10, 6), 24: (12, 8), 28: (14, 8), 32: (14, 10)})
     c = px // 2
     a = c - d // 2
-    sphere = disc_set(c, c, d)
-    g.shape(sphere, _w3_c("blue", 3), _w3_c("blue", 1))
-    hd = d // 2 + (d // 4) % 2
-    hc = c - d / 2 + 1 + hd / 2
-    g.pixels(disc_set(hc, hc, hd) & g.inside, _w3_c("blue", 5))
+    g.shape(rect_set(a, a, a + d, a + d), _w3_c("blue", 3), _w3_c("blue", 1))
+    i = d // 4
+    g.pixels(rect_set(a + i, a + i, a + d - i, a + d - i), _w3_c("blue", 5))
     heads = (head_set(c, a - 1, w, "u")[0] | head_set(c, a + d + 1, w, "d")[0]
              | head_set(c, a - 1, w, "l")[0] | head_set(c, a + d + 1, w, "r")[0])
     g.shape(heads, _w3_c("slate", 3), _w3_c("slate", 1))
@@ -5602,21 +5600,29 @@ icon("history")(_clock)
 ICONS["layers-source"] = ICONS["database"]
 
 
-# ---- 7. Add Group: lines only -----------------------------------------------------------------
+# ---- 7. groups (Layers panel and Add Group): a small tree --------------------------------
 @icon("group-lines")
 def _(g):
-    """A group in the Layers panel as lines: the group's row (amber), and
-    under it on a 1 px tree its two layers (blue, green)."""
+    """A layer group as the Layers panel shows it (round 5, user: a little
+    more detail, still flat): the group's marker (amber) and its name as a
+    line, a slate tree, under it two layers (blue, green markers) with
+    their names as lines."""
     px = g.px
-    x0 = g.p(2)
-    tx = x0 + 1                                  # the tree's trunk
-    rows = (g.span(4, 1)[0], g.span(12, 1)[0], g.span(20, 1)[0])
-    ind = tx + g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
-    g.rect_px(x0, rows[0], px - g.p(2), rows[0] + 1, _w3_c("amber", 2))
-    g.rect_px(tx, rows[0] + 1, tx + 1, rows[2] + 1, LINE)
-    for y, end, col in ((rows[1], px - g.p(2), _w3_c("blue", 2)), (rows[2], g.p(14), _w3_c("green", 2))):
-        g.rect_px(tx + 1, y, ind, y + 1, LINE)
-        g.rect_px(ind, y, end, y + 1, col)
+    n = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
+    x0 = 1
+    tops = (1, (px - n) // 2, px - 1 - n)
+    xi = x0 + n // 2 + 2                       # the layers' markers, indented
+    tx = x0 + n // 2 - 1                       # the tree's trunk, under the group's marker
+    mid = [t + n // 2 - 1 for t in tops]       # each row's middle (upper of two)
+    g.rect_px(tx, tops[0] + n, tx + 1, mid[2] + 1, LINE)
+    for k, (col, edge) in enumerate(((_w3_c("amber", 4), _w3_c("amber", 1)), (_w3_c("blue", 3), _w3_c("blue", 1)),
+                                     (_w3_c("green", 3), _w3_c("green", 1)))):
+        mx = x0 if k == 0 else xi
+        if k:
+            g.rect_px(tx + 1, mid[k], mx, mid[k] + 1, LINE)
+        g.shape(rect_set(mx, tops[k], mx + n, tops[k] + n), col, edge)
+        end = px - 1 if k < 2 else px - 1 - n
+        g.rect_px(mx + n + 2, mid[k], end, mid[k] + 1, LINE)
 
 
 # ---- 8. Move Feature: the square centred between its four arrowheads ------------------------
@@ -5713,3 +5719,42 @@ def _(g):
 
 
 # ==== round 4 end ====
+
+
+# ==== round 5 start ====
+# Round 5 (9.12.2026, user): the no-symbol polygon hollow with vertex rings
+# (like the line layer), a smoother "no symbols" sign.
+
+@icon("layer-polygon")
+def _(g):
+    """A polygon layer (shown for "No symbols"): its outline only, 1 px in
+    the line layer's slate, a cut corner, a hollow ring on each vertex."""
+    px = g.px
+    d = g.by({16: 5, 20: 5, 24: 5, 28: 7, 32: 7})
+    a, b = d // 2, px - d // 2
+    F = g.by({16: 6, 20: 6, 24: 7, 28: 8, 32: 9})
+    body = _corner_cut(a, a, b, b, F, "tr")
+    line = {(x, y) for x, y in body
+            if any((x + dx, y + dy) not in body for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    ink = LETTER_INK            # light on dark themes, like the line layer (svg())
+    rings, holes = set(), set()
+    for x, y in ((a, a), (b - 1 - F, a), (b - 1, a + F), (b - 1, b - 1), (a, b - 1)):
+        disc = disc_set(x + .5, y + .5, d)
+        holes |= disc - peel(disc, 1)
+        rings |= peel(disc, 1)
+    g.pixels((line - holes) | rings, ink)
+
+
+@icon("circle-off")
+def _(g):
+    """No symbols / none (round 5, user: smoother): a red ring and its slash,
+    2 px (as ring arrows: a 1 px circle reads broken), the slash only inside."""
+    px = g.px
+    d = g.p(23) - g.p(1)
+    disc = disc_set(g.c, g.c, d)
+    ring = peel(disc, 2)
+    inner = disc - ring
+    x0 = min(x for x, _ in disc)
+    slash = {(x0 + i + j, x0 + i) for i in range(px) for j in range(2)} & inner
+    g.pixels(ring | slash, RED)
+# ==== round 5 end ====

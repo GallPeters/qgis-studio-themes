@@ -140,7 +140,7 @@ ICON_MAP = {
     "mIconGeometryCollectionLayer.svg": "shape",
     "mIconFolder.svg": "folder",
     # Layer tree groups: layers held together, like layout Group Items.
-    "mActionFolder.svg": "group-layers",
+    "mActionFolder.svg": "group-lines",
     "mIconFolderOpen.svg": "folder-open",
     "mIconFolderHome.svg": "home",
     "mIconFavorites.svg": "star",
