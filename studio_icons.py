@@ -1507,7 +1507,7 @@ CUSTOM_GLYPHS["layer-point"] = '<path d="M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
-    "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple", "group-lines": "list-tree",
+    "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple", "group-lines": "list-tree", "puzzle~badged": "puzzle",
     "stack-2-small": "stack-2",
     # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
     "system": "cpu",
@@ -4871,6 +4871,10 @@ def _pro_color_px_at(spec, size, scale, width, mode):
 _IMAGE = re.compile(r"<image\b[^>]*/>")
 
 
+# A PRO_DRAWN glyph may have a variant drawn when it carries a badge (name + this).
+BADGED_VARIANT = "~badged"
+
+
 def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
     """render_icon_color_px for a PRO_DRAWN glyph in Colourful Pro."""
     try:
@@ -4878,6 +4882,8 @@ def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
     except ImportError:  # imported on its own (tools/)
         import studio_pro  # pylint: disable=import-outside-toplevel
     drawn = PRO_DRAWN[glyph]
+    if badge and glyph + BADGED_VARIANT in PRO_DRAWN:   # a drawing of its own under a badge (puzzle: no hole)
+        drawn = PRO_DRAWN[glyph + BADGED_VARIANT]
     if badge and badge not in COLOR_BADGE_MARKS:
         # A badge drawn in the accent masks (an active dot): the drawing in
         # the badged place, the hole cut, no dot here. Exact drawings stay
