@@ -1021,12 +1021,14 @@ QHeaderView::section:hover {
 QHeaderView::section:checked {
     color: @text_bright;
 }
-/* Attribute tables read as a calmer data grid: no column grid (rows are
- * told apart by their alternating colours), a firm rule under the header
- * and dim row numbers. QGIS paints the cells itself (a QItemDelegate, which
- * ignores ::item rules), so row lines and a row hover are not possible. */
+/* Attribute tables read as a calm data grid: gentle grid lines between
+ * columns and rows (@grid, like the headers' lines; user, v1.8: without
+ * them the columns ran together), a firm rule under the header and dim row
+ * numbers. QGIS paints the cells itself (a QItemDelegate, which ignores
+ * ::item rules), so a row hover is not possible. */
 QgsAttributeTableView {
-    qproperty-showGrid: false;
+    qproperty-showGrid: true;
+    gridline-color: @grid;
 }
 QgsAttributeTableView > QHeaderView::section:horizontal {
     background-color: @bg_base;

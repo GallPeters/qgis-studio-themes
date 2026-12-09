@@ -4227,28 +4227,29 @@ def _(g):
 
 @icon("bolt")
 def _(g):
-    """A lightning bolt built row by row (round 3, user: "a clean, sharp bolt"):
-    a band W px wide leaning left one column every 3 rows, a jog J rows
-    sticking `out` px to the right, then the lower blade from w0 px down to a
-    1 px point: its right side at 45 degrees, its left side still 3 rows a column."""
+    """A bold lightning bolt (user, v1.8: like a classic filled bolt): a wide
+    band leaning left one column every 2 rows, a wide step J rows sticking
+    `out` px to the right, then the blade: its right side at 45 degrees, its
+    left side (starting `inl` px in from the band's) nearly upright, one
+    column every 4 rows, to a 1 px point under the middle."""
     px = g.px
-    U, J, W, out, w0 = g.by({16: (6, 2, 5, 3, 5), 20: (7, 3, 6, 4, 6), 24: (10, 3, 7, 5, 7),
-                             28: (12, 3, 8, 5, 8), 32: (14, 4, 9, 6, 9)})
-    rows = [(-(y // 3), -(y // 3) + W) for y in range(U)]
+    U, J, W, out, inl = g.by({16: (6, 2, 6, 4, 3), 20: (8, 2, 7, 5, 3), 24: (9, 3, 8, 6, 4),
+                              28: (11, 3, 9, 7, 4), 32: (12, 4, 11, 8, 5)})
+    rows = [(-(y // 2), -(y // 2) + W) for y in range(U)]
     D = rows[-1][1] + out
-    rows += [(-((U + i) // 3), D - i) for i in range(J)]
-    F = D - J - w0
+    rows += [(-((U + i) // 2), D - i) for i in range(J)]
+    F = rows[-1][0] + inl
     k = 0
     while True:
-        lo, hi = F - k // 3, D - J - k
+        lo, hi = F - k // 4, D - J - k
         rows.append((lo, hi))
         if hi - lo <= 1:
             break
         k += 1
-    left, right = min(a for a, _ in rows), max(b for _, b in rows)
+    left, right = min(x for x, _ in rows), max(x for _, x in rows)
     dx = (px - (right - left)) // 2 - left
     dy = (px - len(rows)) // 2
-    g.shape({(x + dx, y + dy) for y, (a, b) in enumerate(rows) for x in range(a, b)}, _W6_A6)
+    g.shape({(x + dx, y + dy) for y, (lo, hi) in enumerate(rows) for x in range(lo, hi)}, _W6_A6)
 
 
 @icon("elev-above")
