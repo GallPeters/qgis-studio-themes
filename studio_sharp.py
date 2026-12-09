@@ -657,16 +657,25 @@ def grid(svg, px):
         k = min(max(math.floor((v - o) * sc), 0), math.ceil(units * sc) - 1)
         return ((k + 0.5) / sc) + o
 
-    def centred(v, c, o):
+    def centred(v, c, o, on_axis):
         # A pixel centre counted from the shape's own centre `c`: points
         # mirrored about it stay mirrored (a triangle's apex stays in the
         # middle of its base); each snapped alone, they rounded one way.
-        cs = math.floor((c - o) * sc) + 0.5
-        # Halves always up: round() went to the even side, which depends
-        # on the shape's centre, so shapes sharing a point (a peak and its
-        # snow) snapped it a pixel apart, and mirrored points stopped
-        # mirroring about cs.
-        k = cs + math.floor((v - o) * sc - cs + 0.5)
+        # Each point's distance from the true centre is rounded the same
+        # way on both sides, so mirrored points stay the same distance
+        # from the axis (rounded from a pixel centre beside the true one,
+        # a 20 and 28 px triangle came out a pixel wider on one side).
+        c_px = (c - o) * sc
+        d = (v - o) * sc - c_px
+        side = 1 if d >= 0 else -1
+        if abs(c_px - round(c_px)) < 0.25 and not on_axis:
+            # Centre on a pixel boundary, no point on it: the axis stays
+            # there, each side half a pixel more than whole pixels.
+            k = round(c_px) + side * (math.floor(abs(d) + 1e-6) + 0.5)
+        else:
+            # A point on the axis (a triangle's apex) needs a pixel centre
+            # there.
+            k = math.floor(c_px) + 0.5 + side * math.floor(abs(d) + 0.5 + 1e-6)
         k = min(max(k, 0.5), math.ceil(units * sc) - 0.5)
         return k / sc + o
 
@@ -707,15 +716,15 @@ def grid(svg, px):
             i = j + 1 if j < n and segs[j][0] == "Z" else j
         return ends
 
-    def end_point(e, other):
+    def end_point(e, other, across_x, across_y):
         """A butt-capped line's end on the pixel boundary along the line
         (its width still centred on a pixel): a pixel centre there pushed
         the end half a pixel further, out through the frame it stops at
         (the ticks on the raster calculator's grid)."""
         if abs(e[0] - other[0]) * sc < 0.05 and abs(e[1] - other[1]) * sc >= 1:
-            return snap(e[0], ox), edge(e[1], oy)
+            return across_x(e[0]), edge(e[1], oy)
         if abs(e[1] - other[1]) * sc < 0.05 and abs(e[0] - other[0]) * sc >= 1:
-            return edge(e[0], ox), snap(e[1], oy)
+            return edge(e[0], ox), across_y(e[1])
         return None
 
     # A drawing mirror-symmetric as a whole (arrow-merge's legs, split and
@@ -790,6 +799,24 @@ def grid(svg, px):
         cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
         if (max(xs) - min(xs)) * sc < 3 and (max(ys) - min(ys)) * sc < 3:
             return m.group(0)
+        on_x = any(abs(x - cx) * sc < 0.25 for x in xs)
+        on_y = any(abs(y - cy) * sc < 0.25 for y in ys)
+        # Only points on a horizontal or vertical straight edge go on the
+        # grid (those edges stay hard and crisp). A point joining nothing
+        # but slanted lines and curves keeps its true place: snapped, a
+        # diagonal's slope and a curve's shape bent by up to half a pixel
+        # and their antialiasing came out uneven, stepped.
+        # Line ends and the corners and tips of straight slanted lines
+        # still go on pixel centres (left off them, an arrowhead's tip
+        # and a triangle's apex went soft and lopsided): only points on a
+        # curve or arc and on no axis-aligned edge stay free.
+        axial, curved = set(), set()
+        for kind, s, e, _data in segs:
+            keys = ((round(s[0], 4), round(s[1], 4)), (round(e[0], 4), round(e[1], 4)))
+            if kind in "LZ" and (abs(e[0] - s[0]) * sc < 0.05 or abs(e[1] - s[1]) * sc < 0.05):
+                axial.update(keys)
+            elif kind in "CA":
+                curved.update(keys)
         out = []
         # Where each point went: a curve's control points move with the
         # end they belong to, so the curve keeps its shape (left behind,
@@ -803,9 +830,21 @@ def grid(svg, px):
             if kind == "Z":
                 out.append("Z")
                 continue
-            ex, ey = (index in ends and end_point(e, ends[index])) or (
-                mirrored(e[0], sym_x, ox) if sym_x is not None else centred(e[0], cx, ox),
-                mirrored(e[1], sym_y, oy) if sym_y is not None else centred(e[1], cy, oy))
+            key = (round(e[0], 4), round(e[1], 4))
+            if key in curved and key not in axial:
+                ex, ey = e
+            else:
+                # The line's width across it rounded like the rest of
+                # the shape (a pixel centre of its own, a straight edge
+                # came out bent where it met the next line).
+                def fx(v):
+                    return mirrored(v, sym_x, ox) if sym_x is not None else centred(v, cx, ox, on_x)
+
+                def fy(v):
+                    return mirrored(v, sym_y, oy) if sym_y is not None else centred(v, cy, oy, on_y)
+                ex, ey = (index in ends and end_point(e, ends[index], fx, fy)) or (
+                    mirrored(e[0], sym_x, ox) if sym_x is not None else centred(e[0], cx, ox, on_x),
+                    mirrored(e[1], sym_y, oy) if sym_y is not None else centred(e[1], cy, oy, on_y))
             if kind in "ML":
                 out.append(f"{kind}{ex:.3f} {ey:.3f}")
             elif kind == "C":
