@@ -5505,27 +5505,26 @@ _R4_EDGE_GREY = _w1("#758292")
 
 
 # ---- 1. pan: a square with four arrowheads ------------------------------------------------
-PAN_ARROW = "#4b535d"                    # dark grey; light grey on dark themes (DARK_SWAP)
-DARK_SWAP[PAN_ARROW] = "#c9cfd6"
+PAN_ARROW = "#7b848f"                    # a mid grey; a soft light grey on dark themes (DARK_SWAP)
+DARK_SWAP[PAN_ARROW] = "#a3acb6"
 
 
 @icon("hand-stop")
 def _(g):
-    """Pan (round 5, user: strong, not pale): a blue square (dark edge, strong
-    fill, a mid-blue square inside), and four grey arrowheads whose bases are
-    as wide as the square, 2 px clear of it. Flat pixels (no lightening);
-    exactly symmetric."""
+    """Pan (user, v1.8): a blue square (a 1 px border round a mid-blue fill)
+    and four soft grey arrowheads, their bases 2 px narrower than the square,
+    2 px clear of it, each ending in a 1 px point. Odd widths, so the icon is
+    centred on a pixel column (exactly symmetric); every tip inside the square."""
     px = g.px
-    d, gap = g.by({16: (6, 2), 20: (8, 2), 24: (10, 2), 28: (12, 2), 32: (14, 2)})
-    c = px // 2
-    a = c - d // 2
-    sq = rect_set(a, a, a + d, a + d)
+    d, gap = g.by({16: (5, 2), 20: (7, 2), 24: (9, 2), 28: (11, 2), 32: (13, 2)})
+    C = px // 2 - 1                      # the middle column and row
+    a, b = C - d // 2, C + d // 2 + 1    # the square's first and past-last pixel
+    sq = rect_set(a, a, b, b)
     edge = peel(sq, 1)
-    i = d // 4
-    inner = rect_set(a + i, a + i, a + d - i, a + d - i)
-    g.pixels(edge, _w3_c("blue", 0)).pixels(sq - edge - inner, _w3_c("blue", 1)).pixels(inner, _w3_c("blue", 3))
-    heads = (head_set(c, a - gap, d, "u")[0] | head_set(c, a + d + gap, d, "d")[0]
-             | head_set(c, a - gap, d, "l")[0] | head_set(c, a + d + gap, d, "r")[0])
+    g.pixels(edge, _w3_c("blue", 1)).pixels(sq - edge, _w3_c("blue", 3))
+    w, cx = d - 2, C + .5
+    heads = (head_set(cx, a - gap, w, "u")[0] | head_set(cx, b + gap, w, "d")[0]
+             | head_set(cx, a - gap, w, "l")[0] | head_set(cx, b + gap, w, "r")[0])
     g.pixels(heads, PAN_ARROW)
 
 
