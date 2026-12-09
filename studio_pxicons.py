@@ -5510,7 +5510,8 @@ def _(g):
     square inside it (flat), four slate arrowheads pointing out a pixel
     clear of it. Exactly symmetric."""
     px = g.px
-    d, w = g.by({16: (8, 6), 20: (10, 6), 24: (12, 8), 28: (14, 8), 32: (14, 10)})
+    # as large as the square allows: the arrowheads' tips on its edge (user: bigger)
+    d, w = g.by({16: (10, 4), 20: (12, 6), 24: (14, 8), 28: (16, 10), 32: (20, 10)})
     c = px // 2
     a = c - d // 2
     g.shape(rect_set(a, a, a + d, a + d), _w3_c("blue", 3), _w3_c("blue", 1))
