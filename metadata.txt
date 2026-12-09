@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=1.9
+version=1.8
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -17,23 +17,21 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v1.9 (08.12.2026):
-          - Plugin icon: the colour wheel flows on into the Q's tail (green above, orange below), the Q a little bigger and the grid a little clearer.
+     ** v1.8 (09.12.2026):
+          - New plugin icon: a Q in a full colour wheel that flows on into its tail (green above, orange below), the tail reaching into the centre as in the QGIS logo, on a navy tile with a clear map grid.
           - Colourful Pro: every arrow is a solid colour arrow (green forward / up / redo / export, orange back / down / undo, blue neutral) instead of a thin line, drawn exactly on the pixel grid and symmetric at every size.
           - Colourful Pro: icons that now show what they do: label mask, transparency, joins, relations, gamma, hillshade, zoom to selection / layer / last / next / native resolution, pan to selection, label move / rotate / properties / placement, move selection to top, decorations, reselect, start georeferencing, lines to polygons and back.
           - Colourful Pro: polygons with holes (add / fill / delete ring, exterior / interior / all rings, inverted polygons) are a square with a square hole.
           - Colourful Pro: 144 icons redrawn pixel by pixel at every size: polygons are squares instead of odd blobs, every line is 1 px, no blurred pixels, symmetric and clearer (text tools, layout, charts, line caps and joins, clocks, chains, labels, shape tools and more).
           - Colourful Pro: every icon crisper: each pixel solid, one colour per line, exactly symmetric, nothing cut off at the edges; the label tool and Layer Styling tab icons redrawn; dark halos around overlapping marks on dark themes.
-          - Colourful Pro: 218 more icons redrawn pixel by pixel (globes, databases, files, tables, field types, arrows, layers and more): no pale double bands or blurred edges, every line 1 px. New group icon (a frame holding stacked layers) for layer groups and Add Group. Icons with an active dot keep their full size. Label icons at 16 and 20 px show two lines instead of unreadable "abc" letters.
-
-     ** v1.8 (06.12.2026):
-          - New plugin icon: a Q in a full colour wheel, its tail reaching into the centre as in the QGIS logo, on a navy tile with a map grid.
+          - Colourful Pro: 218 more icons redrawn pixel by pixel (globes, databases, files, tables, field types, arrows, layers and more): no pale double bands or blurred edges, every line 1 px. New group icon for layer groups and Add Group: a group of layers with its layers on tree branches, as the Layers panel shows it. Icons with an active dot keep their full size. Label icons at 16 and 20 px show two lines instead of unreadable "abc" letters.
+          - Colourful Pro, polished after review: a clean, sharp lightning bolt; a pointed GPS arrow centred in its disc; thinner arrow shafts, undo / redo bands, pencils and hammer handle; the bar of Raise / Lower / Move to Top / Bottom light on dark themes (it vanished); name tags (PG, ORA, LITE, SQL, API, CSV, ZIP...) and speech bubbles with square corners, the bubble's dots centred; a globe in the QGIS Home Page window instead of WWW; a toolbox with a lid; a solid red north arrow; the styling brush whole; a clear puzzle piece; a cloud with lobes; the warning ! centred in its triangle; database drums, maps, open folder, GeoPackage, Python, zoom and colour swatches refined.
           - Browser: GRASS projects and mapsets show the GRASS icon again instead of a plain folder, so they no longer look like the folders listed beside them (issue #9); the open mapset and mapsets in the search path keep their marks.
           - Status bar: the coordinate box no longer hides its first digit or minus sign after the cursor moves (issue #8).
           - Colourful Pro, sharp and on the pixel grid: rounded corners are now pointed 90 degree corners and peaks (mountain tops, tags, brackets, triangles, folders); round things keep their curves (pan hand, magnifier, curved arrows, globes, pins, eye, letters). Line icons stay lines.
           - Colourful Pro: every icon hinted for its size: straight edges exactly on the pixel grid with no half-tone pixels, one blended pixel on slanted and curved edges (no staircase), square corner pixels solid, badges and arrows as crisp as the icons. Clearly sharper on ~96 PPI office monitors.
           - Colourful Pro: one palette (seven colour families and slate, fixed shades), near-black lines in one slate ink, a clear gap between pieces that nearly touched (cut, split), tag letters larger where the tag allows (PG, ORA, WMS...) and never squeezed together.
-          - Colourful Pro: icons keep v1.7's size and margins (none cut at the square's edge); database drums keep their round bottom, padlock shackles their curves, puzzle pieces round knobs and round holes; the Processing toolbox red a touch brighter.
+          - Colourful Pro: icons keep v1.7's size and margins (none cut at the square's edge); database drums keep their round bottom, padlock shackles their curves, puzzle pieces round knobs; the Processing toolbox red a touch brighter.
           - Colourful Pro: inner lines that stop at a frame no longer poke through it as small dark ticks (Raster Calculator, raster grids, tables, databases...); the Georeferencer two pins with large white centres, linked by an arrow.
           - Ribbon: a tab too wide for the window shows arrows at its ends to scroll to the commands that do not fit (the mouse wheel scrolls too).
           - Selected icons (dialog page lists, Layer Styling's rail, trees) keep their own colours: the selection colour stays behind them instead of tinting them green.
