@@ -5504,22 +5504,28 @@ _R4_EDGE_GREY = _w1("#758292")
 
 
 # ---- 1. pan: a square with four arrowheads ------------------------------------------------
+PAN_ARROW = "#4b535d"                    # dark grey; light grey on dark themes (DARK_SWAP)
+DARK_SWAP[PAN_ARROW] = "#c9cfd6"
+
+
 @icon("hand-stop")
 def _(g):
-    """Pan (round 5, user: a square, not a sphere): a blue square with a pale
-    square inside it (flat), four slate arrowheads pointing out a pixel
-    clear of it. Exactly symmetric."""
+    """Pan (round 5, user: strong, not pale): a blue square (dark edge, strong
+    fill, a mid-blue square inside), and four grey arrowheads whose bases are
+    as wide as the square, 2 px clear of it. Flat pixels (no lightening);
+    exactly symmetric."""
     px = g.px
-    # as large as the square allows: the arrowheads' tips on its edge (user: bigger)
-    d, w = g.by({16: (10, 4), 20: (12, 6), 24: (14, 8), 28: (16, 10), 32: (20, 10)})
+    d, gap = g.by({16: (6, 2), 20: (8, 2), 24: (10, 2), 28: (12, 2), 32: (14, 2)})
     c = px // 2
     a = c - d // 2
-    g.shape(rect_set(a, a, a + d, a + d), _w3_c("blue", 3), _w3_c("blue", 1))
+    sq = rect_set(a, a, a + d, a + d)
+    edge = peel(sq, 1)
     i = d // 4
-    g.pixels(rect_set(a + i, a + i, a + d - i, a + d - i), _w3_c("blue", 5))
-    heads = (head_set(c, a - 1, w, "u")[0] | head_set(c, a + d + 1, w, "d")[0]
-             | head_set(c, a - 1, w, "l")[0] | head_set(c, a + d + 1, w, "r")[0])
-    g.shape(heads, _w3_c("slate", 3), _w3_c("slate", 1))
+    inner = rect_set(a + i, a + i, a + d - i, a + d - i)
+    g.pixels(edge, _w3_c("blue", 0)).pixels(sq - edge - inner, _w3_c("blue", 1)).pixels(inner, _w3_c("blue", 3))
+    heads = (head_set(c, a - gap, d, "u")[0] | head_set(c, a + d + gap, d, "d")[0]
+             | head_set(c, a - gap, d, "l")[0] | head_set(c, a + d + gap, d, "r")[0])
+    g.pixels(heads, PAN_ARROW)
 
 
 # ---- 2. open: an open folder, square corners ---------------------------------------------
@@ -5698,25 +5704,30 @@ def _(g):
 
 
 # ---- 12. puzzle: gentle round knobs, matching holes ------------------------------------------------
-@icon("puzzle")
-def _(g):
-    """A puzzle piece (user: gentler knobs, holes on the other sides): a
-    square body; on its top and left a small round knob on a 1 row neck
-    (`_r3_tab`); from 24 px the same shape pushed in as holes on its right
-    and bottom (too busy below that)."""
+def _r5_puzzle(g, hole=True):
+    """A puzzle piece (round 5, user): a large square body, a round knob on
+    its top and left sides standing a little out so it narrows slightly
+    where it joins (a short neck), and one hole at the bottom centre: round
+    at its top, narrower at its opening. Odd body with odd knob (even with
+    even): each centred exactly."""
     px = g.px
-    S, d, neck, nh = g.by({16: (10, 4, 2, 1), 20: (12, 4, 2, 1), 24: (15, 5, 3, 1), 28: (17, 5, 3, 1),
-                           32: (19, 7, 3, 1)})
-    depth = nh + d
-    m = (px - S - depth) // 2
-    X0 = Y0 = m + depth
-    t = _r3_tab(S, d, neck, nh)
-    pix = (rect_set(X0, Y0, X0 + S, Y0 + S) | {(X0 + u, Y0 - 1 - v) for u, v in t}
-           | {(X0 - 1 - v, Y0 + u) for u, v in t})
-    if px >= 24:
-        o = d // 2 + 1     # the holes a little off the lower right corner: a badge there leaves it whole
-        pix -= {(X0 + S - 1 - v, Y0 + u - o) for u, v in t} | {(X0 + u - o, Y0 + S - 1 - v) for u, v in t}
+    S, d, off, ko = g.by({16: (12, 4, 1, 2), 20: (14, 6, 1, 2), 24: (17, 7, 1.5, 2.5), 28: (19, 7, 1.5, 2.5),
+                          32: (23, 9, 1.5, 3.5)})
+    prot = math.ceil(ko + d / 2)
+    m = max(0, (px - S - prot) // 2)
+    X0 = Y0 = m + prot
+    c = X0 + S / 2
+    n = max(d - 4, 2)                         # the necks' and the hole's opening width
+    pix = (rect_set(X0, Y0, X0 + S, Y0 + S)
+           | disc_set(c, Y0 - ko, d) | rect_set(c - n / 2, Y0 - ko, c + n / 2, Y0)
+           | disc_set(X0 - ko, c, d) | rect_set(X0 - ko, c - n / 2, X0, c + n / 2))
+    if hole:
+        pix -= disc_set(c, Y0 + S - off - 2, d - 2) | rect_set(c - n / 2, Y0 + S - off - 2, c + n / 2, Y0 + S)
     g.shape(pix, _w1("#6cbc5c"), _w1("#458738"))
+
+
+icon("puzzle")(_r5_puzzle)
+icon("puzzle~badged")(lambda g: _r5_puzzle(g, hole=False))   # under a badge: no hole beside the badge's cut
 
 
 # ==== round 4 end ====
