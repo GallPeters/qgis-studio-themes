@@ -11,15 +11,19 @@ through body_at: studio_pixel's placement on the 24 unit grid, plus
 data-min="N" (a stroke or filled rect at least N px), rect rx scaled and dash
 lengths of at least 1 px.
 """
+import colorsys
 import math
+import os
 import re
 
 try:
     from . import studio_pixel as sp_px
     from . import studio_pro as sp
+    from . import studio_sharp as sp_sharp
 except ImportError:  # imported on its own (tools/)
     import studio_pixel as sp_px  # pylint: disable=import-error
     import studio_pro as sp  # pylint: disable=import-error
+    import studio_sharp as sp_sharp  # pylint: disable=import-error
 
 _fmt, _ATTR, _TAG = sp_px._fmt, sp_px._ATTR, sp_px._TAG  # pylint: disable=protected-access
 
@@ -94,6 +98,40 @@ def f(v):
 
 def edge_of(col):
     return sp._exterior_color(sp.soften(col))
+
+
+# ---- round 4 (user, 9.12.2026) ---------------------------------------------------
+# Body edges one palette step lighter and deep fills a step lighter at every
+# size (small icons read too dark on a 14" laptop); at 32 px lines inside
+# bodies a step lighter. Edges stay 1 px (a 2 px edge at 32 px was tried and
+# dropped, user 9.12.2026). STUDIO_PX_ROUND4=0 turns these off (previews).
+_R4 = os.environ.get("STUDIO_PX_ROUND4", "1") != "0"
+EDGE_STEP = 0.12 if _R4 else 0.0     # studio_sharp.LIGHT steps are 0.12 apart
+THICK_FROM = 10 ** 6   # px: bodies would get a 2 px edge from this size (tried at 32, user: keep 1 px)
+LINE_FROM = 32 if _R4 else 10 ** 6   # px: lines inside bodies a step lighter from this size
+LINE_STEP = 0.12 if _R4 else 0.0     # lines inside bodies, from THICK_FROM
+EDGE_TOP = 0.56   # edges never lighter than this: white and pale bodies keep a clear edge
+DEEP_BELOW = 0.47 if _R4 else 0.0    # body fills darker than this (after the palette) a step lighter
+
+
+def _hls(col):
+    return colorsys.rgb_to_hls(*(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+
+
+def lighter(col, step, below=None, top=1.0):
+    """`col` `step` lighter (HLS), kept a step darker than `below` (a fill)
+    and at most `top` light."""
+    if not step or not col.startswith("#") or len(col) != 7:
+        return col
+    h, l, s = _hls(col)  # noqa: E741
+    l2 = l + step
+    if below:
+        l2 = min(l2, _hls(below)[1] - 0.12)
+    l2 = min(l2, top)
+    if l2 <= l:
+        return col
+    r, g, b = colorsys.hls_to_rgb(h, min(l2, 0.97), s)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
 
 
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -256,6 +294,7 @@ class G:
         self.out = []
         self.text = False   # letters drawn: later pixel marks go above them (data-top)
         self.inside = set()  # the last body's fill pixels (where small "abc" lines go)
+        self.under = {}      # pixel -> the body fill drawn there (round 4: lines inside bodies)
 
     def by(self, table):
         return table[self.px] if self.px in table else table[min(table, key=lambda s: abs(s - self.px))]
@@ -294,6 +333,12 @@ class G:
                 rows.setdefault(y, set()).add(x)
             else:
                 DROPPED.append((self.px, x, y, col))
+        if (line and self.px >= LINE_FROM and LINE_STEP and col not in (WHITE, "#fefefe")
+                and pix and not getattr(self, "_in_shape", False)):
+            fills = [self.under[p] for p in pix if p in self.under]
+            if len(fills) >= .7 * len(pix):
+                below = max(set(fills), key=fills.count)
+                col = lighter(col, LINE_STEP, below)
         d = []
         for y, xs in sorted(rows.items()):
             xs = sorted(xs)
@@ -310,11 +355,27 @@ class G:
         return self
 
     def shape(self, pix, col, edge=None):
-        """A body: its fill, and a 1 px edge in its own darker shade."""
+        """A body: its fill, and an edge in its own darker shade: 1 px, 2 px
+        at THICK_FROM when that leaves most of the body filled (round 4);
+        the edge EDGE_STEP lighter than before, still darker than the fill."""
+        if DEEP_BELOW and col.startswith("#") and _hls(sp_sharp.palette(col[1:]))[1] < DEEP_BELOW:
+            col = lighter(col, EDGE_STEP)   # deep fills (type tags, slate) one step lighter
         e = edge_set(pix)
+        if self.px >= THICK_FROM:
+            e2 = peel(pix, 2)
+            if len(pix - e2) >= .45 * len(pix):
+                e = e2
         self.inside = pix - e
+        edge = lighter(edge or edge_of(col), EDGE_STEP, col, EDGE_TOP)
+        self._in_shape = True
         self.pixels(pix - e, col)
-        return self.pixels(e, edge or edge_of(col))
+        self.pixels(e, edge)
+        self._in_shape = False
+        for p in pix - e:
+            self.under[p] = col
+        for p in e:
+            self.under.pop(p, None)
+        return self
 
     def rect_px(self, x0, y0, x1, y1, fill, outline=False):
         if outline:

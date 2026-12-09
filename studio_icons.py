@@ -89,7 +89,7 @@ ICON_MAP = {
     "mActionNewMeshLayer.svg": "mesh-tin+star",
     "mActionNewVirtualLayer.svg": "sql-raised+star",
     # ---- Layers panel -----------------------------------------------------
-    "mActionAddGroup.svg": "group-layers+plus",
+    "mActionAddGroup.svg": "group-lines+plus",
     "mActionRemoveLayer.svg": "stack-2+x",
     "mActionDuplicateLayer.svg": "copy",
     "mActionShowAllLayers.svg": "eye",
@@ -1507,7 +1507,7 @@ CUSTOM_GLYPHS["layer-point"] = '<path d="M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0
 # Glyphs drawn only for Colourful Pro (PRO_DRAWN): the line drawing used
 # by the other styles (Monochrome, the fallback's outlines).
 GLYPH_ALIASES = {
-    "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple",
+    "label-buffer": "border-outer", "label-callout": "message", "label-pinned": "pin", "group-layers": "box-multiple", "group-lines": "list-tree",
     "stack-2-small": "stack-2",
     # The icon audit's GIS drawings (studio_icons PRO_DRAWN).
     "system": "cpu",

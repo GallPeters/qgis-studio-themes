@@ -593,6 +593,11 @@ class _Button(QToolButton):
         self._placeholder = QIcon(pixmap)
         self.setIcon(self._placeholder)
 
+    def set_fallback_icon(self, icon):
+        """An icon for an action without one, kept when the action changes."""
+        self._placeholder = icon
+        self.setIcon(icon)
+
     def set_label(self, label):
         self._label = label
         if label:
@@ -1026,6 +1031,7 @@ class StudioRibbon(QObject):
                         self._named.setdefault(toolbar, set()).update(names or ())
         # Names already on the ribbon while a page is built (see _covered).
         self._covered = set()
+        self._on_toolbars = set()   # every toolbar action (see _build_page)
         # Widgets borrowed from toolbars: [(widget, toolbar, action)].
         self._borrowed = []
         # Action visibility as last seen, by C++ object (ActionChanged is
@@ -1392,6 +1398,9 @@ class StudioRibbon(QObject):
         # what this page shows already.
         self._covered = self._placed_names | set(SKIPPED_MENU_ITEMS) | {
             a.objectName() for t in all_toolbars for a in t.actions() if a.objectName()}
+        # Every toolbar action by C++ object: plugins often leave their
+        # actions unnamed (issue #10).
+        self._on_toolbars = {sip.unwrapinstance(a) for t in all_toolbars for a in t.actions() if not a.isSeparator()}
         seen = set()
         for group in groups:
             widget = self._group(content, group, toolbars, seen)
@@ -1442,7 +1451,8 @@ class StudioRibbon(QObject):
                         continue
                     for action in menu.actions():
                         if (action.isSeparator() or isinstance(action, QWidgetAction)
-                                or _key(action) in self._covered or sip.unwrapinstance(action) in seen):
+                                or _key(action) in self._covered or sip.unwrapinstance(action) in seen
+                                or self._all_on_toolbars(action)):
                             continue
                         found.append((action, None))
                 continue
@@ -1632,10 +1642,43 @@ class StudioRibbon(QObject):
         self._style(button, kind, LABELS_BY_NAME.get(_key(action)) or clean(action.text()))
         return button
 
+    def _all_on_toolbars(self, action):
+        """True for a submenu (a plugin's, in the Web, Database... menus)
+        whose every command already has a button from a toolbar, so the
+        ribbon does not show the plugin twice (issue #10)."""
+        menu = menu_of(action)
+        if menu is None or sip.isdeleted(menu):
+            return False
+        items = [a for a in menu.actions() if not a.isSeparator()]
+        if not items:
+            return False
+        for item in items:
+            if menu_of(item) is not None:
+                if not self._all_on_toolbars(item):
+                    return False
+            elif not (sip.unwrapinstance(item) in self._on_toolbars
+                      or (item.objectName() and item.objectName() in self._covered)):
+                return False
+        return True
+
+    @staticmethod
+    def _menu_icon(menu):
+        """The first icon among a menu's commands (a plugin's own icon), or None."""
+        for item in menu.actions():
+            if not item.isSeparator() and not item.icon().isNull():
+                return item.icon()
+        return None
+
     def _give_icon(self, button, action, kind):
         """A command QGIS gives no icon (most only in its menus): one of the
-        theme's (ICON_FALLBACKS), or an empty one keeping labels in line."""
+        theme's (ICON_FALLBACKS); a plugin's icon-less submenu, its first
+        command's icon (issue #10); or an empty one keeping labels in line."""
         menu = menu_of(action)
+        if menu is not None and _key(action) not in ICON_FALLBACKS and not sip.isdeleted(menu):
+            icon = self._menu_icon(menu)
+            if icon is not None:
+                button.set_fallback_icon(icon)
+                return
         name = ICON_FALLBACKS.get(_key(action)) or (
             GENERIC_MENU_ICON if menu is not None else None)
         if name is not None and self._icons is not None and self._icons.adopt(action, name):

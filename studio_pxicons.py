@@ -1116,7 +1116,7 @@ TAG = si._label_tag("#eccc78")
 
 @icon("label-eye")
 def _(g):
-    g.units(TAG)
+    _tag_at(g)
     X0, X1 = g.p(7), g.p(23)
     cy = g.mid(18, 2)
     W = X1 - X0
@@ -1130,7 +1130,7 @@ def _(g):
 
 @icon("label-move")
 def _(g):
-    g.units(TAG)
+    _tag_at(g)
     w = g.by({16: 3, 20: 3, 24: 5, 28: 5, 32: 5})
     X, Y = g.mid(16, 1), g.mid(16, 1)
     R = round(7 * g.k)
@@ -1145,13 +1145,13 @@ def _(g):
 
 @icon("label-rotate")
 def _(g):
-    g.units(TAG)
+    _tag_at(g)
     _ring_badge(g, 17, 17)
 
 
 @icon("label-props")
 def _(g):
-    g.units(TAG)
+    _tag_at(g)
     n = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
     a, b = g.span(16.5, 1), g.span(21, 1)
     sl = rect_set(g.p(6), a[0], g.p(23), a[1]) | rect_set(g.p(6), b[0], g.p(23), b[1])
@@ -1465,7 +1465,7 @@ def _(g):
 # ---- labels -----------------------------------------------------------------------
 @icon("label-props")
 def _(g):
-    g.units(TAG)
+    _tag_at(g)
     n = g.by({16: 3, 20: 3, 24: 3, 28: 5, 32: 5})
     for y, kx in ((17.5, 16.5), (21.5, 8.5)):
         a, b = g.span(y, 1)
@@ -4941,7 +4941,8 @@ def _(g):
     """API: a blue tag across the square, white letters."""
     x0, y0, x1, y1 = g.by({16: (1, 3, 15, 13), 20: (1, 4, 19, 16), 24: (2, 6, 22, 19), 32: (2, 7, 30, 25)})
     g.shape(rect_set(x0, y0, x1, y1), _w3_c("blue", 2), _w3_c("blue", 0))   # square corners (round 3)
-    g.units(si._letters("API", 11, 16.2, "#ffffff"))
+    u = 24 / g.px     # round 4: the letters centred on the tag (they sat a unit left)
+    g.units(si._letters("API", 11, round((y0 + y1) / 2 * u + .36 * 11, 2), "#ffffff", x=round((x0 + x1) / 2 * u, 2)))
 
 
 # ---- signs ------------------------------------------------------------------------
@@ -5487,3 +5488,228 @@ def _(g):
     pix = rect_set(X0, Y0, X0 + S, Y0 + S) | {(X0 + u, Y0 - 1 - v) for u, v in t} | {(X0 - 1 - v, Y0 + u) for u, v in t}
     g.shape(pix, _w1("#6cbc5c"), _w1("#458738"))
 # ==== round 3 end ====
+
+
+# ==== round 4 start ====
+# Round 4 (9.12.2026, the user's review of v1.8 in QGIS). New drawings for:
+# pan hand, open folder, home, deselect, history (a plain clock), clock
+# ticks, list by data source, Add Group (lines), Move Feature, label
+# tickets (no "abc": two soft lines), New Map View's pin, puzzle, API.
+try:
+    from .studio_pxkit import abc_lines as _r4_lines
+except ImportError:  # imported on its own (tools/)
+    from studio_pxkit import abc_lines as _r4_lines  # pylint: disable=import-error
+
+_R4_EDGE_GREY = _w1("#758292")
+
+
+# ---- 1. pan: explore (a sphere with four arrowheads) --------------------------------------
+@icon("hand-stop")
+def _(g):
+    """Pan (user: like an explore button, flat, no shadow): a blue sphere in
+    the middle with a flat lighter highlight up left, and four slate
+    arrowheads pointing out, a pixel clear of it. Exactly symmetric."""
+    px = g.px
+    d, w = g.by({16: (8, 6), 20: (10, 6), 24: (12, 8), 28: (14, 8), 32: (16, 10)})
+    c = px // 2
+    a = c - d // 2
+    sphere = disc_set(c, c, d)
+    g.shape(sphere, _w3_c("blue", 3), _w3_c("blue", 1))
+    hd = d // 2 + (d // 4) % 2
+    hc = c - d / 2 + 1 + hd / 2
+    g.pixels(disc_set(hc, hc, hd) & g.inside, _w3_c("blue", 5))
+    heads = (head_set(c, a - 1, w, "u")[0] | head_set(c, a + d + 1, w, "d")[0]
+             | head_set(c, a - 1, w, "l")[0] | head_set(c, a + d + 1, w, "r")[0])
+    g.shape(heads, _w3_c("slate", 3), _w3_c("slate", 1))
+
+
+# ---- 2. open: an open folder, square corners ---------------------------------------------
+@icon("folder-open")
+def _(g):
+    """The folder's back with its tab, the front flap open towards the viewer:
+    a parallelogram whose sides slope 2 rows a column, its bottom on the
+    back's bottom, its top reaching the right edge. Square corners."""
+    px = g.px
+    x0, x1 = 1, px - 1
+    y0, y1 = g.p(3), px - g.p(3)
+    tw = g.by({16: 6, 20: 7, 24: 8, 28: 10, 32: 11})
+    th = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    fh = g.by({16: 7, 20: 9, 24: 11, 28: 13, 32: 15})
+    s = (fh - 1) // 2
+    tab = {(x, y) for y in range(y0, y0 + th + 1) for x in range(x0, x0 + tw + (y - y0))}
+    g.shape(rect_set(x0, y0 + th, x1 - s, y1) | tab, _W6_A7, _W6_A38)
+    fy = y1 - fh
+    front = {(x, y) for y in range(fy, y1) for x in range(x0 + (y1 - 1 - y) // 2, x1 - s + (y1 - 1 - y) // 2)}
+    g.shape(front, _W6_A6, _W6_A38)
+
+
+# ---- 3. home: a roof as tall as the walls ------------------------------------------------
+@icon("home")
+def _(g):
+    """A house: a red 45 degree roof across the whole width (as tall as the
+    walls below it), white walls under its eaves, a grey door."""
+    px = g.px
+    m = 1                         # a pixel clear of the square's sides
+    c = px // 2
+    top = 0 if px < 24 else 1
+    K = c - m                     # roof rows: the 2 px apex widens a pixel each side a row
+    roof = {(x, top + k) for k in range(K) for x in range(c - 1 - k, c + 1 + k)}
+    e = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    wall = rect_set(m + e, top + K - 1, px - m - e, px - 1)
+    g.shape(wall, WHITE, _R4_EDGE_GREY)
+    g.shape(roof, _w1("#c75a52"), _w1("#8f352f"))
+    dw = g.by({16: 2, 20: 4, 24: 4, 28: 6, 32: 6})
+    dh = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    g.shape(rect_set(c - dw // 2, px - 1 - dh, c + dw // 2, px - 1), _w1("#96a0ad"), _w1("#596571"))
+
+
+# ---- 4. deselect: the X inside the square --------------------------------------------------
+@icon("deselect")
+def _(g):
+    """The selection (a yellow square, centred like Select's) crossed out by a
+    red X wholly inside it, 1 px lines corner to corner with a margin."""
+    px = g.px
+    a = g.p(2)
+    b = px - a
+    g.shape(rect_set(a, a, b, b), SEL)
+    mg = g.by({16: 3, 20: 4, 24: 5, 28: 6, 32: 7})
+    L = b - a - 2 * mg
+    x = {(a + mg + i, a + mg + i) for i in range(L)} | {(b - 1 - mg - i, a + mg + i) for i in range(L)}
+    g.pixels(x, _w1("#a63e37"))   # a deep red: a 1 px X reads on yellow
+
+
+# ---- 5 and 11. clocks: hour ticks; history is a plain clock ------------------------------
+def _clock(g):  # noqa: F811 (replaces the earlier one: ticks at 12, 3, 6 and 9)
+    d = g.p(23) - g.p(1)
+    g.pixels(disc_set(g.c, g.c, d - 2 * g.T), WHITE)
+    ring = ring_set(g.c, g.c, d, g.T)
+    g.pixels(ring, BLUE)
+    x0 = int(g.c - g.T // 2)                 # the hands' column and row
+    ys = [y for x, y in ring if x == x0]
+    lo, hi = min(ys) + 1, max(ys) - 1          # the face's first and last rows on that column
+    n = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    ticks = (rect_set(x0, lo, x0 + 1, lo + n) | rect_set(x0, hi - n + 1, x0 + 1, hi + 1)
+             | rect_set(lo, x0, lo + n, x0 + 1) | rect_set(hi - n + 1, x0, hi + 1, x0 + 1))
+    g.pixels(ticks, BLUE)
+    _clock_hands(g)
+
+
+icon("clock")(_clock)
+icon("history")(_clock)
+
+
+# ---- 6. list by data source: the database drum ---------------------------------------------
+ICONS["layers-source"] = ICONS["database"]
+
+
+# ---- 7. Add Group: lines only -----------------------------------------------------------------
+@icon("group-lines")
+def _(g):
+    """A group in the Layers panel as lines: the group's row (amber), and
+    under it on a 1 px tree its two layers (blue, green)."""
+    px = g.px
+    x0 = g.p(2)
+    tx = x0 + 1                                  # the tree's trunk
+    rows = (g.span(4, 1)[0], g.span(12, 1)[0], g.span(20, 1)[0])
+    ind = tx + g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    g.rect_px(x0, rows[0], px - g.p(2), rows[0] + 1, _w3_c("amber", 2))
+    g.rect_px(tx, rows[0] + 1, tx + 1, rows[2] + 1, LINE)
+    for y, end, col in ((rows[1], px - g.p(2), _w3_c("blue", 2)), (rows[2], g.p(14), _w3_c("green", 2))):
+        g.rect_px(tx + 1, y, ind, y + 1, LINE)
+        g.rect_px(ind, y, end, y + 1, col)
+
+
+# ---- 8. Move Feature: the square centred between its four arrowheads ------------------------
+@icon("feat-move")
+def _(g):
+    px = g.px
+    s = g.by({16: 6, 20: 8, 24: 10, 28: 12, 32: 12})
+    w = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 10})
+    a = (px - s) // 2
+    g.shape(rect_set(a, a, a + s, a + s), SAGE)
+    c = px / 2
+    heads = (head_set(c, a - 1, w, "u")[0] | head_set(c, a + s + 1, w, "d")[0]
+             | head_set(c, a - 1, w, "l")[0] | head_set(c, a + s + 1, w, "r")[0])
+    g.pixels(heads, BLUE)
+
+
+# ---- 9 and 14. label tickets: no letters, two soft lines ---------------------------------------
+TICKET_FILL, TICKET_EDGE, TICKET_LINE = _w3_c("amber", 4), _w3_c("amber", 1), _w3_c("amber", 1)
+
+
+def _r4_ticket(g, x0, t, x1, b, fill=TICKET_FILL, edge=TICKET_EDGE, ink=TICKET_LINE):
+    """A label ticket in columns [x0, x1), rows t..b: a body with a pointed
+    right end (its sides 2 rows a column; b - t made odd so the point is two
+    rows, not a 1 px nub), two 1 px lines centred in it."""
+    if (b - t) % 2 == 0:
+        b -= 1
+    xb = x1 - 1 - (b - t) // 4
+    pix = _w3_tag_set(x0, xb, t, b)
+    g.shape(pix, fill, edge)
+    inside = g.inside - {(x, y) for x, y in g.inside if x > xb - 1}
+    g.pixels(_r4_lines(inside, g.px), ink)
+    return pix
+
+
+def _tag_at(g, dx=0, dy=0, fill=TAG_FILL, letters=TAG_INK):  # noqa: F811 (replaces the abc tag)
+    """The label ticket where the old tag stood (units 1..21.5 x 1.5..14.5),
+    moved by whole units; red (Unplaced) with light lines."""
+    red = fill != TAG_FILL
+    _r4_ticket(g, g.p(1 + dx), g.p(1.5 + dy), g.p(22 + dx), g.p(14.5 + dy) - 1,
+               fill if red else TICKET_FILL, edge_of(fill) if red else TICKET_EDGE,
+               _w3_c("red", 5) if red else TICKET_LINE)
+
+
+@icon("abc")
+def _(g):
+    """Labels: the ticket as large as the square allows."""
+    px = g.px
+    m = 0 if px < 24 else 1
+    t, b = g.by({16: (2, 14), 20: (2, 18), 24: (3, 21), 28: (3, 25), 32: (4, 28)})
+    _r4_ticket(g, m, t, px - m, b)
+
+
+@icon("label-callout")
+def _(g):
+    """Callout: a yellow label whose wedge points down to the feature's dot; two lines in it."""
+    X0, Y0, X1, Y1 = g.p(7), g.p(2), g.p(23), g.p(15)
+    a, b = g.p(9), g.p(14)
+    tx, ty = g.p(5), g.p(19)
+    wedge = poly_set([(a, Y1 - 1), (b, Y1 - 1), (tx, ty)])
+    g.shape(rect_set(X0, Y0, X1, Y1) | wedge, TICKET_FILL, TICKET_EDGE)
+    g.pixels(_r4_lines(g.inside & rect_set(X0, Y0, X1, Y1 - 1), g.px), TICKET_LINE)
+    g.dot(4, 20, RED, g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 6}))
+
+
+# ---- 10. New Map View: the pin up right, clear of the badge -------------------------------------
+@icon("map-2")
+def _(g):
+    px = g.px
+    under = _w1_map(g, 0, g.p(5), g.p(20), g.p(23))
+    d = g.by({16: 7, 20: 9, 24: 9, 28: 11, 32: 11})
+    _w1_pin(g, px - 1 - d // 2, 0, d, under)
+
+
+# ---- 12. puzzle: gentle round knobs, matching holes ------------------------------------------------
+@icon("puzzle")
+def _(g):
+    """A puzzle piece (user: gentler knobs, holes on the other sides): a
+    square body; on its top and left a small round knob on a 1 row neck
+    (`_r3_tab`); from 24 px the same shape pushed in as holes on its right
+    and bottom (too busy below that)."""
+    px = g.px
+    S, d, neck, nh = g.by({16: (10, 4, 2, 1), 20: (12, 4, 2, 1), 24: (15, 5, 3, 1), 28: (17, 5, 3, 1),
+                           32: (19, 7, 3, 1)})
+    depth = nh + d
+    m = (px - S - depth) // 2
+    X0 = Y0 = m + depth
+    t = _r3_tab(S, d, neck, nh)
+    pix = (rect_set(X0, Y0, X0 + S, Y0 + S) | {(X0 + u, Y0 - 1 - v) for u, v in t}
+           | {(X0 - 1 - v, Y0 + u) for u, v in t})
+    if px >= 24:
+        o = d // 2 + 1     # the holes a little off the lower right corner: a badge there leaves it whole
+        pix -= {(X0 + S - 1 - v, Y0 + u - o) for u, v in t} | {(X0 + u - o, Y0 + S - 1 - v) for u, v in t}
+    g.shape(pix, _w1("#6cbc5c"), _w1("#458738"))
+
+
+# ==== round 4 end ====
