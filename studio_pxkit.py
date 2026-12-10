@@ -387,6 +387,25 @@ def aa_split(svg_text, px):
     return rest
 
 
+def _grow(a, b, r):
+    """b (a table's largest size's value) for a size r times that size, value
+    by value (tuples and lists element-wise; anything else as b): a value
+    that grew from a (the size before) grows in proportion; one that stayed
+    (1 px lines, gaps) or shrank (margins) stays."""
+    if isinstance(b, (tuple, list)) and isinstance(a, (tuple, list)) and len(a) == len(b):
+        return type(b)(_grow(x, y, r) for x, y in zip(a, b))
+    if isinstance(b, bool) or not isinstance(b, (int, float)) or not isinstance(a, (int, float)):
+        return b
+    if abs(b) <= abs(a):
+        return b
+    v = b * r
+    if isinstance(b, float):
+        return v
+    if (b - a) % 2 == 0:            # an even step keeps the parity (odd widths stay centred)
+        return b + 2 * int(round((v - b) / 2))
+    return int(round(v))
+
+
 class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
@@ -398,7 +417,18 @@ class G:
         self.under = {}      # pixel -> the body fill drawn there (round 4: lines inside bodies)
 
     def by(self, table):
-        return table[self.px] if self.px in table else table[min(table, key=lambda s: abs(s - self.px))]
+        if self.px in table:
+            return table[self.px]
+        keys = sorted(k for k in table if isinstance(k, int))
+        if len(keys) >= 2 and self.px > keys[-1]:
+            # Past the table's largest size (the ribbon's large buttons:
+            # 44 px at QGIS icon size 32, 64 at 48): the values that grow
+            # with the size grow in proportion, so the drawing fills its
+            # square like the others instead of staying the largest size's
+            # drawing in a bigger square (Pan, Attribute Table, Plugins).
+            k0, k1 = keys[-2], keys[-1]
+            return _grow(table[k0], table[k1], self.px / k1)
+        return table[min(table, key=lambda s: abs(s - self.px))]
 
     # ---- placing ------------------------------------------------------------
     def sym(self, v):

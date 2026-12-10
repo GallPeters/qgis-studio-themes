@@ -18,6 +18,7 @@ icon=icon.png
 changelog=
 
      ** v1.9 (10.12.2026):
+          - Colourful Pro: filled areas have a very subtle shading with the light from the top left (a little lighter at the top, darker at the bottom), and from 32 px a solid shadow along their bottom and right edges; shapes, lines and spacing are unchanged.
           - Colourful Pro: curves, circles and slanted edges are smoothly anti-aliased at every size and screen scale, while straight horizontal and vertical lines and square corners stay sharp on the pixel grid and every line keeps its 1 px weight.
           - Colourful Pro: every arrowhead ends in a sharp 1 px point (no flat tips); ring arrow heads (refresh, rotate, reselect) wider, with more room between each refresh head and the other arrow's tail.
           - Colourful Pro: the eye has more detail (an iris rim, a lighter ring round the pupil, a catchlight); the map pin is redrawn with its white hole exactly centred.
