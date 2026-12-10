@@ -208,10 +208,36 @@ def dilate(pix):
     return pix | {(x + dx, y + dy) for x, y in pix for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
 
 
+def odd_head(w, cx):
+    """(width, centre) of a head of width w about cx, made odd (a 1 px point)."""
+    w, cx = int(w), float(cx)
+    if w % 2 == 0:
+        w -= 1
+    if cx == int(cx):   # centred on a pixel boundary: on the column before it
+        cx -= .5
+    return w, cx
+
+
+def odd_axis(s, c):
+    """(width, low edge) of a band s px wide (a shaft, a body) about c, on
+    the same axis odd_head gives a head about c: odd, the same column."""
+    s, c = int(s), float(c)
+    if s % 2 == 0:
+        s -= 1
+        if c == int(c):
+            c -= .5
+    return s, math.floor(c - s / 2)   # an odd band about a boundary: the column before, as odd_head
+
+
 def head_set(cx, base, w, d):
     """A stepped (45 degree) arrowhead: its base row/column w px wide centred
     on cx (cx - w/2 whole), starting at the edge `base` and pointing d
-    ('u', 'd', 'l', 'r'). Returns (pixels, tip edge)."""
+    ('u', 'd', 'l', 'r'). Returns (pixels, tip edge).
+    Every head ends in a 1 px point (user, 10.12.2026: no flat 2 px tips):
+    an even width is drawn one pixel narrower, on the pixel column just
+    before cx (odd_axis gives a shaft under it the same axis); its length
+    and tip stay."""
+    w, cx = odd_head(w, cx)
     out, i, wid = set(), 0, w
     while wid > 0:
         lo = int(round(cx - wid / 2))
@@ -452,7 +478,7 @@ class G:
             base = t1 + L
             hd, _ = head_set(c, base, w, "l" if horizontal else "u")
             shaft = (base, t0)
-        a = int(c - s / 2)
+        s, a = odd_axis(s, c)
         sh = rect_set(shaft[0], a, shaft[1], a + s) if horizontal else rect_set(a, shaft[0], a + s, shaft[1])
         return self.pixels(hd | sh, col)
 
@@ -474,7 +500,8 @@ class G:
         r = peel(disc_set(X, Y, d), w)
         r = {(x, y) for x, y in r if not (x + .5 > X and y + .5 < Y)}
         top = Y - d // 2
-        hd, _ = head_set(top + w / 2, X, w + 2 * n, "r")
+        # 10.12.2026 (user): the head wider, odd, a 1 px point
+        hd, _ = head_set(top + w / 2, X, w + 2 * n + 3, "r")
         pix = r | hd
         if not cw:
             pix = {(2 * X - 1 - x, y) for x, y in pix}
