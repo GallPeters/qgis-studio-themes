@@ -29,6 +29,7 @@ on the pixel grid. The result goes back as an SVG holding the PNG, drawn
 1:1 into the atlas cell. Without numpy, Colourful Pro is plain Colourful.
 """
 import base64
+import os
 import colorsys
 import re
 
@@ -1060,7 +1061,199 @@ def finish_icon(svg, size):
     spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
     if spec and "+" not in spec and spec not in NOT_MIRRORED:
         image = _symmetric(image)
+    if SMOOTH_EDGES:
+        image = smooth_edges(image)
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+# ---- Smoothed diagonals (10.12.2026) -------------------------------------------
+# Both kinds of drawing (vector drawings hinted by studio_sharp, and the
+# pixel drawings of studio_pixel / studio_pxicons) reach finish_icon as solid
+# pixels, so their slanted edges, curves and circles step like a staircase.
+# smooth_edges gives those staircases back their line, the way
+# morphological antialiasing does, on the finished pixels: where runs of
+# pixels meet in 1 px steps (a staircase: at least one short run with a step
+# at both ends), the edge is rebuilt as the line through the steps'
+# midpoints, and the pixels it crosses take their share of coverage.
+# Everything else stays exactly as drawn: straight edges, square corners,
+# single 1 px jogs and corner cuts, symmetry, colours. A 1 px line or
+# outline is never weakened or tinted (only faint pixels added beside it),
+# so every line keeps its 1 px weight. Works on whatever pixel size is
+# drawn, so on every icon size and screen scale.
+SMOOTH_EDGES = os.environ.get("STUDIO_SMOOTH", "1") != "0"
+SMOOTH_STRENGTH = 1.0   # share of the rebuilt line's coverage used
+SMOOTH_ADD_MAX = 0.55   # most coverage a clear pixel takes
+SMOOTH_CUT_MAX = 0.45   # most coverage a solid pixel gives up
+SMOOTH_MIX_MAX = 0.40   # most of a neighbouring colour mixed into a pixel
+# An even 45 degree staircase is already the cleanest slant pixels draw:
+# smoothed at this share only, and no colours mixed across it (a 45 degree
+# line inside a body stays one clean colour).
+SMOOTH_45 = 0.5
+
+
+def _run_ends(m):
+    """Bottom edges of mask `m` (drawn above, clear below), padded by 2:
+    {row: [(x0, x1, left, right)]}, each end +1 (the edge steps 1 px
+    outwards past it), -1 (1 px inwards) or 0 (a corner: no step)."""
+    runs = {}
+    h, w = m.shape[0] - 2, m.shape[1] - 2
+    for y in range(2, h):
+        edge = m[y] & ~m[y + 1]
+        if not edge.any():
+            continue
+        xs = np.flatnonzero(np.diff(np.concatenate(([0], edge.view(np.int8), [0]))))
+        row = []
+        for x0, x1 in zip(xs[::2], xs[1::2] - 1):
+            ends = []
+            for x in (x0 - 1, x1 + 1):
+                if m[y + 1, x]:
+                    ends.append(1 if not m[y + 2, x] else 0)
+                else:
+                    ends.append(-1 if m[y - 1, x] else 0)
+            row.append((int(x0), int(x1), ends[0], ends[1]))
+        runs[y] = row
+    return runs
+
+
+def _run_at(runs, y, x):
+    for run in runs.get(y, ()):
+        if run[0] <= x <= run[1]:
+            return run
+    return None
+
+
+def _cover(f0, f1):
+    """Area under max(f, 0) and max(-f, 0) for f linear from f0 to f1 over one pixel."""
+    if f0 * f1 >= 0:
+        return (max(f0 + f1, 0) / 2, max(-(f0 + f1), 0) / 2)
+    t = f0 / (f0 - f1)
+    a, b = abs(f0) * t / 2, abs(f1) * (1 - t) / 2
+    return (a, b) if f0 > 0 else (b, a)
+
+
+def _staircase(m, short, diagonal=SMOOTH_45):
+    """Coverage the rebuilt edge adds below (outside) and takes above
+    (inside) each bottom edge of `m` (bool, unpadded): two float maps.
+    Steps of an even 45 degree staircase count `diagonal` times."""
+    h, w = m.shape
+    p = np.zeros((h + 4, w + 4), bool)
+    p[2:-2, 2:-2] = m
+    runs = _run_ends(p)
+    add, cut = np.zeros((h + 4, w + 4), np.float32), np.zeros((h + 4, w + 4), np.float32)
+
+    def across(y, run, side):
+        """The run on the other side of `run`'s step at `side` (0 left, 1 right)."""
+        x = run[0] - 1 if side == 0 else run[1] + 1
+        return _run_at(runs, y + run[2 + side], x)
+
+    def stair(run):
+        return run is not None and run[2] != 0 and run[3] != 0 and run[1] - run[0] + 1 <= short
+
+    for y, row in runs.items():
+        for run in row:
+            x0, x1 = run[0], run[1]
+            n = x1 - x0 + 1
+            spans = []
+            for side in (0, 1):
+                e = run[2 + side]
+                other = across(y, run, side) if e else None
+                # A step belongs to a staircase when a short run stepped at
+                # both ends sits beside it: a lone jog between two long
+                # edges, or a single cut corner, stays as drawn.
+                if other is None or not (stair(run) or stair(other)):
+                    spans.append((0, 1.0))
+                    continue
+                far = run[3 - side] != 0 and n > 1
+                h_ = min(n / 2 if far else n, other[1] - other[0] + 1, short)
+                if n == 1 and other[1] == other[0]:
+                    e *= diagonal
+                spans.append((e * 0.5, max(h_, 0.5)))
+            if spans[0][0] == 0 and spans[1][0] == 0:
+                continue
+
+            def f(t):
+                (el, hl), (er, hr) = spans
+                return el * max(0.0, 1 - t / hl) + er * max(0.0, 1 - (n - t) / hr)
+            # piecewise linear: integrate each pixel in two halves (kinks at
+            # the spans' ends fall on half pixels at most for n <= 2*short)
+            for i in range(n):
+                a = b = 0.0
+                for t0, t1 in ((i, i + 0.5), (i + 0.5, i + 1)):
+                    up, down = _cover(f(t0), f(t1))
+                    a += up * (t1 - t0)
+                    b += down * (t1 - t0)
+                add[y + 1, x0 + i] += a
+                cut[y, x0 + i] += b
+    return add[2:-2, 2:-2], cut[2:-2, 2:-2]
+
+
+def smooth_edges(image):
+    """`image` (float RGBA, every pixel drawn or clear) with its staircase
+    edges smoothed (see SMOOTH_EDGES)."""
+    z = image.shape[0]
+    alpha = image[..., 3] > 0.5
+    if not alpha.any():
+        return image
+    short = max(4, z // 6)
+    rgb = image[..., :3]
+    key = np.round(rgb * 255).astype(np.int32) @ np.array([1 << 16, 1 << 8, 1], np.int32)
+    label = np.where(alpha, key, -1)
+    add_w = np.zeros((z, z), np.float32)
+    add_c = np.zeros((z, z, 3), np.float32)
+    cut_w = np.zeros((z, z), np.float32)
+    mix_w = np.zeros((z, z), np.float32)
+    mix_c = np.zeros((z, z, 3), np.float32)
+
+    def oriented(mask, k, diagonal=SMOOTH_45):
+        """_staircase of `mask` for the edges facing direction k (rot90 k)."""
+        a, c = _staircase(np.rot90(mask, k), short, diagonal)
+        return np.rot90(a, -k), np.rot90(c, -k)
+
+    def neighbour(values, k, steps):
+        """`values` taken from `steps` pixels inwards (behind) of each pixel
+        for the edges facing k; outside the image: -1."""
+        r = np.rot90(values, k)
+        out = np.full_like(r, -1)
+        if steps > 0:
+            out[steps:] = r[:-steps]
+        else:
+            out[:steps] = r[-steps:]
+        return np.rot90(out, -k)
+
+    for k in range(4):
+        # the drawing's outline against the background
+        a, c = oriented(alpha, k)
+        src = neighbour(np.arange(z * z).reshape(z, z), k, 1)
+        gain = (a > 0) & ~alpha & (src >= 0)
+        add_w[gain] += a[gain]
+        add_c[gain] += a[gain, None] * rgb.reshape(-1, 3)[src[gain]]
+        # a solid pixel gives coverage up only where the drawing goes on
+        # behind it (a body's outline over its fill): a free 1 px line never
+        # thins. Gained and given up balance, so edges keep their weight.
+        thick = (c > 0) & alpha & (neighbour(label, k, 1) >= 0)
+        cut_w[thick] += c[thick]
+        # edges between two colours inside the drawing: each colour mixed
+        # into its neighbour, only where that neighbour is 3 px deep or
+        # more (no 1 px line tinted, small details kept clean)
+        for colour in np.unique(label[alpha]):
+            own = label == colour
+            a, _ = oriented(own, k, 0.0)
+            hit = ((a > 0) & alpha & ~own & (neighbour(label, k, -1) == label)
+                   & (neighbour(label, k, -2) == label))
+            if hit.any():
+                mix_w[hit] += a[hit]
+                mix_c[hit] += a[hit, None] * rgb[own][0]
+    out = image.copy()
+    s = SMOOTH_STRENGTH
+    gain = add_w > 0
+    out[..., :3][gain] = add_c[gain] / add_w[gain, None]
+    out[..., 3][gain] = np.minimum(add_w[gain] * s, SMOOTH_ADD_MAX)
+    cut = cut_w > 0
+    out[..., 3][cut] = 1 - np.minimum(cut_w[cut] * s, SMOOTH_CUT_MAX)
+    mix = (mix_w > 0) & alpha
+    w = np.minimum(mix_w[mix] * s, SMOOTH_MIX_MAX)[:, None]
+    out[..., :3][mix] = (1 - w) * rgb[mix] + w * mix_c[mix] / mix_w[mix, None]
+    return out
 
 
 # v1.9 (8.12.2026): drawings meant to be symmetric that came out a pixel or
