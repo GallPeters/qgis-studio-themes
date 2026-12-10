@@ -310,6 +310,7 @@ def abc_lines(inside, size):
 
 
 DROPPED = []   # pixels a drawing put outside its square (a cut-off mark): must stay empty
+HALOS = ("#fefefe",)   # studio_pxicons.HALO: the white ring laid round marks over other shapes
 
 
 # ---- real font glyphs (round 7, user 10.12.2026) --------------------------------
@@ -431,7 +432,7 @@ class G:
         for x, y in pix:
             if 0 <= x < self.px and 0 <= y < self.px:
                 rows.setdefault(y, set()).add(x)
-            else:
+            elif col not in HALOS:   # a halo past the edge separates nothing: clipped, not a lost mark
                 DROPPED.append((self.px, x, y, col))
         if (line and self.px >= LINE_FROM and LINE_STEP and col not in (WHITE, "#fefefe")
                 and pix and not getattr(self, "_in_shape", False)):

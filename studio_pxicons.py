@@ -6931,22 +6931,28 @@ def _(g):
     g.pixels(rect_set(bx, by_, bx + b, by_ + b), _w3_c("green", 0))
 
 
-# ---- refresh: the 16 px heads smaller, the arrows clear of each other ------------------------------
+# ---- refresh: clear room between each head and the other arrow's tail ------------------------
+R7_REFRESH_16 = {"d": 12, "hw": 7, "gap": 3.6}   # 16 px: a larger ring, so the tails clear the heads (user, 10.12.2026)
+for _r7_k, _r7_v_ in (("d", "STUDIO_R16_D"), ("hw", "STUDIO_R16_HW"), ("gap", "STUDIO_R16_GAP")):
+    if __import__("os").environ.get(_r7_v_):
+        R7_REFRESH_16[_r7_k] = float(__import__("os").environ[_r7_v_])
+
+
 @icon("refresh")
 def _(g):
     n, w = g.ring_n(), g.RING_W
-    hw = w + 2 * n + (1 if g.px < 20 else 3)
-    d = g.px - 2 * n - 2
+    if g.px < 20:
+        d, hw, gap = int(R7_REFRESH_16["d"]), int(R7_REFRESH_16["hw"]), R7_REFRESH_16["gap"]
+    else:
+        d, hw, gap = g.px - 2 * n - 2, w + 2 * n + 3, REFRESH_GAP
     X = Y = g.px // 2
     ring = peel(disc_set(X, Y, d), w)
     hd, _ = head_set(X + d / 2 - w / 2, Y, hw, "d")
     other = {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in hd}
-    gap = REFRESH_GAP if g.px >= 20 else 4.6   # 16 px: the tails stop well short of the heads
     arc = {(x, y) for x, y in ring if y < Y
            and (x >= X or min((x - a) ** 2 + (y - b) ** 2 for a, b in other) >= gap ** 2)}
     half = arc | hd
-    full = half | {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in half}
-    g.pixels(full, BLUE)
+    g.pixels(half | {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in half}, BLUE)
 
 
 # ---- select-invert: two exact squares, curved arrows between ----------------------------------------
