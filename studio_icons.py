@@ -4672,7 +4672,11 @@ def render_icon_color(spec, colors, scale=SCALE, mode="light", outline=None):
             from . import studio_pro  # pylint: disable=import-outside-toplevel
         except ImportError:  # loaded outside the plugin package (previews)
             import studio_pro  # pylint: disable=import-outside-toplevel
-        return studio_pro.fallback_outlines(PRO_DRAWN[_color_spec(spec)[0]](24, mode))
+        studio_pro.AA.keep = True   # font glyphs stay in the drawing (no finish_icon here)
+        try:
+            return studio_pro.fallback_outlines(PRO_DRAWN[_color_spec(spec)[0]](24, mode))
+        finally:
+            studio_pro.AA.keep = False
     with _outlined(PRO_FALLBACK if outline == PRO_OUTLINE else outline):
         return _render_color(spec, colors, scale, mode)
 
@@ -4810,6 +4814,7 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
             import studio_pro  # pylint: disable=import-outside-toplevel
         # v1.8: sharp and on the pixel grid (studio_sharp), the last pixel
         # step on the finished icon.
+        studio_pro.aa_clear()
         with studio_pro.studio_sharp.drawing(spec):
             return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size)
     with _outlined(outline):
@@ -5101,3 +5106,4 @@ try:
 except ImportError:  # imported on its own (tools/)
     import studio_pro as _studio_pro  # pylint: disable=import-error
 _studio_pro.EXACT_SPECS.update(PIXEL_EXACT)
+_studio_pro.DRAWN_BADGES.update(COLOR_BADGE_MARKS)
