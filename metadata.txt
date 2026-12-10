@@ -18,6 +18,7 @@ icon=icon.png
 changelog=
 
      ** v1.9 (10.12.2026):
+          - The finished Colourful Pro icons ship with the plugin for the common sizes: no brighter stand-ins for minutes after installing, and the ribbon's tabs switch at once (their icons are no longer drawn on the spot).
           - Colourful Pro: filled areas have a very subtle shading with the light from the top left (a little lighter at the top, darker at the bottom), and from 32 px a solid shadow along their bottom and right edges; shapes, lines and spacing are unchanged.
           - Colourful Pro: the ribbon's large icons at bigger QGIS icon sizes (44 px at 32, 64 px at 48) fill their square like the rest; Pan Map, Attribute Table, Manage Plugins and about 50 others stayed at their 32 px size.
           - Colourful Pro: curves, circles and slanted edges are smoothly anti-aliased at every size and screen scale, while straight horizontal and vertical lines and square corners stay sharp on the pixel grid and every line keeps its 1 px weight.

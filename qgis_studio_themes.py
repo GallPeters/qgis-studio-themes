@@ -347,11 +347,22 @@ def masks_key():
     return digest.hexdigest()[:16]
 
 
+# Masks drawn at release time (tools/build_masks.py) for the common sizes,
+# shipped in the plugin: the finished icons show at the first start instead
+# of the brighter SVG stand-ins while the profile's masks are drawn (minutes).
+# Only used when drawn from exactly these modules (masks_key in the name).
+BUNDLED_MASKS = PLUGIN_DIR / "masks"
+
+
 def mask_folders(profile_masks, outline=studio_icons.DEFAULT_OUTLINE):
-    """Where masks are looked up (and drawn): the folder of this version's
-    drawings in the profile's mask folder `profile_masks`, one per outline
-    style of the Colourful icons."""
-    return (profile_masks / f"{masks_key()}-{outline}",)
+    """Where masks are looked up (and drawn, in the last): the plugin's
+    bundled masks of this version, if any, then the folder of this
+    version's drawings in the profile's mask folder `profile_masks`, one per
+    outline style of the Colourful icons."""
+    name = f"{masks_key()}-{outline}"
+    bundled = BUNDLED_MASKS / name
+    profile = profile_masks / name
+    return (bundled, profile) if bundled.is_dir() else (profile,)
 
 
 def mask_path(folder, size, width, scale, layer):
