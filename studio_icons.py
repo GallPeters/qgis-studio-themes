@@ -4816,7 +4816,7 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
         # step on the finished icon.
         studio_pro.aa_clear()
         with studio_pro.studio_sharp.drawing(spec):
-            return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size)
+            return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size, mode)
     with _outlined(outline):
         return _finish(_render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode), size, ink, mode)
 
