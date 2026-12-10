@@ -5,11 +5,11 @@ import math
 
 try:
     from . import studio_icons as si
-    from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set
+    from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set, odd_axis
 except ImportError:  # imported on its own (tools/)
     import studio_icons as si  # pylint: disable=import-error
     from studio_pxkit import (G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set,  # pylint: disable=import-error
-                              dilate, head_set)
+                              dilate, head_set, odd_axis)
 
 INK, SLATE, MID, LINE = "#2b3036", "#5d6874", "#8b96a3", "#6b7682"
 LETTER_INK = "#2b3037"
@@ -1341,9 +1341,10 @@ def gear_px(px, corner=None):
 def _ring_centred(g, cw):
     """A ring arrow centred in the square, its head included."""
     n, w = g.ring_n(), g.RING_W
-    d = g.px - 2 - n
+    up = n + 1   # the head stands this far above the ring (wider heads, 10.12.2026)
+    d = g.px - 2 - up
     d -= d % 2
-    top = (g.px - d + n) // 2
+    top = (g.px - d + up) // 2
     X = g.px // 2
     return X, top + d // 2, d, g.ring_arrow_px(X, top + d // 2, d, cw, w, n)
 
@@ -1356,15 +1357,23 @@ def _(g):
     g.pixels(rect_set(X - 1, Y - 1 - a, X, Y) | rect_set(X - 1, Y - 1, X - 1 + a - 1, Y), LETTER_INK)
 
 
+REFRESH_GAP = 3.6   # px, between a refresh arrow's tail and the other head (user, 10.12.2026: a little more)
+
+
 @icon("refresh")
 def _(g):
     n, w = g.ring_n(), g.RING_W
-    d = g.px - 2 * n
+    # 10.12.2026 (user): heads wider and pointed, more room between each
+    # head and the other arrow's tail.
+    hw = w + 2 * n + 3   # odd: a 1 px point
+    d = g.px - 2 * n - 2
     X = Y = g.px // 2
     ring = peel(disc_set(X, Y, d), w)
-    L = (w + 2 * n + 1) // 2
-    hd, _ = head_set(X + d / 2 - w / 2, Y, w + 2 * n, "d")
-    arc = {(x, y) for x, y in ring if y < Y and not (x < X and y >= Y - L - 2)}
+    hd, _ = head_set(X + d / 2 - w / 2, Y, hw, "d")
+    # the tail runs round until it comes within REFRESH_GAP of the other head
+    other = {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in hd}
+    arc = {(x, y) for x, y in ring if y < Y
+           and (x >= X or min((x - a) ** 2 + (y - b) ** 2 for a, b in other) >= REFRESH_GAP ** 2)}
     half = arc | hd
     g.pixels(half | {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in half}, BLUE)
 
@@ -1644,6 +1653,8 @@ def _(g):
     head = {(tx - i, ty + j) for i in range(m) for j in range(m) if i + j < m}
     lo = a - (px - 1 - a)
     shaft = {(x, y) for x in range(px) for y in range(px) if abs(x + y - C) <= s and lo <= x - y <= tx - ty}
+    # 10.12.2026 (user: pointed heads): the shaft's square end no longer pokes past the tip corner
+    shaft = {(x, y) for x, y in shaft if x <= tx and y >= ty}
     g.shape(head | shaft, BLUE)
 
 
@@ -2249,7 +2260,7 @@ def _w2_harrow(g, tail, tip, cy, col, s=None, w=None):
     s, w = s or g.by(_w2_S), w or g.by(_w2_W)
     c = g.start(cy, w) + w / 2
     L = (w + 1) // 2
-    a = int(c - s / 2)
+    s, a = odd_axis(s, c)
     if tip > tail:
         base = tip - L
         hd = head_set(c, base, w, "r")[0]
@@ -2266,7 +2277,7 @@ def _w2_varrow(g, tail, tip, col, s, w):
     """A solid vertical arrow on the square's middle column pair."""
     c = g.px / 2
     L = (w + 1) // 2
-    a = int(c - s / 2)
+    s, a = odd_axis(s, c)
     if tip > tail:
         base = tip - L
         pix = head_set(c, base, w, "d")[0] | rect_set(a, tail, a + s, base)
@@ -3152,14 +3163,14 @@ def _w5_arrow(c, a, b, s, w):
     parity), centred on the row coordinate c, from column a to the tip column b."""
     L = (w + 1) // 2
     base = b - L + 1
-    lo = int(round(c - s / 2))
+    s, lo = odd_axis(s, c)   # under the 1 px pointed head (head_set)
     return head_set(c, base, w, "r")[0] | rect_set(a, lo, base, lo + s)
 
 
 def _w5_double(c, a, b, s, w):
     """_w5_arrow with a head at both ends."""
     L = (w + 1) // 2
-    lo = int(round(c - s / 2))
+    s, lo = odd_axis(s, c)
     return (head_set(c, b - L + 1, w, "r")[0] | head_set(c, a + L, w, "l")[0]
             | rect_set(a + L, lo, b - L + 1, lo + s))
 
@@ -3407,7 +3418,7 @@ def _w5_uturn(g, heads=1):
     w = g.by({16: 9, 20: 11, 24: 14, 28: 15, 32: 18})
     L = (w + 1) // 2
     cy = m + w / 2
-    yt = int(cy - t / 2)
+    t, yt = odd_axis(t, cy)   # on the pointed head's axis
     xr, yb = px - m, px - m
     xl = g.by({16: 4, 20: 5, 24: 7, 28: 8, 32: 9})
     co = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
@@ -3709,13 +3720,26 @@ def _w6_eye(g):
     g.pixels(eye - _w6_edge_set(eye), WHITE).pixels(_w6_edge_set(eye), _W6_S5)
     d = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 12})
     c = px / 2
-    g.pixels(disc_set(c, c, d), _W6_B6)
+    # 10.12.2026 (user: a little more detail): the iris with a deeper rim
+    # and a lighter ring round the pupil, and a white catchlight up left.
+    iris = disc_set(c, c, d)
+    g.pixels(iris, _W6_B6)
+    if px >= 20:
+        g.pixels(peel(iris, 1), _W6_B5)
     p = g.by({16: 2, 20: 4, 24: 4, 28: 4, 32: 6})
-    g.pixels(disc_set(c, c, p), _W6_DARK)
+    if px >= 24:
+        g.pixels(disc_set(c, c, p + 2) - disc_set(c, c, p), _W6_B7)
+    pupil = disc_set(c, c, p)
+    g.pixels(pupil, _W6_DARK)
+    k = g.by({16: 1, 20: 1, 24: 1, 28: 2, 32: 2})
+    x0 = min(x for x, _ in pupil)
+    y0 = min(y for _, y in pupil)
+    g.pixels(rect_set(x0, y0, x0 + k, y0 + k), WHITE)
     return eye
 
 
 icon("eye")(_w6_eye)
+_w6_asym("eye", "eye-off", "eye-check", "eye-minus", "eye-x", "label-eye")  # one-sided catchlight
 
 
 @icon("eye-off")
@@ -5638,9 +5662,9 @@ def _(g):
     px = g.px
     s = g.by({16: 6, 20: 8, 24: 10, 28: 12, 32: 12})
     w = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 10})
-    a = (px - s) // 2
-    g.shape(rect_set(a, a, a + s, a + s), SAGE)
     c = px / 2
+    s, a = odd_axis(s, c)   # odd, on the pointed heads' axis
+    g.shape(rect_set(a, a, a + s, a + s), SAGE)
     heads = (head_set(c, a - 1, w, "u")[0] | head_set(c, a + s + 1, w, "d")[0]
              | head_set(c, a - 1, w, "l")[0] | head_set(c, a + s + 1, w, "r")[0])
     g.pixels(heads, BLUE)
@@ -5770,3 +5794,35 @@ def _(g):
     slash = {(x0 + i + j, x0 + i) for i in range(px) for j in range(2)} & inner
     g.pixels(ring | slash, RED)
 # ==== round 5 end ====
+
+
+# ==== round 6 start ====
+# 10.12.2026 (user): the map pin drawn per pixel, exactly symmetric, its
+# white hole centred on the pin's axis (the vector drawing's hole sat off
+# centre at some sizes): a round head, straight sides tangent to it down to
+# a 2 px point, a 1 px edge, the hole ringed in deep red.
+_R6_PIN = {16: (10, 10, 4), 20: (12, 12, 4), 24: (14, 15, 6), 28: (18, 16, 6), 32: (20, 18, 8)}  # head d, centre to point, hole
+_R6_HOLE_RING = "#9b2f27"
+
+
+@icon("map-pin")
+def _r6_map_pin(g):
+    px = g.px
+    d, hs, dh = g.by(_R6_PIN)
+    X = px // 2
+    top = (px - (d // 2 + hs)) // 2
+    cy = top + d // 2
+    # the head, and the two straight sides tangent to it meeting at the point
+    r = d / 2
+    slope = r / math.sqrt(hs * hs - r * r)
+    pin = disc_set(X, cy, d)
+    for i in range(hs):
+        if i + .5 < r * r / hs:   # above the tangent points: the head's own curve
+            continue
+        half = max(1, round((hs - i - .5) * slope + .25))  # a short 2 px point, no stem
+        pin |= {(x, cy + i) for x in range(X - half, X + half)}
+    g.shape(pin, RED)
+    if px > 20:   # small pins: the ring filled the head
+        g.pixels(disc_set(X, cy, dh + 2), _R6_HOLE_RING)
+    g.pixels(disc_set(X, cy, dh), WHITE)
+# ==== round 6 end ====

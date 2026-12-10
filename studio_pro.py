@@ -1085,10 +1085,12 @@ SMOOTH_STRENGTH = 1.0   # share of the rebuilt line's coverage used
 SMOOTH_ADD_MAX = 0.55   # most coverage a clear pixel takes
 SMOOTH_CUT_MAX = 0.45   # most coverage a solid pixel gives up
 SMOOTH_MIX_MAX = 0.40   # most of a neighbouring colour mixed into a pixel
-# An even 45 degree staircase is already the cleanest slant pixels draw:
-# smoothed at this share only, and no colours mixed across it (a 45 degree
-# line inside a body stays one clean colour).
-SMOOTH_45 = 0.5
+# An even 45 degree staircase: smoothed fully on the drawing's outline
+# (user, 10.12.2026: every curve and slant smooth), colours inside the
+# drawing mixed across it at SMOOTH_45_MIX.
+SMOOTH_45 = 1.0
+SMOOTH_45_MIX = 0.5   # colours mixed across a 45 degree step at this share
+SMOOTH_SMALL = 20     # px: icons this small mix colours only into areas 3 px deep
 
 
 def _run_ends(m):
@@ -1170,6 +1172,12 @@ def _staircase(m, short, diagonal=SMOOTH_45):
                 spans.append((e * 0.5, max(h_, 0.5)))
             if spans[0][0] == 0 and spans[1][0] == 0:
                 continue
+            # Points stay sharp (user, 10.12.2026: arrowheads pointed, not
+            # cropped): a solid pixel gives coverage up only inside a
+            # staircase's own short runs, never at a point (a run of 1-2 px
+            # stepping in at both ends: arrow tips, apexes) nor along a long
+            # straight edge where it meets a slant (an arrowhead's wings).
+            keep = not stair(run) or (run[2] == -1 and run[3] == -1 and n <= 2)
 
             def f(t):
                 (el, hl), (er, hr) = spans
@@ -1183,7 +1191,8 @@ def _staircase(m, short, diagonal=SMOOTH_45):
                     a += up * (t1 - t0)
                     b += down * (t1 - t0)
                 add[y + 1, x0 + i] += a
-                cut[y, x0 + i] += b
+                if not keep:
+                    cut[y, x0 + i] += b
     return add[2:-2, 2:-2], cut[2:-2, 2:-2]
 
 
@@ -1233,13 +1242,15 @@ def smooth_edges(image):
         thick = (c > 0) & alpha & (neighbour(label, k, 1) >= 0)
         cut_w[thick] += c[thick]
         # edges between two colours inside the drawing: each colour mixed
-        # into its neighbour, only where that neighbour is 3 px deep or
-        # more (no 1 px line tinted, small details kept clean)
+        # into its neighbour, only where that neighbour is 2 px deep or
+        # more (3 px on small icons: tiny holes and gaps stay clean; no 1 px
+        # line tinted)
         for colour in np.unique(label[alpha]):
             own = label == colour
-            a, _ = oriented(own, k, 0.0)
-            hit = ((a > 0) & alpha & ~own & (neighbour(label, k, -1) == label)
-                   & (neighbour(label, k, -2) == label))
+            a, _ = oriented(own, k, SMOOTH_45_MIX)
+            hit = (a > 0) & alpha & ~own & (neighbour(label, k, -1) == label)
+            if z <= SMOOTH_SMALL:
+                hit &= neighbour(label, k, -2) == label
             if hit.any():
                 mix_w[hit] += a[hit]
                 mix_c[hit] += a[hit, None] * rgb[own][0]

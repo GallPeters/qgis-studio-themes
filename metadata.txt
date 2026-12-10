@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=1.8
+version=1.9
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -17,6 +17,10 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
+     ** v1.9 (10.12.2026):
+          - Colourful Pro: curves, circles and slanted edges are smoothly anti-aliased at every size and screen scale, while straight horizontal and vertical lines and square corners stay sharp on the pixel grid and every line keeps its 1 px weight.
+          - Colourful Pro: every arrowhead ends in a sharp 1 px point (no flat tips); ring arrow heads (refresh, rotate, reselect) wider, with more room between each refresh head and the other arrow's tail.
+          - Colourful Pro: the eye has more detail (an iris rim, a lighter ring round the pupil, a catchlight); the map pin is redrawn with its white hole exactly centred.
      ** v1.8 (09.12.2026):
           - New plugin icon: a Q in a full colour wheel that flows on into its tail (green above, orange below), the tail reaching into the centre as in the QGIS logo, on a navy tile with a clear map grid; a slimmer ring and a shorter tail, so the Q stays open at small sizes.
           - Colourful Pro: every arrow is a solid colour arrow (green forward / up / redo / export, orange back / down / undo, blue neutral) instead of a thin line, drawn exactly on the pixel grid and symmetric at every size.
