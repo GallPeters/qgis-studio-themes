@@ -3086,6 +3086,8 @@ def _(g):
     """A histogram cut at both ends: blue bars, two red cut lines."""
     px = g.px
     n, bw = g.by({16: (5, 2), 20: (6, 2), 24: (7, 2), 28: (7, 3), 32: (7, 3)})
+    if px > 32:                      # large ribbon icons: seven bars, only wider (a count never grows)
+        n, bw = 7, (px - 3) // 7 - 1
     W = n * (bw + 1) + 1
     x0 = (px - W) // 2
     prof = (.35, .6, .85, 1, .8, .55, .3)[:n] if n == 7 else ((.4, .75, 1, .7, .35) if n == 5 else (.35, .65, .95, 1, .6, .3))

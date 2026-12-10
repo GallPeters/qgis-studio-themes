@@ -390,7 +390,7 @@ def aa_split(svg_text, px):
 def _grow(a, b, r):
     """b (a table's largest size's value) for a size r times that size, value
     by value (tuples and lists element-wise; anything else as b): a value
-    that grew from a (the size before) grows in proportion; one that stayed
+    that grew from a (the smallest size) grows in proportion; one that stayed
     (1 px lines, gaps) or shrank (margins) stays."""
     if isinstance(b, (tuple, list)) and isinstance(a, (tuple, list)) and len(a) == len(b):
         return type(b)(_grow(x, y, r) for x, y in zip(a, b))
@@ -401,9 +401,10 @@ def _grow(a, b, r):
     v = b * r
     if isinstance(b, float):
         return v
+    # rounded down, so a grown drawing never runs past its square
     if (b - a) % 2 == 0:            # an even step keeps the parity (odd widths stay centred)
-        return b + 2 * int(round((v - b) / 2))
-    return int(round(v))
+        return b + 2 * int(math.floor((v - b) / 2))
+    return int(math.floor(v))
 
 
 class G:
@@ -426,7 +427,7 @@ class G:
             # with the size grow in proportion, so the drawing fills its
             # square like the others instead of staying the largest size's
             # drawing in a bigger square (Pan, Attribute Table, Plugins).
-            k0, k1 = keys[-2], keys[-1]
+            k0, k1 = keys[0], keys[-1]
             return _grow(table[k0], table[k1], self.px / k1)
         return table[min(table, key=lambda s: abs(s - self.px))]
 
