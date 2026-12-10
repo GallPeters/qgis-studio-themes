@@ -1065,6 +1065,8 @@ def finish_icon(svg, size):
     spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
     if spec and "+" in spec and spec.rsplit("+", 1)[1] not in DRAWN_BADGES:
         image = _no_specks(image)
+    if SHADE:
+        image = shade(image)
     if SMOOTH_EDGES:
         image = smooth_edges(image)
     image = _aa_over(svg, size, image)
@@ -1099,6 +1101,109 @@ def _no_specks(image, most=8):
                 for v, u in comp:
                     image[v, u] = 0
     return image
+
+
+# ---- Shading (side branch shading-v1.9, 10.12.2026) -----------------------------
+# Light from the top left, as on desktop ribbons. Only the colours of filled
+# areas change; no pixel is added, moved or cleared, so every shape, line and
+# space stays exactly as drawn. A fill is a solid region of one colour with
+# an inside (a pixel whose 8 neighbours are all in it): 1-2 px lines,
+# outlines and halos have none and keep their one colour.
+#  - Gradient (every size): each fill colour lighter at the top, darker at
+#    the bottom, tilted a little towards the lower right, +/- SHADE_LIGHT
+#    around the drawn colour, so its average stays the drawn colour. Up to
+#    SHADE_TWO_TONE px it is two tones (upper part lighter, lower part as
+#    drawn): a smooth blend over 6-12 px only bands or blurs.
+#  - Shadow (from SHADOW_FROM px): the fill's own bottom and right edge
+#    pixels, solid, SHADOW_DARKER darker: the thickness under the light.
+SHADE = os.environ.get("STUDIO_SHADE", "1") != "0"
+SHADE_LIGHT = 0.07
+SHADE_TILT = 0.25          # share of the gradient running left to right
+SHADE_TWO_TONE = 16
+SHADOW_FROM = 32
+SHADOW_DARKER = 0.16
+
+
+def _fill_regions(image):
+    """Same-colour solid regions (4-connected) that have an inside pixel:
+    a list of (colour key, boolean mask)."""
+    size = image.shape[0]
+    solid = image[..., 3] >= 0.999
+    q = (image[..., :3].clip(0, 1) * 255 + 0.5).astype(np.int32)
+    key = (q[..., 0] << 16) | (q[..., 1] << 8) | q[..., 2]
+    key = np.where(solid, key, -1)
+    # 4-connected labels by min-label propagation (vectorised)
+    big = size * size
+    label = np.where(key >= 0, np.arange(big, dtype=np.int32).reshape(size, size), big)
+    same_v = (key[1:, :] == key[:-1, :]) & (key[1:, :] >= 0)
+    same_h = (key[:, 1:] == key[:, :-1]) & (key[:, 1:] >= 0)
+    while True:
+        new = label.copy()
+        m = np.minimum(label[1:, :], label[:-1, :])
+        new[1:, :] = np.where(same_v, np.minimum(new[1:, :], m), new[1:, :])
+        new[:-1, :] = np.where(same_v, np.minimum(new[:-1, :], m), new[:-1, :])
+        m = np.minimum(new[:, 1:], new[:, :-1])
+        new[:, 1:] = np.where(same_h, np.minimum(new[:, 1:], m), new[:, 1:])
+        new[:, :-1] = np.where(same_h, np.minimum(new[:, :-1], m), new[:, :-1])
+        if np.array_equal(new, label):
+            break
+        label = new
+    ids = np.unique(label[label < big])
+    remap = np.full(big + 1, -1, np.int32)
+    remap[ids] = np.arange(len(ids), dtype=np.int32)
+    label = remap[label]
+    flat = key.ravel()
+    regions = [int(flat[i]) for i in ids]
+    out = []
+    pad = np.pad(label, 1, constant_values=-1)
+    inner = np.ones((size, size), bool)
+    for dy in (0, 1, 2):
+        for dx in (0, 1, 2):
+            inner &= pad[dy:dy + size, dx:dx + size] == label
+    inner &= label >= 0
+    for n, k in enumerate(regions):
+        mask = label == n
+        if (inner & mask).any():
+            out.append((k, mask))
+    return out
+
+
+def shade(image):
+    size = image.shape[0]
+    regions = _fill_regions(image)
+    if not regions:
+        return image
+    out = image.copy()
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    d = (1 - SHADE_TILT) * yy + SHADE_TILT * xx
+    # one gradient per fill colour, over all its regions together, so a
+    # fill split by a line (table rows, cells) shades as one surface
+    by_key = {}
+    for k, mask in regions:
+        by_key[k] = by_key.get(k, np.zeros_like(mask)) | mask
+    for k, mask in by_key.items():
+        vals = d[mask]
+        lo, hi = float(vals.min()), float(vals.max())
+        if hi - lo < 1:
+            continue
+        t = (d - lo) / (hi - lo)
+        rgb = image[..., :3][mask]
+        tm = t[mask][:, None]
+        if size <= SHADE_TWO_TONE:
+            lit = tm < 0.5
+            new = np.where(lit, rgb + (1 - rgb) * SHADE_LIGHT, rgb)
+        else:
+            f = SHADE_LIGHT * (1 - 2 * tm)
+            new = np.where(f > 0, rgb + (1 - rgb) * f, rgb * (1 + f))
+        out[..., :3][mask] = new
+    if size >= SHADOW_FROM:
+        for _k, mask in regions:
+            m = np.pad(mask, 1)
+            below, above = m[2:, 1:-1], m[:-2, 1:-1]
+            right, left = m[1:-1, 2:], m[1:-1, :-2]
+            rim = mask & ((~below & above) | (~right & left))
+            out[..., :3][rim] = out[..., :3][rim] * (1 - SHADOW_DARKER)
+    return out
 
 
 # ---- Anti-aliased marks (round 7, 10.12.2026) -----------------------------------
