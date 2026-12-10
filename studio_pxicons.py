@@ -428,6 +428,7 @@ def _pencil_px(g, tx, ty, length):
     X, Y = g.p(tx), g.p(ty)
     w = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
     n = round(length * g.k)
+    n = min(n, g.px + 1 - X - w)          # its end stays inside the square at every size
     body, tip, lead = set(), set(), set()
     for i in range(n):
         for j in range(w):

@@ -656,6 +656,7 @@ class G:
         ink centred on `cx` or starting at `x0` (px). `bold` thickens every
         stroke by that many px, `wide` stretches it across. Returns its
         ink box (x0, top, x1, base)."""
+        steps = 0
         while True:
             size = cap / cap_ratio(face)
             path = glyph_path(text, face, size)
@@ -664,7 +665,17 @@ class G:
             if maxw is None or w <= maxw or cap <= 4:
                 break
             if wide > .82 and w * .82 / wide <= maxw:   # first a little narrower
-                wide = max(.82, wide * maxw / w)
+                steps += 1
+                if steps > 8:
+                    # the ratio of widths ignores the bold width, which does
+                    # not narrow, and can creep towards maxw forever: exactly
+                    # as narrow as needed
+                    wide = max(.82, (maxw - bold) / r.width() - 1e-9)
+                    if r.width() * wide + bold > maxw:
+                        cap -= 1
+                        continue
+                else:
+                    wide = max(.82, wide * maxw / w)
                 continue
             cap -= 1   # too wide for maxw: a pixel lower
         if base is None:
