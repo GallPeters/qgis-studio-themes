@@ -4753,11 +4753,14 @@ def _(g):
     n, m = g.by({16: (11, 1), 20: (13, 1), 24: (15, 2), 32: (21, 2)})
     x0 = y0 = m
     cols = (_w3_c("blue", 3), _w3_c("green", 4), _w3_c("blue", 5), _w3_c("green", 3))
+    parts = {c: set() for c in cols}     # one element per colour (per pixel made it very slow)
     for x in range(n):
         for y in range(n):
             a, b = y < x, y < n - 1 - x
             col = cols[0] if a and b else cols[1] if a else cols[3] if b else cols[2]
-            g.pixels({(x0 + x, y0 + y)}, col)
+            parts[col].add((x0 + x, y0 + y))
+    for col in cols:
+        g.pixels(parts[col], col)
     g.pixels({(x0 + i, y0 + i) for i in range(n)} | {(x0 + n - 1 - i, y0 + i) for i in range(n)}, WHITE)
     g.pixels(rect_set(x0, y0, x0 + n, y0 + n) - rect_set(x0 + 1, y0 + 1, x0 + n - 1, y0 + n - 1), _w3_c("blue", 1))
     _w3_calc(g)
@@ -5351,11 +5354,14 @@ def _(g):
     n, m = g.by({16: (15, 0), 20: (19, 0), 24: (21, 1), 32: (29, 1)})
     x0 = y0 = m
     cols = (_w3_c("blue", 3), _w3_c("green", 4), _w3_c("blue", 5), _w3_c("green", 3))
+    parts = {c: set() for c in cols}     # one element per colour (per pixel made it very slow)
     for x in range(n):
         for y in range(n):
             a, b = y < x, y < n - 1 - x
             col = cols[0] if a and b else cols[1] if a else cols[3] if b else cols[2]
-            g.pixels({(x0 + x, y0 + y)}, col)
+            parts[col].add((x0 + x, y0 + y))
+    for col in cols:
+        g.pixels(parts[col], col)
     g.pixels({(x0 + i, y0 + i) for i in range(n)} | {(x0 + n - 1 - i, y0 + i) for i in range(n)}, WHITE)
     g.pixels(rect_set(x0, y0, x0 + n, y0 + n) - rect_set(x0 + 1, y0 + 1, x0 + n - 1, y0 + n - 1), _w3_c("blue", 1))
     _w3_calc(g)
