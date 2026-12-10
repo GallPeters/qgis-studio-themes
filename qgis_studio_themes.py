@@ -3160,8 +3160,15 @@ class QgisStudioThemesPlugin:
         pending = []
         for name in self.THEMES:
             if f"Studio {name}" == configured:
-                if self._build(name, active=True):
-                    registered.append(name)
+                if not self._build(name, active=True):
+                    # The build failed (logged): the theme stays in QGIS's
+                    # list on its last good stylesheet (or the placeholder)
+                    # instead of vanishing from Options.
+                    style = self.theme_target(name) / "style.qss"
+                    if not style.exists():
+                        style.parent.mkdir(parents=True, exist_ok=True)
+                        style.write_bytes(STUB_STYLE)
+                registered.append(name)
                 continue
             style = self.theme_target(name) / "style.qss"
             if not style.exists():

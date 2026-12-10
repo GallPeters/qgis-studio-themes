@@ -6,10 +6,12 @@ import math
 try:
     from . import studio_icons as si
     from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set, odd_axis, aa_split, glyph_path, cap_ratio, path_d
+    from .studio_pxkit import sp as _pxkit_sp
 except ImportError:  # imported on its own (tools/)
     import studio_icons as si  # pylint: disable=import-error
     from studio_pxkit import (G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set,  # pylint: disable=import-error
                               dilate, head_set, odd_axis, aa_split, glyph_path, cap_ratio, path_d)
+    from studio_pxkit import sp as _pxkit_sp  # pylint: disable=import-error
 
 INK, SLATE, MID, LINE = "#2b3036", "#5d6874", "#8b96a3", "#6b7682"
 LETTER_INK = "#2b3037"
@@ -6875,8 +6877,7 @@ def _(g):
 # ---- palette: the brush of v1.6/v1.7 (user): Tabler's outline on the pixel grid -----------------
 def _r7_svg_set(body, px, least=.5):
     """The pixels a 24 unit SVG body covers at least `least` of, drawn at px."""
-    import studio_pro as _sp  # pylint: disable=import-outside-toplevel
-    im = _sp._plain_raster(f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" '
+    im = _pxkit_sp._plain_raster(f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" '
                            f'viewBox="0 0 24 24">{body}</svg>', px)  # pylint: disable=protected-access
     ys, xs = (im[..., 3] >= least).nonzero()
     return set(zip(xs.tolist(), ys.tolist()))
