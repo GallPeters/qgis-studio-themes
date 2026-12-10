@@ -6872,32 +6872,38 @@ def _(g):
     g.pixels((tape | side) - _w4_edge(box), "#a0704a")
 
 
-# ---- palette: the brush thin at the handle's end, wide, then narrowing to a round tip ---------------
+# ---- palette: the brush of v1.6/v1.7 (user): Tabler's outline on the pixel grid -----------------
+def _r7_svg_set(body, px, least=.5):
+    """The pixels a 24 unit SVG body covers at least `least` of, drawn at px."""
+    import studio_pro as _sp  # pylint: disable=import-outside-toplevel
+    im = _sp._plain_raster(f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" '
+                           f'viewBox="0 0 24 24">{body}</svg>', px)  # pylint: disable=protected-access
+    ys, xs = (im[..., 3] >= least).nonzero()
+    return set(zip(xs.tolist(), ys.tolist()))
+
+
 @icon("brush")
 def _(g):
+    """A brush: a round blue head ending in a square point at the bottom
+    left, a wooden handle thin at its top end and widening to the ferrule
+    (a line across it), as in v1.6 and v1.7."""
     px = g.px
-    a, b = (px - 1.2, 1.2), (1.0, px - 1.0)          # handle end (top right) to the tip (bottom left)
-    L = math.hypot(b[0] - a[0], b[1] - a[1])
-    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
-    nx, ny = -uy, ux
+    m = 24 / px                                  # one pixel clear round it, in units
+    k = (24 - 2 * m) / 18                         # Tabler's 3..21 box filling the square, as v1.7
+    tf = f'transform="translate({m:.4f} {m:.4f}) scale({k:.5f}) translate(-3 -3)"'
+    head = _r7_svg_set(f'<path {tf} d="M3 21v-4a4 4 0 1 1 4 4h-4z" fill="#000"/>', px)
+    handle = _r7_svg_set(f'<path {tf} d="M21 3a16 16 0 0 0 -12.8 10.2l2.6 2.6a16 16 0 0 0 10.2 -12.8z" '
+                         f'fill="#000"/>', px)
+    handle -= head
+    g.shape(handle, _W6_TAN)
+    band = _r7_svg_set(f'<path {tf} d="M10.6 9a9 9 0 0 1 4.4 4.4" fill="none" stroke="#000" '
+                       f'stroke-width="{24 / px / k:.4f}"/>', px, .45)
+    g.pixels(band & (handle - edge_set_px(handle)), "#8a5a35")
+    g.shape(head, _W6_B6)
 
-    def side(profile, t0, t1, n=24):
-        pts = [(t0 + (t1 - t0) * i / n) for i in range(n + 1)]
-        left = [(a[0] + ux * t + nx * profile(t), a[1] + uy * t + ny * profile(t)) for t in pts]
-        right = [(a[0] + ux * t - nx * profile(t), a[1] + uy * t - ny * profile(t)) for t in reversed(pts)]
-        return "M" + "L".join(_r7_f(x, y) for x, y in left + right) + "Z"
-    hl = L * .5
-    handle = _r7_path_set(side(lambda t: px * (.045 + .05 * t / hl), 0, hl), px)
 
-    def head(t):
-        f_ = (t - hl) / (L - hl)
-        wmax = px * .2
-        if f_ < .35:
-            return px * .07 + (wmax - px * .07) * math.sin(f_ / .35 * math.pi / 2)
-        return wmax * max(0.0, 1 - ((f_ - .35) / .65) ** 1.6)   # narrowing to a sharp point (user)
-    brush = _r7_path_set(side(head, hl + px * .06, L), px)
-    g.shape(handle - dilate(brush), _W6_TAN)
-    g.shape(brush, _W6_B6)
+def edge_set_px(pix):
+    return {(x, y) for x, y in pix if any((x + dx, y + dy) not in pix for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
 
 
 # ---- puzzle: smaller knobs ----------------------------------------------------------------------
