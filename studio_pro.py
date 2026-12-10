@@ -32,6 +32,7 @@ import base64
 import os
 import threading
 import colorsys
+import functools
 import re
 
 from qgis.PyQt.QtCore import QBuffer, QByteArray, QIODevice, QRectF
@@ -1046,9 +1047,10 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     return out
 
 
-def finish_icon(svg, size):
+def finish_icon(svg, size, mode="light"):
     """A finished Colourful Pro icon (an SVG holding its PNG, maybe a badge
-    on it) with studio_sharp's last pixel step: one slate ink, firm edges."""
+    on it) with studio_sharp's last pixel step: one slate ink, firm edges;
+    its colours in the calm look for a `mode` ("light"/"dark") theme."""
     if np is None or not studio_sharp.ON or "<image" not in svg:
         return svg
     image = studio_sharp.pixel_finish(_plain_raster(svg, size))
@@ -1065,6 +1067,8 @@ def finish_icon(svg, size):
     spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
     if spec and "+" in spec and spec.rsplit("+", 1)[1] not in DRAWN_BADGES:
         image = _no_specks(image)
+    if CALM:
+        image = calm(image, mode)
     if SHADE:
         image = shade(image)
     if SMOOTH_EDGES:
@@ -1103,6 +1107,193 @@ def _no_specks(image, most=8):
     return image
 
 
+# ---- Calm look (user, 10.12.2026: variant E of the soft-style previews) --------
+# Softer colours, comfortable all day: only colours change; no pixel is
+# added, moved or cleared, every line stays 1 px. Runs on the finished solid
+# pixels, before shade(). Colour maths in OKLab; contrast is WCAG's ratio.
+#  - Fills: chroma CALM_CHROMA_CUT less, lightness CALM_LIFT of the way to
+#    white (on dark themes only coloured fills are lifted: whites and greys
+#    glared). Pure functions of the drawn colour: the same at every size.
+#  - Lines of a fill (pixels without an inside, darker than the fill beside
+#    them and of its hue, or neutral): recoloured from that fill ("own
+#    tone": its softened colour moved in OKLab L, hue and chroma kept).
+#    Outer edge: none (the fill's own colour) when the fill stands off the
+#    theme's page by CALM_BARE_FROM; pale fills keep a soft edge, on light
+#    themes darker until CALM_EDGE_FILL on the fill and CALM_EDGE_PAGE on
+#    the page, on dark themes CALM_EDGE_DARK lighter (near-white fills that
+#    much darker). Inner lines CALM_INNER on their fill (CALM_INNER_16 up to
+#    16 px); dark ink on near-white fills (a clock's hands, a label's lines)
+#    CALM_INK, CALM_INK_SMALL_EXTRA more up to 16 px.
+#  - Marks of their own colour (a red X, a blue plus on glass, a text line
+#    on paper) and halos are only softened.
+CALM = os.environ.get("STUDIO_CALM", "1") != "0"
+CALM_CHROMA_CUT, CALM_LIFT = 0.18, 0.08
+CALM_BARE_FROM = 1.5
+CALM_EDGE_FILL, CALM_EDGE_PAGE, CALM_EDGE_DARK = 1.25, 3.0, 1.10
+CALM_INNER, CALM_INNER_16, CALM_INK, CALM_INK_SMALL_EXTRA = 1.6, 2.0, 3.0, 0.5
+# The page the icons are judged against: Pro Light's ribbon (@bg_base) and
+# Premium Dark's (mix(@bg_window, @text, .035)).
+CALM_PAGE = {"light": (1.0, 1.0, 1.0), "dark": (0x33 / 255, 0x34 / 255, 0x34 / 255)}
+# studio_pxicons.HALO and HALO_DARK: left as drawn.
+CALM_HALOS = ((0xfe, 0xfe, 0xfe), (0x20, 0x23, 0x27))
+_EIGHT_STEPS = tuple((dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+
+
+def _lin(c):
+    c = np.asarray(c, np.float64)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def _to_oklab(rgb):
+    r, g, b = np.moveaxis(_lin(rgb), -1, 0)
+    l_ = np.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m_ = np.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s_ = np.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return np.stack([0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+                     1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+                     0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_], -1)
+
+
+def _from_oklab(lab):
+    lightness, a, b = np.moveaxis(np.asarray(lab, np.float64), -1, 0)
+    l_ = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m_ = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s_ = (lightness - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    rgb = np.stack([4.0767416621 * l_ - 3.3077118013 * m_ + 0.2309699845 * s_,
+                    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+                    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076949654 * s_], -1)
+    rgb = np.clip(rgb, 0, 1)
+    return np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - 0.055)
+
+
+def _ratio(a, b):
+    """WCAG contrast of two RGB colours (0-1)."""
+    la, lb = (float(0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) for v in (_lin(a), _lin(b)))
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def _calm_soften(rgb, lift):
+    """Fill colours softer: chroma cut everywhere, lightness lifted where
+    `lift`."""
+    lab = _to_oklab(rgb)
+    lab[..., 1:] *= 1 - CALM_CHROMA_CUT
+    lab[..., 0] = np.where(lift, lab[..., 0] + (1 - lab[..., 0]) * CALM_LIFT, lab[..., 0])
+    return _from_oklab(lab)
+
+
+def _own_tone(fill, ok, direction):
+    """`fill` moved darker (-1) or lighter (+1) in OKLab L, .005 a step, hue
+    and chroma kept, until ok(colour)."""
+    lab = _to_oklab(fill)
+    for _step in range(200):
+        colour = _from_oklab(lab)
+        if ok(colour):
+            return colour
+        lab[0] += 0.005 * direction
+        if not 0.02 < lab[0] <= 1.0:
+            break
+    return _from_oklab(lab)
+
+
+def _calm_edge(fill, mode):
+    page = CALM_PAGE[mode]
+    if _ratio(fill, page) >= CALM_BARE_FROM:
+        return fill
+    if mode == "dark":
+        if _to_oklab(fill)[0] > 0.88:
+            return _own_tone(fill, lambda c: _ratio(c, fill) >= CALM_EDGE_DARK, -1)
+        return _own_tone(fill, lambda c: _ratio(c, fill) >= CALM_EDGE_DARK and _ratio(c, page) >= CALM_EDGE_PAGE, +1)
+    return _own_tone(fill, lambda c: _ratio(c, fill) >= CALM_EDGE_FILL and _ratio(c, page) >= CALM_EDGE_PAGE, -1)
+
+
+def _calm_inner(fill, target):
+    return _own_tone(fill, lambda c: _ratio(c, fill) >= target, -1 if _to_oklab(fill)[0] > 0.45 else +1)
+
+
+@functools.lru_cache(maxsize=4096)
+def _calm_line(key, kind, mode, small):
+    """The colour of a line (kind 0 outer edge, 1 ink on paper, 2 inner
+    line) of the fill coloured `key` (0xRRGGBB): worked out once per
+    colour, then shared by every icon and size (colours repeat)."""
+    under = np.array([(key >> 16) & 255, (key >> 8) & 255, key & 255]) / 255
+    lf = _to_oklab(under)
+    base = _calm_soften(under, mode == "light" or float(np.hypot(lf[1], lf[2])) > 0.03)
+    if kind == 0:
+        return _calm_edge(base, mode)
+    if kind == 1:
+        return _calm_inner(base, CALM_INK + (CALM_INK_SMALL_EXTRA if small else 0.0))
+    return _calm_inner(base, CALM_INNER_16 if small else CALM_INNER)
+
+
+def _moved(mask, dy, dx):
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+    xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+    out[yd, xd] = mask[ys, xs]
+    return out
+
+
+def _owners(keymap, keys):
+    """Each pixel's fill: the fill colour most common among its 8
+    neighbours, else among those of its neighbours (-1: none near)."""
+    size = keymap.shape[0]
+    if not keys:
+        return np.full((size, size), -1, np.int64)
+    near = np.stack([sum(_moved(keymap == k, dy, dx).astype(np.int32) for dy, dx in _EIGHT_STEPS)
+                     for k in keys], -1)
+    far = np.stack([sum(_moved(near[..., i] > 0, dy, dx).astype(np.int32) for dy, dx in _EIGHT_STEPS)
+                    for i in range(len(keys))], -1)
+    keys = np.array(keys)
+    return np.where(near.max(-1) > 0, keys[near.argmax(-1)],
+                    np.where(far.max(-1) > 0, keys[far.argmax(-1)], -1))
+
+
+def calm(image, mode="light"):
+    """The calm look's colours on a finished icon (see above), in place of
+    the drawn ones; shapes untouched."""
+    size = image.shape[0]
+    solid = image[..., 3] > 0
+    if not solid.any():
+        return image
+    rgb = image[..., :3].astype(np.float64)
+    regions = _fill_regions(image)
+    fill = np.zeros((size, size), bool)
+    keymap = np.full((size, size), -1, np.int64)
+    for k, mask in regions:
+        fill |= mask
+        keymap[mask] = k
+    lab = _to_oklab(rgb)
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    new = _calm_soften(rgb, (fill & (mode == "light")) | (chroma > 0.03))
+    q = (rgb * 255 + 0.5).astype(np.int32)
+    halo = np.zeros((size, size), bool)
+    for colour in CALM_HALOS:
+        halo |= (q[..., 0] == colour[0]) & (q[..., 1] == colour[1]) & (q[..., 2] == colour[2])
+    owner = _owners(keymap, sorted({k for k, _mask in regions}))
+    pad = np.pad(solid, 1)
+    outer = ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    # Lines of a fill, all pixels at once (no per-pixel Python: speed).
+    ys, xs = np.nonzero(solid & ~fill & ~halo & (owner >= 0))
+    if len(ys):
+        k = owner[ys, xs]
+        under = np.stack([(k >> 16) & 255, (k >> 8) & 255, k & 255], -1) / 255
+        lf, lp = _to_oklab(under), lab[ys, xs]
+        cf, cp = np.hypot(lf[:, 1], lf[:, 2]), chroma[ys, xs]
+        hue = np.abs((np.degrees(np.arctan2(lp[:, 2], lp[:, 1])) - np.degrees(np.arctan2(lf[:, 2], lf[:, 1]))
+                      + 180) % 360 - 180)
+        mark = (cp > cf + 0.05) & (cf < 0.04)
+        line = (lp[:, 0] < lf[:, 0] - 0.04) & ((cp < 0.06) | (cf < 0.04) | (hue < 40)) & ~mark
+        edge = outer[ys, xs]
+        ink = ~edge & (lp[:, 0] < 0.6) & (cp < 0.06) & (lf[:, 0] > 0.85)
+        kind = np.where(edge, 0, np.where(ink, 1, 2))
+        for i in np.nonzero(line)[0]:
+            new[ys[i], xs[i]] = _calm_line(int(k[i]), int(kind[i]), mode, size <= 16)
+    out = image.copy()
+    out[..., :3] = np.where(solid[..., None], new, image[..., :3]).astype(image.dtype)
+    return out
+
+
 # ---- Shading (side branch shading-v1.9, 10.12.2026) -----------------------------
 # Light from the top left, as on desktop ribbons. Only the colours of filled
 # areas change; no pixel is added, moved or cleared, so every shape, line and
@@ -1117,10 +1308,10 @@ def _no_specks(image, most=8):
 #  - Shadow (from SHADOW_FROM px): the fill's own bottom and right edge
 #    pixels, solid, SHADOW_DARKER darker: the thickness under the light.
 SHADE = os.environ.get("STUDIO_SHADE", "1") != "0"
-SHADE_LIGHT = 0.07
+SHADE_LIGHT = 0.03         # calm look (10.12.2026): almost flat, was .07
 SHADE_TILT = 0.25          # share of the gradient running left to right
 SHADE_TWO_TONE = 16
-SHADOW_FROM = 32
+SHADOW_FROM = 10 ** 6      # never: calm look, no hard shadow (was 32 px)
 SHADOW_DARKER = 0.16
 
 
