@@ -7211,3 +7211,64 @@ def _(g):
         g.pixels({(x, y) for y in range(1, bottom)}, "#cc3d33")
 
 # ==== round 7 end ====
+
+
+# ==== round 8 (10.12.2026, user: Label Properties tabs) ====
+def _r8_t(g, x0, top, base, w, t, col):
+    """A solid T, its bar `w` wide and `t` thick, its stem `t` wide centred
+    under the bar (w - t even), from `top` to `base` (exclusive)."""
+    g.rect_px(x0, top, x0 + w, top + t, col)
+    sx = x0 + (w - t) // 2
+    g.rect_px(sx, top, sx + t, base, col)
+
+
+@icon("text-size")
+def _(g):
+    """Text size: a large and a small bold T on one baseline, built from
+    whole pixels (no font: the small T bent at 16-20 px). Each bar is about
+    .8 of its T's height, as in a typeface; the small T tucks under the
+    large one's right arm (kerned, as "Tt" is set)."""
+    px = g.px
+    t = max(2, round(px * .115))
+    m = max(2, round(px * .09))
+    base, h1 = px - m, px - 2 * m
+    h2 = round(h1 * .6)
+    w1 = round(h1 * .8)
+    w1 += (w1 - t) % 2
+    w2 = round(h2 * .8)
+    w2 += (w2 - t) % 2
+    gap = max(2, round(px * .075))   # small T's bar clear of the large T's stem
+
+    def extent():
+        return max(w1, (w1 - t) // 2 + t + gap + w2)
+    while extent() > px - 2 and (w2 > t + 2 or w1 > t + 4):   # keep 1 px clear each side
+        if w2 > t + 2 and w2 * 5 >= w1 * 3:
+            w2 -= 2
+        else:
+            w1 -= 2
+    x0 = (px - extent()) // 2
+    _r8_t(g, x0, base - h1, base, w1, t, TXT_BLUE)
+    _r8_t(g, x0 + (w1 - t) // 2 + t + gap, base - h2, base, w2, t, TXT_BLUE)
+
+
+@icon("label-buffer")
+def _(g):
+    """Buffer: one bold letter with a thick white halo, over the map (the
+    halo about an eighth of the icon each side, at least 2 px)."""
+    g.box(1, 3, 23, 21, SAGE)
+    cap = int(round(g.px * .52))
+    size_bold = .05 * g.px
+    halo_w = max(4.0, g.px * .25)
+    path = glyph_path("a", "semibold", cap / cap_ratio())
+    r = path.boundingRect()
+    w = r.width() + size_bold
+    left = math.floor(g.c - w / 2 + .5)
+    base = int(round(g.c + r.height() / 2))
+    d = path_d(path, left + size_bold / 2 - r.left(), base)
+    g.add(f'<path d="{d}" fill="{WHITE}" stroke="{WHITE}" stroke-width="{halo_w + size_bold:.3f}" '
+          f'stroke-linejoin="round" data-aa="1"/>')
+    g.add(f'<path d="{d}" fill="{TAG_INK}" stroke="{TAG_INK}" stroke-width="{size_bold:.3f}" '
+          f'stroke-linejoin="round" data-aa="1"/>')
+    g.text = True
+
+# ==== round 8 end ====
