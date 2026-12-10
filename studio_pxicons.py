@@ -5,11 +5,11 @@ import math
 
 try:
     from . import studio_icons as si
-    from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set, odd_axis
+    from .studio_pxkit import G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set, dilate, head_set, odd_axis, aa_split, glyph_path, cap_ratio, path_d
 except ImportError:  # imported on its own (tools/)
     import studio_icons as si  # pylint: disable=import-error
     from studio_pxkit import (G, peel, edge_of, rect_set, disc_set, ring_set, poly_set, capsule_set,  # pylint: disable=import-error
-                              dilate, head_set, odd_axis)
+                              dilate, head_set, odd_axis, aa_split, glyph_path, cap_ratio, path_d)
 
 INK, SLATE, MID, LINE = "#2b3036", "#5d6874", "#8b96a3", "#6b7682"
 LETTER_INK = "#2b3037"
@@ -1685,7 +1685,7 @@ def svg(name, px, mode="light"):
         s = s.replace(LETTER_INK, si.THEME_INK["dark"]).replace(HALO, HALO_DARK)
         for light, dark in DARK_SWAP.items():
             s = s.replace(light, dark)
-    return s
+    return aa_split(s, px)
 
 
 # ==== worker 1 start ====
@@ -5826,3 +5826,1357 @@ def _r6_map_pin(g):
         g.pixels(disc_set(X, cy, dh + 2), _R6_HOLE_RING)
     g.pixels(disc_set(X, cy, dh), WHITE)
 # ==== round 6 end ====
+
+
+# ==== round 7 start ====
+# User review of the v1.9 all-icons sheet (10.12.2026): real font glyphs for
+# letters, numbers and signs (G.glyph: Inter's outlines, anti-aliased, the
+# baseline and caps on whole pixels), squares exactly square and on the
+# grid, X and V marks of one weight, curves smooth and tips pointed.
+TXT_BLUE, FX_ORANGE, BIN_TEAL = "#2f6fb5", "#d9772f", "#2a8a8a"
+
+
+def _r7_txt(g, text, col, frac, bold=0.0, cx=None, cy=None, face="semibold", maxw=None, base=None):
+    """`text` with caps frac of the square (whole px), centred on (cx, cy)."""
+    cap = max(5, int(round(g.px * frac)))
+    return g.glyph(text, col, cap, cx=g.c if cx is None else cx, cy=g.c if cy is None else cy,
+                   base=base, face=face, bold=bold * g.px, maxw=maxw or g.px - 2)
+
+
+def _r7_aa(g, d, col):
+    """An anti-aliased shape of the glyph layer (laid over the drawing)."""
+    g.add(f'<path d="{d}" fill="{col}" stroke="none" data-aa="1"/>')
+    g.text = True
+
+
+def _r7_rect_d(x0, y0, x1, y1):
+    return f"M{x0:.3f} {y0:.3f}H{x1:.3f}V{y1:.3f}H{x0:.3f}Z"
+
+
+@icon("letter-case")
+def _(g):
+    _r7_txt(g, "Aa", LETTER_INK, .66, bold=.012, maxw=g.px - 2)
+
+
+@icon("bold")
+def _(g):
+    _r7_txt(g, "B", LETTER_INK, .72, bold=.05)
+
+
+@icon("italic")
+def _(g):
+    """Inter's italic I with its serifs (Inter's cv08 form): a slanted stem,
+    a bar at the top and the foot, each on whole pixel rows."""
+    cap = int(round(g.px * .72))
+    x0, top, x1, base = g.glyph("I", LETTER_INK, cap, cx=g.c, cy=g.c, face="italic", bold=.035 * g.px)
+    t = max(1, round(cap * .12))
+    bar = max(4, round(cap * .5))
+    stem = max(1.2, cap * .14)
+    hi = x1 - stem / 2      # the stem's middle at the top and at the foot
+    lo = x0 + stem / 2
+    _r7_aa(g, _r7_rect_d(hi - bar / 2, top, hi + bar / 2, top + t)
+           + _r7_rect_d(lo - bar / 2, base - t, lo + bar / 2, base), LETTER_INK)
+
+
+@icon("underline")
+def _(g):
+    cap = int(round(g.px * .6))
+    base = (g.px + cap) // 2 - max(1, g.px // 10)
+    x0, top, x1, base = g.glyph("U", LETTER_INK, cap, cx=g.c, base=base, bold=.035 * g.px)
+    y = base + max(2, g.px // 8)
+    g.rect_px(math.floor(x0) - 1, y, math.ceil(x1) + 1, y + 1, BLUE)
+
+
+@icon("strikethrough")
+def _(g):
+    _r7_txt(g, "S", LETTER_INK, .72, bold=.035)
+    y = g.px // 2
+    g.rect_px(g.p(2), y - 1, g.px - g.p(2), y, RED)
+
+
+@icon("copyright")
+def _(g):
+    d = g.p(23) - g.p(1)
+    g.shape(disc_set(g.c, g.c, d), SLATE)
+    _r7_txt(g, "C", WHITE, .44, bold=.03)
+
+
+@icon("sum")
+def _(g):
+    _r7_txt(g, "\u03a3", TXT_BLUE, .76, bold=.03)
+
+
+@icon("percentage")
+def _(g):
+    _r7_txt(g, "%", TXT_BLUE, .72, bold=.02)
+
+
+@icon("binary")
+def _(g):
+    _r7_txt(g, "01", BIN_TEAL, .66, bold=.025)
+
+
+@icon("typography")
+def _(g):
+    _r7_txt(g, "A", TXT_BLUE, .82, bold=.03)
+
+
+def _r7_side_a(g):
+    """The A of text-decrease / text-increase: left, as tall as fits."""
+    cap = int(round(g.px * .66))
+    base = (g.px + cap) // 2
+    return g.glyph("A", LETTER_INK, cap, x0=0 if g.px < 20 else 1, base=base, bold=.03 * g.px)
+
+
+@icon("text-decrease")
+def _(g):
+    x0, top, x1, base = _r7_side_a(g)
+    t = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    a = math.ceil(x1) + 1
+    y = (top + base) // 2
+    g.rect_px(a, y - t // 2, g.px - (0 if g.px < 20 else 1), y - t // 2 + t, RED)
+
+
+@icon("text-increase")
+def _(g):
+    x0, top, x1, base = _r7_side_a(g)
+    t = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    a = math.ceil(x1) + 1
+    b = g.px - (0 if g.px < 20 else 1)
+    w = b - a
+    if (w - t) % 2:
+        a += 1
+        w -= 1
+    cy = (top + base) // 2 + (w - t) // 4
+    y0 = cy - w // 2
+    x_mid = a + (w - t) // 2
+    pix = rect_set(a, y0 + (w - t) // 2, b, y0 + (w - t) // 2 + t) | rect_set(x_mid, y0, x_mid + t, y0 + w)
+    g.pixels(pix, GREEN)
+
+
+def _r7_corner_a(g):
+    """The blue A in the upper right of the text tools."""
+    cap = g.by({16: 8, 20: 10, 24: 11, 28: 13, 32: 15})
+    return g.glyph("A", TXT_BLUE, cap, x0=None, cx=g.px - 1 - _r7_a_width(cap, g.px) / 2,
+                   base=cap + (0 if g.px < 24 else 1), bold=.03 * g.px)
+
+
+def _r7_a_width(cap, px):
+    return glyph_path("A", "semibold", cap / cap_ratio()).boundingRect().width() + .03 * px
+
+
+@icon("text-point")
+def _(g):
+    d = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 12})
+    _w6_marker(g, int(g.mid(5.5, d)), g.px - d - d // 2, d)
+    _r7_corner_a(g)
+
+
+@icon("text-line")
+def _(g):
+    V = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    pts = [(3, 21), (7, 15.5), (10.5, 18), (14.5, 13)]
+    g.seg(pts, BLUE_L)
+    for ux, uy in (pts[0], pts[-1]):
+        g.sq(ux, uy, V, WHITE, True)
+    _r7_corner_a(g)
+
+
+@icon("text-rect")
+def _(g):
+    x0, y0, x1, y1 = g.p(1), g.p(11), g.p(14), g.p(22)
+    g.shape(rect_set(x0, y0, x1, y1), WHITE, _W3_FRAME)
+    ly = (y0 + y1) // 2
+    g.rect_px(x0 + 2, ly - 2, x1 - 2, ly - 1, MID).rect_px(x0 + 2, ly + 1, x1 - 4, ly + 2, MID)
+    _r7_corner_a(g)
+
+
+@icon("label-buffer")
+def _(g):
+    """Buffer: one bold letter with a thick white halo, over the map."""
+    g.box(1, 3, 23, 21, SAGE)
+    cap = int(round(g.px * .56))
+    size_bold = .05 * g.px
+    halo_w = max(2.0, g.px * .14)
+    # the halo: the letter stroked wide in white, under the letter
+    path = glyph_path("a", "semibold", cap / cap_ratio())
+    r = path.boundingRect()
+    w = r.width() + size_bold
+    left = math.floor(g.c - w / 2 + .5)
+    h = r.height()
+    base = int(round(g.c + h / 2))
+    d = path_d(path, left + size_bold / 2 - r.left(), base)
+    g.add(f'<path d="{d}" fill="{WHITE}" stroke="{WHITE}" stroke-width="{halo_w + size_bold:.3f}" '
+          f'stroke-linejoin="round" data-aa="1"/>')
+    g.add(f'<path d="{d}" fill="{TAG_INK}" stroke="{TAG_INK}" stroke-width="{size_bold:.3f}" '
+          f'stroke-linejoin="round" data-aa="1"/>')
+    g.text = True
+
+
+@icon("math-function")
+def _(g):
+    cap = int(round(g.px * .74))
+    base = (g.px + cap) // 2
+    fx0, _t, fx1, _b = g.glyph("f", TXT_BLUE, cap, x0=1, base=base, face="italic", bold=.05 * g.px)
+    xcap = int(round(cap * .62))
+    g.glyph("x", FX_ORANGE, xcap, x0=max(fx1 - .06 * g.px, g.px - 1 - xcap * .95), base=base, bold=.05 * g.px,
+            maxw=g.px - fx1)
+
+
+def _r7_brackets(g, col):
+    """[ ] as pixels: stems 1 px under 24 px, 2 px from 24, serifs as long."""
+    t = 1 if g.px < 24 else 2
+    top, bot = g.p(3), g.px - g.p(3)
+    a = g.p(1.5)
+    s = g.by({16: 2, 20: 3, 24: 4, 28: 4, 32: 5})
+    pix = rect_set(a, top, a + t, bot) | rect_set(a, top, a + s, top + t) | rect_set(a, bot - t, a + s, bot)
+    pix |= {(g.px - 1 - x, y) for x, y in pix}
+    g.pixels(pix, col)
+    return a + s
+
+
+@icon("variable")
+def _(g):
+    inner = _r7_brackets(g, TXT_BLUE)
+    _r7_txt(g, "x", FX_ORANGE, .5, bold=.05, maxw=g.px - 2 * inner - 2)
+
+# ---- text-decrease / increase: the A and a sign of one weight ------------------
+def _r7_sign_a(g):
+    sw = g.by({16: 6, 20: 7, 24: 9, 28: 9, 32: 11})
+    t = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 3})
+    cap = int(round(g.px * .62))
+    base = (g.px + cap) // 2
+    x0, top, x1, base = g.glyph("A", LETTER_INK, cap, x0=0 if g.px < 20 else 1, base=base,
+                                bold=.03 * g.px, maxw=g.px - sw - 2)
+    b = g.px - (0 if g.px < 24 else 1)
+    a = b - sw
+    return a, b, sw, t, top, base
+
+
+@icon("text-decrease")
+def _(g):
+    a, b, sw, t, top, base = _r7_sign_a(g)
+    y = base - (base - top) // 2 - t // 2
+    g.rect_px(a, y, b, y + t, RED)
+
+
+@icon("text-increase")
+def _(g):
+    a, b, sw, t, top, base = _r7_sign_a(g)
+    if (sw - t) % 2:
+        a += 1
+        sw -= 1
+    y0 = base - sw
+    h = (sw - t) // 2
+    g.pixels(rect_set(a, y0 + h, b, y0 + h + t) | rect_set(a + h, y0, a + h + t, base), GREEN)
+
+
+# ---- X and V marks: one stroke weight everywhere (anti-aliased) -------------------
+def _r7_w(g):
+    """The stroke of every X and V mark: about a tenth of the square."""
+    return max(1.7, g.px * .095)
+
+
+def _r7_stroke(g, d, col, w, cap="butt", join="miter"):
+    g.add(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w:.3f}" stroke-linecap="{cap}" '
+          f'stroke-linejoin="{join}" stroke-miterlimit="4" data-aa="1"/>')
+    g.text = True
+
+
+def _r7_x(g, cx, cy, r, col, w=None):
+    """An X: two strokes through (cx, cy) px, arms r px out (45 degrees)."""
+    w = w or _r7_w(g)
+    _r7_stroke(g, f"M{cx - r:.3f} {cy - r:.3f}L{cx + r:.3f} {cy + r:.3f}"
+                  f"M{cx + r:.3f} {cy - r:.3f}L{cx - r:.3f} {cy + r:.3f}", col, w)
+
+
+def _r7_v(g, cx, cy, s, col, w=None):
+    """A tick (V) about (cx, cy) px, s px wide: a short arm down to a
+    pointed foot, the long arm rising in a slight curve."""
+    w = w or _r7_w(g)
+    x0, y0 = cx - s * .5, cy + s * .02
+    xf, yf = cx - s * .14, cy + s * .34
+    x1, y1 = cx + s * .5, cy - s * .36
+    qx, qy = cx + s * .12, cy - s * .02
+    _r7_stroke(g, f"M{x0:.3f} {y0:.3f}L{xf:.3f} {yf:.3f}Q{qx:.3f} {qy:.3f} {x1:.3f} {y1:.3f}", col, w,
+               cap="round", join="round")
+
+
+@icon("x")
+def _(g):
+    d = g.p(23) - g.p(1)
+    g.shape(disc_set(g.c, g.c, d), RED)
+    _r7_x(g, g.c, g.c, d * .2, WHITE)
+
+
+@icon("close-x")
+def _(g):
+    d = g.p(23) - g.p(1)
+    g.shape(disc_set(g.c, g.c, d), _W6_S62, _W6_S5)
+    _r7_x(g, g.c, g.c, d * .2, WHITE)
+
+
+@icon("circle-check")
+def _(g):
+    d = g.p(23) - g.p(1)
+    g.shape(disc_set(g.c, g.c, d), _W6_G5)
+    _r7_v(g, g.c, g.c + d * .02, d * .5, WHITE)
+
+
+# ---- adjustments: square knobs centred on 1 px lines ------------------------------
+def _r7_knob(g):
+    return g.by({16: 5, 20: 5, 24: 7, 28: 7, 32: 9})
+
+
+def _r7_sliders(g, knobs, line, horizontal=False):
+    n = _r7_knob(g)
+    for u, k in knobs:
+        if horizontal:
+            g.hl(u, 1, 23, line)
+            c = g.start(u, 1)
+            x0 = g.start(k, n)
+            g.shape(rect_set(x0, c - n // 2, x0 + n, c - n // 2 + n), BLUE)
+        else:
+            g.vl(u, 1, 23, line)
+            c = g.start(u, 1)
+            y0 = g.start(k, n)
+            g.shape(rect_set(c - n // 2, y0, c - n // 2 + n, y0 + n), BLUE)
+
+
+@icon("adjustments")
+def _(g):
+    _r7_sliders(g, ((5, 9), (12, 16.5), (19, 5.5)), SLATE)
+
+
+@icon("adjustments-alt")
+def _(g):
+    _r7_sliders(g, ((5, 16), (12, 7), (19, 13)), LINE)
+
+
+@icon("adjustments-horizontal")
+def _(g):
+    _r7_sliders(g, ((5, 15.5), (12, 6.5), (19, 16.5)), SLATE, horizontal=True)
+
+
+# ---- align: the blue guide 2 px, the grey text lines 1 px ---------------------------
+@icon("align-left")
+def _(g):
+    g.vl(2, 1, 23, BLUE, 2)
+    g.hl(6, 6, 23, LINE).hl(12, 6, 16, LINE).hl(18, 6, 23, LINE)
+
+
+@icon("align-right")
+def _(g):
+    g.vl(22, 1, 23, BLUE, 2)
+    g.hl(6, 1, 18, LINE).hl(12, 8, 18, LINE).hl(18, 1, 18, LINE)
+
+
+@icon("align-center")
+def _(g):
+    g.hl(6, 1, 23, LINE).hl(12, 6, 18, BLUE, 2).hl(18, 1, 23, LINE)
+
+
+@icon("align-justified")
+def _(g):
+    g.vl(2, 1, 23, BLUE, 2).vl(22, 1, 23, BLUE, 2)
+    g.hl(6, 6, 18, LINE).hl(12, 6, 18, LINE).hl(18, 6, 18, LINE)
+
+
+# ---- angle: a pointed corner where the two arms meet ------------------------------
+@icon("angle")
+def _(g):
+    X, Y = g.p(2), g.p(21)
+    R = 15 * g.k
+    wedge = {(x, y) for x in range(X + 1, g.px) for y in range(0, Y)
+             if (x - X) > (Y - y) and (x + .5 - X) ** 2 + (Y - y - .5) ** 2 <= R * R}
+    g.shape(wedge, "#f6dc8a")
+    g.rect_px(X, Y, g.p(23), Y + 1, BLUE_L)
+    n = g.p(21) - X
+    g.pixels({(X + 1 + i, Y - 1 - i) for i in range(n - 1)}, BLUE_L)
+
+
+# ---- U-turn arrows: the band turns in a half circle -------------------------------
+def _r7_uturn(g, heads=1):
+    px, m = g.px, _w5_m(g)
+    t = g.by({16: 3, 20: 3, 24: 4, 28: 5, 32: 6})
+    w = g.by({16: 9, 20: 11, 24: 14, 28: 15, 32: 18})
+    L = (w + 1) // 2
+    cy = m + w / 2
+    t, yt = odd_axis(t, cy)
+    xr, yb = px - m, px - m
+    xl = g.by({16: 4, 20: 5, 24: 7, 28: 8, 32: 9})
+    step = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    heads_px = [head_set(cy, m + L + i * step, w, "l")[0] for i in range(heads)]
+    xb = m + L + (heads - 1) * step
+    R = (yb - yt) / 2
+    ccy = (yt + yb) / 2
+    xc = xr - R
+    band = set()
+    for y in range(yt, yb):
+        for x in range(xb, xr):
+            if x + .5 < xc:
+                if yt <= y < yt + t and x >= xb or yb - t <= y < yb and x >= xl:
+                    band.add((x, y))
+            else:
+                r = math.hypot(x + .5 - xc, y + .5 - ccy)
+                if R - t - .02 <= r <= R + .02:
+                    band.add((x, y))
+    band |= rect_set(xl, yb - t, xb, yb)
+    return heads_px, band
+
+
+def _r7_back(g, mirror, col, heads=1):
+    px = g.px
+    hs, band = _r7_uturn(g, heads)
+    flip = (lambda p: _w5_orient(p, "l", px)) if mirror else (lambda p: p)
+    if heads == 1:
+        g.shape(flip(hs[0] | band), *col)
+        return
+    rest = set(band)
+    for h in hs[1:]:
+        rest |= h
+    g.shape(flip(rest - dilate(hs[0])), *col)
+    g.shape(flip(hs[0]), *col)
+
+
+icon("arrow-back-up")(lambda g: _r7_back(g, False, _w5_AMBER))
+icon("arrow-forward-up")(lambda g: _r7_back(g, True, _w5_GREEN))
+icon("undo-all")(lambda g: _r7_back(g, False, _w5_AMBER, 2))
+
+# ---- barrier: fewer, thicker stripes, one angle, even spacing ------------------------
+@icon("barrier-block")
+def _(g):
+    px = g.px
+    y0, y1 = g.p(4), g.p(14)
+    g.shape(rect_set(0, y0, px, y1), _W6_R6)
+    inner = rect_set(1, y0 + 1, px - 1, y1 - 1)
+    hgt = y1 - y0 - 2
+    t = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    period = g.by({16: 6, 20: 7, 24: 9, 28: 10, 32: 12})
+    stripes = set()
+    for s0 in range(-period, px + hgt + period, period):
+        stripes |= {(s0 - k + j, y0 + 1 + k) for k in range(hgt) for j in range(t)}
+    g.pixels(stripes & inner, WHITE)
+    lx = g.p(5)
+    feet = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    legs = set()
+    for x in (lx, px - 1 - lx):
+        legs |= rect_set(x, y1, x + 1, px)
+        legs |= rect_set(x - feet, px - 1, x + feet + 1, px)
+    g.pixels(legs, LETTER_INK)
+
+
+# ---- python: 2x2 eyes, nearer the middle ----------------------------------------------
+@icon("brand-python")
+def _(g):
+    P = g.p
+    a, b, l, r = P(2), P(8), P(7), P(17)
+    blue = rect_set(l, a, r, b) | rect_set(P(2), b, r, P(12)) | rect_set(P(2), P(12), l, P(18))
+    yellow = {(g.px - 1 - x, g.px - 1 - y) for x, y in blue}
+    g.shape(blue, _w3_c("blue", 3), _w3_c("blue", 1))
+    g.shape(yellow, _w3_c("amber", 3), _w3_c("amber", 1))
+    rows = list(range(a + 1, b - 1 + 1))          # the head's fill rows
+    ey = rows[len(rows) // 2] - 1 if len(rows) >= 3 else rows[0]
+    ey = min(ey, b - 3)
+    cols = (r - 2) - (l + 1)
+    ex = l + 1 + (cols - 2) // 2 + max(1, cols // 5)
+    eye = rect_set(ex, ey, ex + 2, ey + 2)
+    g.pixels(eye, _w3_c("blue", 1))
+    g.pixels({(g.px - 1 - x, g.px - 1 - y) for x, y in eye}, _w3_c("amber", 1))
+
+
+# ---- scatter: smaller dots ------------------------------------------------------------
+@icon("chart-scatter")
+def _(g):
+    X0, X1 = g.p(1), g.p(23)
+    g.shape(_corner_cut(X0, X0, X1, X1, g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})), SAGE)
+    d = g.by({16: 3, 20: 3, 24: 4, 28: 5, 32: 6})
+    for x, y in ((6.5, 7), (13.5, 11.5), (6.5, 17.5), (17.5, 17.5)):
+        g.dot(x, y, AMBER, d)
+
+
+# ---- sitemap: three equal boxes, a 1 px connector into each box's middle -----------------
+@icon("sitemap")
+def _(g):
+    px = g.px
+    bw = g.by({16: 7, 20: 7, 24: 9, 28: 11, 32: 11})
+    bh = g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    cc = px // 2 - 1 if px % 2 == 0 else px // 2      # the axis column
+    m = 1 if px - 2 * bw >= 5 else 0
+    lx = cc - (px // 2 - m) + 1 if px % 2 == 0 else m
+    lx = max(0, 2 * cc + 1 - (px - 1 - m) - 0) if False else m
+    rx = 2 * cc - (lx + bw - 1)                      # the right box mirrored about the axis
+    top = rect_set(cc - bw // 2, 0, cc + bw // 2 + 1, bh)
+    yb = px - bh
+    gap = yb - bh
+    ym = bh + gap // 2
+    lc, rc = lx + bw // 2, rx + bw // 2
+    con = rect_set(cc, bh, cc + 1, ym) | rect_set(lc, ym, rc + 1, ym + 1)
+    con |= rect_set(lc, ym, lc + 1, yb) | rect_set(rc, ym, rc + 1, yb)
+    g.pixels(con, INK)
+    g.shape(top, _W6_A6)
+    g.shape(rect_set(lx, yb, lx + bw, px), _W6_B6)
+    g.shape(rect_set(rx, yb, rx + bw, px), _W6_G5)
+
+
+# ---- square-check, deselect: the shared V and X ---------------------------------------------
+@icon("square-check")
+def _(g):
+    px = g.px
+    a, b = g.p(1.5), px - g.p(1.5)
+    g.shape(rect_set(a, a, b, b), WHITE, _W6_S5)
+    _r7_v(g, g.c, g.c + (b - a) * .02, (b - a) * .56, _W6_S5)
+
+
+@icon("deselect")
+def _(g):
+    px = g.px
+    a = g.p(2)
+    b = px - a
+    g.shape(rect_set(a, a, b, b), SEL)
+    _r7_x(g, g.c, g.c, (b - a) * .26, _w1("#a63e37"))
+
+
+# ---- toolbox: a squarer box ---------------------------------------------------------------
+@icon("toolbox")
+def _(g):
+    px = g.px
+    x0, x1 = 1, px - 1
+    y0 = g.p(6)
+    yb = px - 1 - (px >= 24)
+    cut = 1
+    hw = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    hh = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    c = px / 2
+    handle = rect_set(c - hw, y0 - hh, c + hw, y0) - rect_set(c - hw + 1, y0 - hh + 1, c + hw - 1, y0)
+    g.pixels(handle, _W6_S38)
+    box = {(x, y) for x in range(x0, x1) for y in range(y0, yb)
+           if (y - y0) + min(x - x0, x1 - 1 - x) >= cut}
+    g.shape(box, _W6_R6)
+    sy = y0 + g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    g.pixels(rect_set(x0 + 1, sy, x1 - 1, sy + 1), _W6_R5)
+    lw = g.by({16: 4, 20: 4, 24: 4, 28: 6, 32: 6})
+    lh = g.by({16: 4, 20: 4, 24: 4, 28: 5, 32: 5})
+    g.shape(rect_set(c - lw / 2, sy - lh // 2, c + lw / 2, sy - lh // 2 + lh), _W6_S85, _W6_S5)
+
+
+# ---- trash: the can narrower toward the bottom ------------------------------------------------
+@icon("trash")
+def _(g):
+    px = g.px
+    hw = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    hh = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    lh = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    top = g.p(1.5)
+    c = px / 2
+    ly = top + hh
+    cy = ly + lh
+    xa, xb, y1 = g.p(3), px - g.p(3), px - g.p(1)
+    taper = g.by({16: 1, 20: 1, 24: 1, 28: 2, 32: 2})
+    h = y1 - (cy - 1)
+    can = {(x, y) for y in range(cy - 1, y1) for x in range(xa, xb)
+           if min(x - xa, xb - 1 - x) >= int((y - (cy - 1)) * (taper + 1) / h)}
+    g.shape(can, _W6_S85, _W6_S5)
+    gap = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    for x in (int(c - gap / 2) - 1 + (px % 2), int(c + gap / 2)):
+        g.pixels(rect_set(x, cy + g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3}), x + 1,
+                          px - g.p(1) - g.by({16: 2, 20: 3, 24: 3, 28: 3, 32: 4})), _W6_S5)
+    lid = rect_set(c - hw, top, c + hw, top + 1) | rect_set(c - hw, top, c - hw + 1, ly) | rect_set(c + hw - 1, top, c + hw, ly)
+    lid |= rect_set(g.p(1), ly, px - g.p(1), ly + lh)
+    g.pixels(lid, _W6_S5)
+
+# ---- smooth outlines as pixel bodies -------------------------------------------------------
+def _r7_path_set(d, px):
+    """The pixels whose centres lie inside the SVG path `d` (px units):
+    curves keep their line, a tip on a pixel column ends in one pixel."""
+    from qgis.PyQt.QtCore import QPointF  # pylint: disable=import-outside-toplevel
+    path = _r7_qpath(d)
+    return {(x, y) for x in range(px) for y in range(px) if path.contains(QPointF(x + .5, y + .5))}
+
+
+def _r7_qpath(d):
+    from qgis.PyQt.QtGui import QPainterPath  # pylint: disable=import-outside-toplevel
+    import re as _re  # pylint: disable=import-outside-toplevel
+    path, toks, i, cmd = QPainterPath(), _re.findall(r"[MLCQZ]|-?\d*\.?\d+(?:e-?\d+)?", d), 0, ""
+    while i < len(toks):
+        t = toks[i]
+        if t.isalpha():
+            cmd = t
+            i += 1
+            if cmd == "Z":
+                path.closeSubpath()
+            continue
+        v = [float(x) for x in toks[i:i + {"M": 2, "L": 2, "C": 6, "Q": 4}[cmd]]]
+        if cmd == "M":
+            path.moveTo(*v)
+        elif cmd == "L":
+            path.lineTo(*v)
+        elif cmd == "C":
+            path.cubicTo(*v)
+        else:
+            path.quadTo(*v)
+        i += len(v)
+    return path
+
+
+def _r7_f(*v):
+    return " ".join(f"{a:.3f}" for a in v)
+
+
+@icon("droplet")
+def _(g):
+    """A drop: a round body narrowing in smooth curves to a 1 px point."""
+    px = g.px
+    c = px / 2 - .5 if px % 2 == 0 else px / 2        # the point on a pixel column
+    top, bot = g.p(1) + .3, px - g.p(1)
+    r = (bot - top) * .36
+    cy = bot - r
+    k = .5523 * r
+    d = (f"M{_r7_f(c, top)}C{_r7_f(c + r * .45, top + (cy - top) * .4, c + r, cy - r * .8, c + r, cy)}"
+         f"C{_r7_f(c + r, cy + k, c + k, bot, c, bot)}C{_r7_f(c - k, bot, c - r, cy + k, c - r, cy)}"
+         f"C{_r7_f(c - r, cy - r * .8, c - r * .45, top + (cy - top) * .4, c, top)}Z")
+    g.shape(_r7_path_set(d, px), BLUE)
+
+
+@icon("flame")
+def _(g):
+    """A flame: a round base, the tip leaning right to a point, a pale inner
+    flame with a point of its own."""
+    px = g.px
+    s = px
+    c = px / 2
+    bot = px - (1 if px >= 24 else 0)
+    r = s * .36
+    cy = bot - r
+    k = .5523 * r
+
+    def flame(c, cy, r, tipx, tipy):
+        k = .5523 * r
+        h = cy - tipy
+        return (f"M{_r7_f(tipx, tipy)}C{_r7_f(tipx + r * .12, tipy + h * .4, c + r, cy - r * .85, c + r, cy)}"
+                f"C{_r7_f(c + r, cy + k, c + k, cy + r, c, cy + r)}C{_r7_f(c - k, cy + r, c - r, cy + k, c - r, cy)}"
+                f"C{_r7_f(c - r, cy - r * .95, tipx - r * .55, tipy + h * .5, tipx, tipy)}Z")
+    tipx = c + s * .12 - .5 + (px % 2) * .5
+    outer = _r7_path_set(flame(c, cy, r, math.floor(tipx) + .5, g.p(1) + .2), px)
+    g.shape(outer, _W6_A6)
+    ri = r * .52
+    inner = _r7_path_set(flame(c, bot - 1.5 - ri, ri, math.floor(c + ri * .2) + .5, bot - 1.5 - ri * 3.1), px)
+    inner &= outer - _w6_edge_set(outer)
+    g.pixels(inner, _W6_A7)
+
+
+@icon("cloud")
+def _(g):
+    g.shape(_r7_cloud(g), "#bfd3eb")
+
+
+def _r7_cloud(g, base=None):
+    """A cloud mirrored about the middle: two equal end lobes on a flat base,
+    a big lobe in the middle on top."""
+    px = g.px
+    m, b0, de, dt = g.by({16: (1, 13, 6, 9), 20: (1, 16, 8, 11), 24: (1, 19, 9, 13), 28: (2, 22, 10, 15),
+                          32: (2, 25, 12, 17)})
+    c = px / 2
+    x0, x1 = m, px - m
+    L = (x0 + de / 2, b0 - de / 2, de)
+    R = (x1 - de / 2, b0 - de / 2, de)
+    T = (c, b0 - de / 2 - (dt - de) / 2 - dt * .18, dt)
+    pix = disc_set(*L) | disc_set(*R) | disc_set(*T) | rect_set(L[0], L[1], R[0], b0)
+    pix = {(x, y) for x, y in pix if y < b0}
+    pix |= {(px - 1 - x, y) for x, y in pix}
+    if base is None:
+        ys = [y for _, y in pix]
+        dy = (px - 1 - max(ys) - min(ys)) // 2
+    else:
+        dy = base - b0
+    return {(x, y + dy) for x, y in pix}
+
+
+def _r7_cloud_arrow(g, down, col):
+    g.shape(_r7_cloud(g, g.p(17)), PALE_BLUE)
+    s, w = g.by({16: 2, 20: 2, 24: 2, 28: 4, 32: 4}), g.by({16: 6, 20: 8, 24: 10, 28: 10, 32: 12})
+    top, bottom = g.p(10.5), g.px - 1
+    _w2_varrow(g, top, bottom, col, s, w) if down else _w2_varrow(g, bottom, top, col, s, w)
+
+
+icon("cloud-download")(lambda g: _r7_cloud_arrow(g, True, BLUE))
+icon("cloud-upload")(lambda g: _r7_cloud_arrow(g, False, GREEN))
+
+
+# ---- eye: an eyebrow over it --------------------------------------------------------------
+def _r7_eye(g):
+    px = g.px
+    h = g.by({16: 10, 20: 12, 24: 14, 28: 16, 32: 18})
+    shift = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    y0 = min(px - h, (px - h) // 2 + shift)
+    eye = _w6_almond(g, 0, px, y0, y0 + h)
+    g.pixels(eye - _w6_edge_set(eye), WHITE).pixels(_w6_edge_set(eye), _W6_S5)
+    d = g.by({16: 6, 20: 8, 24: 8, 28: 10, 32: 12})
+    c, cy = px / 2, y0 + h / 2
+    iris = disc_set(c, cy, d)
+    g.pixels(iris, _W6_B6)
+    if px >= 20:
+        g.pixels(peel(iris, 1), _W6_B5)
+    p = g.by({16: 2, 20: 4, 24: 4, 28: 4, 32: 6})
+    if px >= 24:
+        g.pixels(disc_set(c, cy, p + 2) - disc_set(c, cy, p), _W6_B7)
+    pupil = disc_set(c, cy, p)
+    g.pixels(pupil, _W6_DARK)
+    k = g.by({16: 1, 20: 1, 24: 1, 28: 2, 32: 2})
+    x0 = min(x for x, _ in pupil)
+    yp = min(y for _, y in pupil)
+    g.pixels(rect_set(x0, yp, x0 + k, yp + k), WHITE)
+    # the eyebrow: a smooth arc over the eye, as wide as the iris and more
+    bw = max(1.2, px * .07)
+    ex0, ex1 = px * .2, px * .8
+    ey = y0 - max(1.2, px * .07) - bw / 2
+    _r7_stroke(g, f"M{_r7_f(ex0, ey + px * .07)}Q{_r7_f(c, ey - px * .1, ex1, ey + px * .07)}", _W6_S5, bw,
+               cap="round")
+    return eye
+
+
+icon("eye")(_r7_eye)
+
+
+@icon("eye-off")
+def _(g):
+    eye = _r7_eye(g)
+    s = _slash_set(g, 2, 22)
+    _w6_halo(g, s, eye)
+    g.pixels(s, _W6_R5)
+
+
+# ---- chevrons: 45 degree sides, a 1 px point ---------------------------------------------
+def _r7_chevron(g, d):
+    px = g.px
+    w = g.by({16: 9, 20: 11, 24: 13, 28: 15, 32: 17})
+    L = (w + 1) // 2
+    cx = px / 2 - .5 if px % 2 == 0 else px / 2
+    base = (px - L) // 2
+    pix, _ = head_set(cx, base, w, "d")
+    if d == "r":
+        pix = {(y, x) for x, y in pix}
+    g.shape(pix, SLATE)
+
+
+icon("chevron-down")(lambda g: _r7_chevron(g, "d"))
+icon("chevron-right")(lambda g: _r7_chevron(g, "r"))
+
+
+# ---- classification methods: breaks rise from the base to the curve, never past it ---------
+def _r7_bell(u):
+    """The bell curve's height (24 units) over x unit u (studio_icons' path)."""
+    if not 3 <= u <= 21:
+        return 19.0
+    m = u if u <= 12 else 24 - u
+    lo, hi = 0.0, 1.0
+    for _ in range(40):   # x(t) of the cubic (3,19) (7.5,19) (8.5,7) (12,7)
+        t = (lo + hi) / 2
+        x = (1 - t) ** 3 * 3 + 3 * (1 - t) ** 2 * t * 7.5 + 3 * (1 - t) * t * t * 8.5 + t ** 3 * 12
+        lo, hi = (t, hi) if x < m else (lo, t)
+    t = (lo + hi) / 2
+    return (1 - t) ** 3 * 19 + 3 * (1 - t) ** 2 * t * 19 + 3 * (1 - t) * t * t * 7 + t ** 3 * 7
+
+
+def _r7_class(breaks, ticks=False):
+    def draw(g):
+        px, k = g.px, g.k
+        base = g.span(20, 1)[0]
+        g.rect_px(g.p(2), base, px - g.p(2), base + 1, LETTER_INK)
+        w = max(1.2, px * .06)
+        for u in breaks:
+            x = g.start(u, 1)
+            yc = _r7_bell((x + .5) / k) * k     # the curve's middle over the line's column
+            top = math.ceil(yc + w / 2 - .25)
+            g.rect_px(x, top, x + 1, base, LETTER_INK)
+            if ticks:
+                g.rect_px(x - 1, top, x + 2, top + 1, LETTER_INK)
+        pts = [(3 + i * 18 / 48, None) for i in range(49)]
+        d = "M" + "L".join(_r7_f(u * k, _r7_bell(u) * k) for u, _ in pts)
+        _r7_stroke(g, d, LETTER_INK, w, cap="round", join="round")
+    return draw
+
+
+for _r7_n, _r7_b, _r7_t in (("class-equal-interval", (8, 12, 16), False), ("class-equal-count", (9.5, 12, 14.5), False),
+                            ("class-fixed-interval", (6.5, 10, 14, 17.5), False), ("class-logarithmic", (7, 9, 13.5), False),
+                            ("class-natural-breaks", (7.5, 11, 16.5), False), ("class-pretty-breaks", (8, 12, 16), True),
+                            ("class-std-dev", (8.5, 12, 15.5), False)):
+    ICONS[_r7_n] = _r7_class(_r7_b, _r7_t)
+
+
+# ---- chart-arcs: fewer, clearer arcs at small sizes -----------------------------------------
+@icon("chart-arcs")
+def _(g):
+    px = g.px
+    c = px / 2
+    radii = (.2, .42) if px < 24 else (.17, .31, .45)
+    w = max(1.2, px * .05)
+    for i, f_ in enumerate(radii):
+        r = px * f_
+        a0, a1 = (math.radians(-90), math.radians(180 if i % 2 == 0 else 120))
+        n = 24
+        pts = [(c + r * math.cos(a0 + (a1 - a0) * j / n), c + r * math.sin(a0 + (a1 - a0) * j / n)) for j in range(n + 1)]
+        _r7_stroke(g, "M" + "L".join(_r7_f(x, y) for x, y in pts), LETTER_INK, w, cap="round", join="round")
+    dd = 2 if px < 24 else 4
+    g.pixels(rect_set(c - dd / 2, c - dd / 2, c + dd / 2, c + dd / 2), BLUE_L)
+
+# ---- type tags: real letters, as large as the tag allows -------------------------------------
+def _w2_tag(g, label, colour):  # noqa: F811 (round 7: Inter glyphs, anti-aliased)
+    import html as _html  # pylint: disable=import-outside-toplevel
+    px = g.px
+    top = g.p(9)
+    g.shape(rect_set(1, top, px - 1, px - 1), si._tag_colour(colour))
+    _w2_flat(g)
+    inner = (px - 1) - top - 2
+    pad = 1 if px < 24 else 2
+    cap = max(4, inner - 2 * pad)
+    g.glyph(_html.unescape(label), WHITE, cap, cx=px / 2, cy=(top + px - 1) / 2, bold=.03 * px,
+            maxw=px - 4 - 2 * (pad - 1))
+
+
+icon("db-hana")(_w2_db_tag("HNA", si.TYPE_COLOURS["teal"]))
+icon("db-mssql")(_w2_db_tag("MS", _w3_c("amber", 2)))   # a step darker: the letters stand out
+
+
+# ---- field chips: square corners, real letters ----------------------------------------------
+def _w3_chip(g, kind):  # noqa: F811 (round 7: exact 90 degree corners)
+    x0, y0, x1, y1 = g.by(_W3_CHIP)
+    fill, edge = _W3_TYPES[kind]
+    g.shape(rect_set(x0, y0, x1, y1), fill, edge)
+    return x0, y0, x1, y1
+
+
+def _r7_chip_text(text, kind):
+    def draw(g):
+        x0, y0, x1, y1 = _w3_chip(g, kind)
+        pad = 2 if g.px < 24 else 3
+        cap = (y1 - y0) - 2 - 2 * pad
+        g.glyph(text, WHITE, cap, cx=(x0 + x1) / 2, cy=(y0 + y1) / 2, bold=.03 * g.px, maxw=(x1 - x0) - 4)
+    return draw
+
+
+for _r7_n, _r7_k, _r7_txt_ in (("field-int", "int", "123"), ("field-text", "text", "Aa"),
+                               ("field-real", "real", "1.5"), ("field-binary", "binary", "01")):
+    ICONS[_r7_n] = _r7_chip_text(_r7_txt_, _r7_k)
+
+
+@icon("field-date")
+def _(g):
+    x0, y0, x1, y1, hdr, pw, inset = g.by({16: (1, 2, 15, 15, 3, 1, 3), 20: (1, 2, 19, 19, 4, 2, 4),
+                                           24: (2, 3, 22, 22, 5, 2, 4), 32: (2, 4, 30, 30, 7, 3, 6)})
+    _w3_calendar(g, x0, y0, x1, y1, hdr, pw, inset)
+    top = y0 + hdr + 1
+    cap = (y1 - top) - 2 - (2 if g.px >= 24 else 1) * 2
+    g.glyph("31", "#3a3d42", cap, cx=(x0 + x1) / 2, cy=(top + y1 - 1) / 2, bold=.03 * g.px, maxw=x1 - x0 - 4)
+
+
+# ---- elevation below: a clean amber profile, 45 degree slopes -----------------------------------
+@icon("elev-below")
+def _(g):
+    px = g.px
+    ax = g.start(2, 1)
+    base = g.start(21.5, 1)
+    x0, x1 = g.p(4), px - g.p(1)
+    peaks = [(g.p(8), g.p(9)), (g.p(16.5), g.p(5))]   # 45 degree tents: the profile's two summits
+    area = set()
+    for x in range(x0, x1):
+        top = min(py + abs(x - pk) for pk, py in peaks)
+        area |= {(x, y) for y in range(top, base)}
+    g.shape(area, "#b8a888")
+    g.rect_px(ax, g.p(1.5), ax + 1, base + 1, LETTER_INK)
+    g.rect_px(ax, base, px - g.p(1), base + 1, LETTER_INK)
+
+
+# ---- chamfer: the old corner dashed, the rounded line well inside it --------------------------
+def _r7_dash_h(y, a, b, on=2, off=2):
+    return {(x, y) for x in range(a, b) if (x - a) % (on + off) < on}
+
+
+def _r7_vertex_at(g, x, y, n=None):
+    n = n or g.by({16: 3, 20: 3, 24: 5, 28: 5, 32: 5})
+    return g.rect_px(x - n // 2, y - n // 2, x - n // 2 + n, y - n // 2 + n, WHITE, True)
+
+
+@icon("feat-chamfer")
+def _(g):
+    px = g.px
+    o = g.p(2)                       # the old corner's lines
+    X = g.p(7)                       # the new line's column and row
+    R = g.p(13) - X
+    vn = g.by({16: 3, 20: 3, 24: 5, 28: 5, 32: 5})
+    end = px - 1 - vn // 2                # the end vertices wholly inside the square
+    on, off = (2, 1) if px < 24 else (2, 2)
+    dash = _r7_dash_h(o, o, X + R + 1, on, off)
+    dash |= {(y, x) for x, y in _r7_dash_h(o, o, X + R + 1, on, off)}
+    g.pixels(dash, SLATE)
+    cx = cy = X + R + .5
+    arc = {(x, y) for x, y in ring_set(cx, cy, 2 * R + 1, 1) if x + .5 <= cx and y + .5 <= cy}
+    line = arc | rect_set(X, X + R, X + 1, end + 1) | rect_set(X + R, X, end + 1, X + 1)
+    g.pixels(line, BLUE_L)
+    _r7_vertex_at(g, X, end)
+    _r7_vertex_at(g, end, X)
+
+
+# ---- offset: the copied line and its vertices crisp ---------------------------------------------
+@icon("feat-offset")
+def _(g):
+    px = g.px
+    pts = [(2, 13), (8, 7), (14, 10), (22, 4)]
+    g.seg(pts, GREY)
+    blue = [(2.5, 20.5), (8.5, 14.5), (14.5, 17.5), (21.5, 10.5)]
+    g.seg(blue, BLUE_L)
+    for ux, uy in (blue[0], blue[-1]):
+        x, y = int(ux * g.k), int(uy * g.k)
+        _r7_vertex_at(g, min(max(x, 1), px - 2), min(max(y, 1), px - 2))
+
+# ---- strokes on the 24 unit grid (anti-aliased) ------------------------------------------------
+def _r7_stroke_u(g, d, col, w, cap="round", join="round", tf=""):
+    """A stroke of SVG path `d` in 24 units, `w` px wide; `tf` a transform in units."""
+    k = g.k
+    g.add(f'<path transform="scale({k:.5f}){tf}" d="{d}" fill="none" stroke="{col}" '
+          f'stroke-width="{w / k:.4f}" stroke-linecap="{cap}" stroke-linejoin="{join}" data-aa="1"/>')
+    g.text = True
+
+
+# ---- paperclip: the classic clip, also for every link icon ---------------------------------------
+CLIP = ("M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5"
+        "a4.5 4.5 0 0 0 9 9l6.5 -6.5")
+
+
+def _r7_clip(g, col=BLUE_L, tf="", halo_=False, scale=1.0):
+    w = max(1.5, g.px * .085) * (1 if scale >= 1 else max(.8, scale ** .5))
+    if halo_:
+        _r7_stroke_u(g, CLIP, WHITE, w + 2.2, tf=tf)
+    _r7_stroke_u(g, CLIP, col, w, tf=tf)
+
+
+@icon("link")
+def _(g):
+    _r7_clip(g)
+
+
+@icon("link-off")
+def _(g):
+    _r7_clip(g)
+    sl = _slash_set(g, 3, 21)
+    g.pixels(dilate(sl) - sl, HALO)
+    g.pixels(sl, RED)
+
+
+@icon("link_down")
+def _(g):
+    _r7_clip(g, tf=" translate(-1.5 -1) scale(.66)", scale=.66)
+    g.arrow(18.5, 9, 23, GREEN)
+
+
+@icon("link_out")
+def _(g):
+    _r7_clip(g, tf=" translate(-1.5 7) scale(.66)", scale=.66)
+    g.arrow(18.5, 15, 1, GREEN)
+
+
+@icon("paperclip")
+def _(g):
+    g.box(1, 5, 15, 23, WHITE)
+    g.hl(11, 3.5, 11, GREY).hl(15, 3.5, 9.5, GREY)
+    _r7_clip(g, tf=" translate(9.6 -.4) scale(.62)", halo_=True, scale=.7)
+
+
+# ---- dots as sharp squares ------------------------------------------------------------------------
+def _r7_dot_n(g):
+    return g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+
+
+@icon("grid-dots")
+def _(g):
+    n = _r7_dot_n(g)
+    for x in (5, 12, 19):
+        for y in (5, 12, 19):
+            g.sq(x, y, n, BLUE)
+
+
+@icon("grain")
+def _(g):
+    n = _r7_dot_n(g)
+    for x, y in ((4.5, 5), (19, 4.5), (11.5, 11.5), (4.5, 18.5), (19.5, 16), (12, 21)):
+        g.sq(x, y, n, BLUE)
+
+
+# ---- info: a solid blue body, the i with one dot ------------------------------------------------
+SIGN_BLUE = "#4f92dc"
+
+
+def _r7_info(g, body):
+    g.shape(body, SIGN_BLUE)
+    cap = int(round(g.px * .56))
+    g.glyph("i", WHITE, cap, cx=g.c, cy=g.c, bold=.05 * g.px, snap=False)
+
+
+@icon("info-circle")
+def _(g):
+    d = g.p(23) - g.p(1)
+    _r7_info(g, disc_set(g.c, g.c, d))
+
+
+@icon("info-square-rounded")
+def _(g):
+    a, b = g.p(1.5), g.px - g.p(1.5)
+    _r7_info(g, rect_set(a, a, b, b))
+
+
+# ---- layout sidebars: a quiet green panel, as the layout's map ------------------------------------
+@icon("layout-sidebar")
+def _(g):
+    _window(g)
+    a, b = g.p(3), g.p(21)
+    g.shape(rect_set(g.p(1), a, g.p(6.5), b), _w4_GREEN, _w4_GREEN_E)
+    g.hl(7.5, 9.5, 20, GREY).hl(12, 9.5, 20, GREY).hl(16.5, 9.5, 17, GREY)
+
+
+@icon("layout-sidebar-right")
+def _(g):
+    _window(g)
+    a, b = g.p(3), g.p(21)
+    g.shape(rect_set(g.px - g.p(6.5), a, g.px - g.p(1), b), _w4_GREEN, _w4_GREEN_E)
+    g.hl(7.5, 4, 14.5, GREY).hl(12, 4, 14.5, GREY).hl(16.5, 4, 11, GREY)
+
+
+# ---- package: lighter edges ---------------------------------------------------------------------------
+_r7_KRAFT = ("#dbb99f", "#b97846", "#ca9872", "#8a5a35")
+
+
+@icon("package")
+def _(g):
+    px = g.px
+    W = px - 2 - (px - 2) % 4
+    D = g.by({16: 6, 20: 8, 24: 10, 28: 12, 32: 14})
+    x0 = (px - W) // 2
+    y0 = (px - (W // 2 + D)) // 2
+    box = _w4_box(g, x0, y0, W, D, *_r7_KRAFT)
+    H = W // 2
+    c = x0 + W // 2
+    xa, ya = (x0 + c) // 2, y0 + H // 4
+    xb = (c + x0 + W) // 2
+    tape = {(x, ya + (x - xa) // 2) for x in range(xa + 1, xb)}
+    yb = max(y for x, y in tape if x == xb - 1)
+    side = {(xb - 1, y) for y in range(yb + 1, y0 + H + D) if (xb - 1, y + 1) in box}
+    g.pixels((tape | side) - _w4_edge(box), "#a0704a")
+
+
+# ---- palette: the brush thin at the handle's end, wide, then narrowing to a round tip ---------------
+@icon("brush")
+def _(g):
+    px = g.px
+    a, b = (px - 1.2, 1.2), (1.0, px - 1.0)          # handle end (top right) to the tip (bottom left)
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    nx, ny = -uy, ux
+
+    def side(profile, t0, t1, n=24):
+        pts = [(t0 + (t1 - t0) * i / n) for i in range(n + 1)]
+        left = [(a[0] + ux * t + nx * profile(t), a[1] + uy * t + ny * profile(t)) for t in pts]
+        right = [(a[0] + ux * t - nx * profile(t), a[1] + uy * t - ny * profile(t)) for t in reversed(pts)]
+        return "M" + "L".join(_r7_f(x, y) for x, y in left + right) + "Z"
+    hl = L * .5
+    handle = _r7_path_set(side(lambda t: px * (.045 + .05 * t / hl), 0, hl), px)
+
+    def head(t):
+        f_ = (t - hl) / (L - hl)
+        wmax = px * .2
+        if f_ < .35:
+            return px * .07 + (wmax - px * .07) * math.sin(f_ / .35 * math.pi / 2)
+        return wmax * math.sqrt(max(0.0, 1 - ((f_ - .35) / .65) ** 2.2))
+    brush = _r7_path_set(side(head, hl + px * .06, L), px)
+    g.shape(handle - dilate(brush), _W6_TAN)
+    g.shape(brush, _W6_B6)
+
+
+# ---- puzzle: smaller knobs ----------------------------------------------------------------------
+def _r7_puzzle(g, hole=True):
+    px = g.px
+    S, d, off, ko = g.by({16: (12, 4, 1, 1), 20: (14, 4, 1, 1.5), 24: (17, 5, 1.5, 2), 28: (19, 5, 1.5, 2),
+                          32: (23, 7, 1.5, 2.5)})
+    prot = math.ceil(ko + d / 2)
+    m = max(0, (px - S - prot) // 2)
+    X0 = Y0 = m + prot
+    c = X0 + S / 2
+    n = max(d - 2, 2)
+    pix = (rect_set(X0, Y0, X0 + S, Y0 + S)
+           | disc_set(c, Y0 - ko, d) | rect_set(c - n / 2, Y0 - ko, c + n / 2, Y0)
+           | disc_set(X0 - ko, c, d) | rect_set(X0 - ko, c - n / 2, X0, c + n / 2))
+    if hole:
+        pix -= disc_set(c, Y0 + S - off - 2, d - 1) | rect_set(c - (n - 1) / 2, Y0 + S - off - 2, c + (n - 1) / 2, Y0 + S)
+    g.shape(pix, _w1("#6cbc5c"), _w1("#458738"))
+
+
+icon("puzzle")(_r7_puzzle)
+icon("puzzle~badged")(lambda g: _r7_puzzle(g, hole=False))
+
+
+# ---- radar: a round screen, one ring, a sweep and a blip -------------------------------------------
+@icon("radar")
+def _(g):
+    px = g.px
+    d = g.p(23) - g.p(1)
+    c = px / 2
+    disc = disc_set(c, c, d)
+    g.shape(disc, _w3_c("green", 5), _w3_c("green", 1))
+    ri = 2 * round(d * .27)
+    g.pixels(ring_set(c, c, ri, 1), _w3_c("green", 2))
+    X = int(c)
+    n = int(d / 2 * .78)
+    g.pixels({(X + i, X - 1 - i) for i in range(n)}, _w3_c("green", 0))
+    b = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    bx, by_ = int(c + d * .12), int(c + d * .16)
+    g.pixels(rect_set(bx, by_, bx + b, by_ + b), _w3_c("green", 0))
+
+
+# ---- refresh: the 16 px heads smaller, the arrows clear of each other ------------------------------
+@icon("refresh")
+def _(g):
+    n, w = g.ring_n(), g.RING_W
+    hw = w + 2 * n + (1 if g.px < 20 else 3)
+    d = g.px - 2 * n - 2
+    X = Y = g.px // 2
+    ring = peel(disc_set(X, Y, d), w)
+    hd, _ = head_set(X + d / 2 - w / 2, Y, hw, "d")
+    other = {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in hd}
+    gap = REFRESH_GAP if g.px >= 20 else 4.6   # 16 px: the tails stop well short of the heads
+    arc = {(x, y) for x, y in ring if y < Y
+           and (x >= X or min((x - a) ** 2 + (y - b) ** 2 for a, b in other) >= gap ** 2)}
+    half = arc | hd
+    full = half | {(2 * X - 1 - x, 2 * Y - 1 - y) for x, y in half}
+    g.pixels(full, BLUE)
+
+
+# ---- select-invert: two exact squares, curved arrows between ----------------------------------------
+@icon("select-invert")
+def _(g):
+    """Two exact squares (the selection, yellow; the rest, white and dashed)
+    and two curved arrows swapping them, above and below."""
+    px = g.px
+    n = g.by({16: 6, 20: 7, 24: 8, 28: 10, 32: 11})
+    gap = g.by({16: 2, 20: 2, 24: 2, 28: 2, 32: 3})
+    x0 = (px - 2 * n - gap) // 2
+    y0 = (px - n) // 2
+    g.shape(rect_set(x0, y0, x0 + n, y0 + n), SEL)
+    x1 = x0 + n + gap
+    g.pixels(rect_set(x1 + 1, y0 + 1, x1 + n - 1, y0 + n - 1), WHITE)
+    per = rect_set(x1, y0, x1 + n, y0 + n) - rect_set(x1 + 1, y0 + 1, x1 + n - 1, y0 + n - 1)
+    corners = {(x1, y0), (x1 + n - 1, y0), (x1, y0 + n - 1), (x1 + n - 1, y0 + n - 1)}
+    g.pixels({(x, y) for x, y in per if (x, y) in corners or ((x - x1) + (y - y0)) % 3 != 0}, SLATE)
+    w = max(1.15, px * .05)
+    hs = max(1.8, px * .1)           # arrowhead size
+    ca, cb = x0 + n / 2, x1 + n / 2
+    lift = min(y0 - hs * .2, px * .2)
+    ya, yb = y0 - .8, y0 + n + .8
+    _r7_stroke(g, f"M{_r7_f(ca, ya)}C{_r7_f(ca, ya - lift, cb, ya - lift, cb, ya - hs * .9)}", BLUE_L, w, cap="butt")
+    _r7_stroke(g, f"M{_r7_f(cb, yb)}C{_r7_f(cb, yb + lift, ca, yb + lift, ca, yb + hs * .9)}", BLUE_L, w, cap="butt")
+    g.add(f'<path d="M{_r7_f(cb - hs * .75, ya - hs)}L{_r7_f(cb + hs * .75, ya - hs)}L{_r7_f(cb, ya)}Z" '
+          f'fill="{BLUE_L}" stroke="none" data-aa="1"/>')
+    g.add(f'<path d="M{_r7_f(ca - hs * .75, yb + hs)}L{_r7_f(ca + hs * .75, yb + hs)}L{_r7_f(ca, yb)}Z" '
+          f'fill="{BLUE_L}" stroke="none" data-aa="1"/>')
+
+
+# ---- settings: eight whole teeth, a softer lighter edge, a smaller hole ----------------------------
+@icon("settings")
+def _(g):
+    px = g.px
+    c = px / 2
+    R, r = px * .48, px * .355
+    tooth = math.radians(15.5)      # half the tooth's angle at the root
+    top_ = math.radians(10.5)       # half the tooth's angle at its top
+    pts = []
+    for i in range(8):
+        a = math.radians(i * 45)
+        for ang, rad in ((a - tooth, r), (a - top_, R), (a + top_, R), (a + tooth, r)):
+            pts.append((c + rad * math.cos(ang), c + rad * math.sin(ang)))
+        b = a + math.radians(22.5)
+        pts.append((c + r * math.cos(b), c + r * math.sin(b)))
+    gear = _r7_path_set("M" + "L".join(_r7_f(x, y) for x, y in pts) + "Z", px)
+    gear |= {(px - 1 - x, y) for x, y in gear} | {(x, px - 1 - y) for x, y in gear}
+    hole = disc_set(c, c, 2 * round(px * .13))
+    g.shape(gear - hole, "#dde1e6", "#9aa4af")
+    g.pixels(peel(disc_set(c, c, 2 * round(px * .13) + 2), 1), "#9aa4af")
+
+
+# ---- simplify: larger, exact vertex squares on a straight line ----------------------------------------
+@icon("simplify")
+def _(g):
+    px = g.px
+    g.seg([(2, 8), (5, 5), (8, 8), (11, 5), (14, 8), (17, 5), (20, 8), (22, 6)], GREY)
+    y = g.start(17, 1)
+    n = g.by({16: 5, 20: 5, 24: 7, 28: 7, 32: 9})
+    xa, xb = n // 2, px - 1 - n // 2
+    g.rect_px(xa, y, xb + 1, y + 1, BLUE_L)
+    for x in (xa, (xa + xb) // 2, xb):
+        _r7_vertex_at(g, x, y, n)
+
+
+# ---- sphere: a clearer dashed back of the equator -----------------------------------------------------
+@icon("sphere")
+def _(g):
+    D = g.px - 3 if g.px % 2 == 0 else g.px - 2
+    cx = cy = 1 + D / 2
+    disc = disc_set(cx, cy, D)
+    g.shape(disc, _W1_GLOBE, _w1("#2d5c91"))
+    inner = disc - peel(disc, 1)
+    r = D / 2 - 1
+    ry = max(1.5, round(r * .34))
+    ell = {(x, y) for x in range(g.px) for y in range(g.px)
+           if ((x + .5 - cx) / r) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1.0}
+    rim = peel(ell, 1) & inner
+    row = int(cy)
+    g.pixels({(x, y) for x, y in rim if y >= row}, _W1_GLOBE_EDGE)
+    on, per = (2, 4) if g.px >= 24 else (1, 3)
+    back = sorted((x, y) for x, y in rim if y < row)
+    g.pixels({(x, y) for x, y in back if (x - int(cx)) % per < on}, _W1_GLOBE_EDGE)
+
+
+# ---- square-rounded: solid, mirrored both ways ----------------------------------------------------------
+@icon("square-rounded")
+def _(g):
+    px = g.px
+    a, b = g.p(1), px - g.p(1)
+    rr = g.by({16: 3, 20: 4, 24: 5, 28: 5, 32: 6})
+    pix = set()
+    for x in range(a, b):
+        for y in range(a, b):
+            qx = min(max(x + .5, a + rr), b - rr)
+            qy = min(max(y + .5, a + rr), b - rr)
+            if (x + .5 - qx) ** 2 + (y + .5 - qy) ** 2 <= rr * rr + .3:
+                pix.add((x, y))
+    pix &= {(px - 1 - x, y) for x, y in pix} & {(x, px - 1 - y) for x, y in pix}
+    g.shape(pix, _w3_c("blue", 4))
+
+
+# ---- stack-3: a yellow layer on three lines, 2:1 slopes at every size --------------------------------
+@icon("stack-3")
+def _(g):
+    px = g.px
+    c = px / 2
+    W = px - 2
+    hh = W // 4                       # half the diamond's height (2:1 sides)
+    s = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    t = 1 if px < 24 else 2
+    total = 2 * hh + 3 * s + t
+    y0 = (px - total) // 2
+    ymid = y0 + hh
+
+    def vrow(x, tip):
+        return tip - int(abs(x + .5 - c) // 2)
+    dia = {(x, y) for x in range(1, px - 1) for y in range(px)
+           if ymid - hh + int(abs(x + .5 - c) // 2) <= y <= vrow(x, ymid + hh)}
+    g.shape(dia, _W6_A6)
+    for i, col in enumerate((_w3_c("green", 2), _w3_c("teal", 2), _w3_c("blue", 2))):
+        tip = ymid + hh + s * (i + 1)
+        g.pixels({(x, vrow(x, tip) - j) for x in range(1, px - 1) for j in range(t)}, col)
+
+
+# ---- voronoi / vector tiles: marks in the middle of their cells ---------------------------------------
+@icon("voronoi")
+def _(g):
+    px = g.px
+    g.shape(_w4_sq(px, 1), _w4_BLUE_P, _w4_SL_L)
+    B = _w4_BLUE_M
+    oct_pts = [(9, 7), (15, 7), (18, 10), (18, 16), (15, 19), (9, 19), (6, 16), (6, 10), (9, 7)]
+    g.seg(oct_pts, B, 1)
+    lo, hi = 2, px - 3
+    for (xa, ya), (xb, yb) in (((9, 7), (9, 0)), ((18, 10), (24, 10)), ((15, 19), (15, 24)), ((6, 16), (0, 16))):
+        x, y = g.p(xa), g.p(ya)
+        if xa == xb:
+            ys = range(lo, y) if yb < ya else range(y, hi + 1)
+            g.pixels({(x, v) for v in ys}, B)
+        else:
+            xs = range(lo, x) if xb < xa else range(x, hi + 1)
+            g.pixels({(u, y) for u in xs}, B)
+    n = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    lo_, hi_ = 3, px - 3 - n          # one clear pixel inside the frame
+    for cx, cy in ((12, 13), (4.75, 4.5), (17, 4.25), (20.5, 18), (5.5, 20.75)):
+        x0 = min(max(g.start(cx, n), lo_), hi_)
+        y0 = min(max(g.start(cy, n), lo_), hi_)
+        g.rect_px(x0, y0, x0 + n, y0 + n, INK)
+
+
+@icon("vector-tiles")
+def _(g):
+    px = g.px
+    a, b = g.p(1), px - g.p(1)
+    g.shape(rect_set(a, a, b, b), "#e6eef6")
+    m = g.start(12, 1)
+    g.rect_px(m, a + 1, m + 1, b - 1, GREY).rect_px(a + 1, m, b - 1, m + 1, GREY)
+    cells = [(a + 1, m), (m + 1, b - 1)]           # inner columns/rows of the two halves
+    s = g.by({16: 3, 20: 5, 24: 6, 28: 7, 32: 8})
+    for lo, hi in cells:
+        x0 = lo + (hi - lo - s) // 2
+        y0 = m + 1 + (b - 1 - (m + 1) - s) // 2
+        g.shape(rect_set(x0, y0, x0 + s, y0 + s), SAGE)
+    lo, hi = m + 1, b - 1
+    top_lo, top_hi = a + 1, m
+    w = hi - lo
+    hgt = top_hi - top_lo
+    x0, x1 = lo + max(1, w // 5), hi - max(1, w // 5)
+    y1, y0_ = top_lo + max(1, hgt // 3), top_hi - max(1, hgt // 3) - 1
+    mid = x0 + (x1 - x0) // 2
+    pts = [(x0, y0_), (mid, y1), (x1, y1)]
+    pix = set()
+    for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
+        nsteps = max(abs(xb - xa), abs(yb - ya))
+        pix |= {(round(xa + (xb - xa) * i / nsteps), round(ya + (yb - ya) * i / nsteps)) for i in range(nsteps + 1)}
+    g.pixels(pix, BLUE_L)
+
+
+# ---- abc: three soft lines, wider apart ---------------------------------------------------------------
+@icon("abc")
+def _(g):
+    px = g.px
+    m = 0 if px < 24 else 1
+    t, b = g.by({16: (2, 14), 20: (2, 18), 24: (3, 21), 28: (3, 25), 32: (4, 28)})
+    if (b - t) % 2 == 0:
+        b -= 1
+    xb = px - m - 1 - (b - t) // 4
+    pix = _w3_tag_set(m, xb, t, b)
+    g.shape(pix, TICKET_FILL, TICKET_EDGE)
+    rows = sorted({y for _, y in g.inside})
+    k = 2 if px < 20 else 3
+    gap = g.by({16: 2, 20: 2, 24: 3, 28: 3, 32: 4})
+    block = k + (k - 1) * gap
+    y0 = rows[0] + (len(rows) - block) // 2
+    x0 = m + (3 if px >= 24 else 2)
+    x1 = xb - (2 if px >= 24 else 1)
+    soft = _w3_c("amber", 2)
+    for i in range(k):
+        y = y0 + i * (gap + 1)
+        end = x1 if i < k - 1 else x0 + (x1 - x0) * 2 // 3
+        g.rect_px(x0, y, end, y + 1, soft)
+
+
+# ---- older issues ---------------------------------------------------------------------------------------
+_r7_hist_cut = ICONS["histogram-cut"]
+
+
+@icon("histogram-cut")
+def _(g):
+    """28 px: six bars 3 px wide (seven of them ran past the square)."""
+    if g.px != 28:
+        return _r7_hist_cut(g)
+    px, n, bw = g.px, 6, 3
+    W = n * (bw + 1) + 1
+    x0 = (px - W) // 2
+    prof = (.35, .65, .95, 1, .6, .3)
+    bottom = px - 1
+    Hm = px - 4
+    sil, seps = set(), set()
+    for i, f_ in enumerate(prof):
+        xa = x0 + i * (bw + 1)
+        top = bottom - max(3, round(Hm * f_))
+        sil |= rect_set(xa, top, xa + bw + 2, bottom)
+        if i:
+            seps |= {(xa, y) for y in range(top, bottom)}
+    e = _w4_edge(sil)
+    g.pixels(sil - e - seps, "#95bae4").pixels(e | (seps & sil), "#275d9b")
+    for i in (1, n - 1):
+        x = x0 + i * (bw + 1)
+        g.pixels({(x, y) for y in range(1, bottom)}, "#cc3d33")
+
+# ==== round 7 end ====

@@ -30,6 +30,7 @@ on the pixel grid. The result goes back as an SVG holding the PNG, drawn
 """
 import base64
 import os
+import threading
 import colorsys
 import re
 
@@ -1061,9 +1062,81 @@ def finish_icon(svg, size):
     spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
     if spec and "+" not in spec and spec not in NOT_MIRRORED:
         image = _symmetric(image)
+    spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
+    if spec and "+" in spec and spec.rsplit("+", 1)[1] not in DRAWN_BADGES:
+        image = _no_specks(image)
     if SMOOTH_EDGES:
         image = smooth_edges(image)
+    image = _aa_over(svg, size, image)
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+def _no_specks(image, most=8):
+    """A badge's hole cut through a mark can leave a pixel or three of it
+    beside the hole, cut off from everything (vector+dot): those go. Only
+    detached bits of at most `most` pixels in the badge's (lower right)
+    quarter are removed."""
+    al = image[..., 3] > 0
+    size = al.shape[0]
+    seen = np.zeros_like(al)
+    lo = size // 2
+    for y0 in range(lo, size):
+        for x0 in range(lo, size):
+            if not al[y0, x0] or seen[y0, x0]:
+                continue
+            comp, stack = [], [(y0, x0)]
+            seen[y0, x0] = True
+            while stack and len(comp) <= most:
+                y, x = stack.pop()
+                comp.append((y, x))
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        v, u = y + dy, x + dx
+                        if 0 <= v < size and 0 <= u < size and al[v, u] and not seen[v, u]:
+                            seen[v, u] = True
+                            stack.append((v, u))
+            if len(comp) <= most and not stack and all(v >= lo and u >= lo for v, u in comp):
+                for v, u in comp:
+                    image[v, u] = 0
+    return image
+
+
+# ---- Anti-aliased marks (round 7, 10.12.2026) -----------------------------------
+# Letters and numbers are real font glyphs (studio_pxkit.G.glyph, Inter's
+# outlines): smooth, never forced solid pixel by pixel. studio_pxicons.svg
+# moves them (and the pixel marks drawn after them, such as a strike line)
+# out of the drawing into AA.layers[px]; finish_icon lays them over the
+# finished icon, anti-aliased, inside a badge's hole mask.
+DRAWN_BADGES = set()   # badges drawn into the icon (studio_icons.COLOR_BADGE_MARKS): no speck clean-up
+AA = threading.local()
+AA_LOW, AA_SPAN = 0.12, 0.76
+
+
+def aa_clear():
+    AA.layers = {}
+
+
+def _aa_over(svg, size, image):
+    frags = getattr(AA, "layers", {}).pop(size, None)
+    if not frags:
+        return image
+    over = _plain_raster(f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+                         f'viewBox="0 0 {size} {size}">{"".join(frags)}</svg>', size)
+    rgb, oa = over[..., :3], over[..., 3]
+    oa = np.clip((oa - AA_LOW) / AA_SPAN, 0, 1)   # edges a little firmer: smooth, not soft
+    light = (rgb.max(-1) + rgb.min(-1)) / 2
+    neutral = (rgb.max(-1) - rgb.min(-1)) < 0.08
+    rgb[(oa > 0) & (light < 0.3) & neutral] = np.array(studio_sharp.INK, np.float32)
+    if 'mask="url(#b)"' in svg:
+        whole = re.sub(r"<image\b[^>]*/>", f'<rect width="{size}" height="{size}" fill="#ffffff"/>', svg)
+        oa = oa * _plain_raster(whole, size)[..., 3]
+    ia = image[..., 3]
+    out_a = oa + ia * (1 - oa)
+    out = np.zeros_like(image)
+    safe = np.maximum(out_a, 1e-6)[..., None]
+    out[..., :3] = (rgb * oa[..., None] + image[..., :3] * (ia * (1 - oa))[..., None]) / safe
+    out[..., 3] = out_a
+    return out
 
 
 # ---- Smoothed diagonals (10.12.2026) -------------------------------------------

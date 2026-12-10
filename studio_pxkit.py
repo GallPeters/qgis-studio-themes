@@ -312,6 +312,80 @@ def abc_lines(inside, size):
 DROPPED = []   # pixels a drawing put outside its square (a cut-off mark): must stay empty
 
 
+# ---- real font glyphs (round 7, user 10.12.2026) --------------------------------
+# Letters, numbers and signs are Inter's own outlines, anti-aliased (not
+# pixel sets): the baseline and the cap height on whole pixels, the ink's
+# left edge on a pixel boundary. They reach studio_pro.finish_icon as an
+# overlay (aa_split), so the solid-pixel pass never touches them.
+FONTS = {"semibold": "Inter-SemiBold.ttf", "regular": "Inter-Regular.ttf", "italic": "Inter-Italic.ttf"}
+_RAW = {}
+
+
+def _raw_font(face, size):
+    key = (face, round(size, 3))
+    if key not in _RAW:
+        from qgis.PyQt.QtGui import QRawFont, QFont  # pylint: disable=import-outside-toplevel
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", FONTS[face])
+        _RAW[key] = QRawFont(path, size, QFont.HintingPreference.PreferNoHinting)
+    return _RAW[key]
+
+
+def glyph_path(text, face, size):
+    """(QPainterPath of `text` at `size` px, baseline at y 0, pen at x 0)."""
+    from qgis.PyQt.QtGui import QPainterPath  # pylint: disable=import-outside-toplevel
+    raw = _raw_font(face, size)
+    idx = raw.glyphIndexesForString(text)
+    adv = raw.advancesForGlyphIndexes(idx)
+    out, x = QPainterPath(), 0.0
+    for i, a in zip(idx, adv):
+        out.addPath(raw.pathForGlyph(i).translated(x, 0))
+        x += a.x()
+    return out
+
+
+def path_d(path, dx=0.0, dy=0.0, sx=1.0, sy=1.0, skew=0.0):
+    """SVG path data of a QPainterPath (x' = x*sx + skew*y + dx, y' = y*sy + dy)."""
+    out, i, n = [], 0, path.elementCount()
+    while i < n:
+        e = path.elementAt(i)
+        kind = getattr(e.type, "value", e.type)
+
+        def pt(el):
+            return f"{f(el.x * sx + skew * el.y + dx)} {f(el.y * sy + dy)}"
+        if kind == 0:
+            out.append("M" + pt(e))
+        elif kind == 1:
+            out.append("L" + pt(e))
+        elif kind == 2:
+            out.append("C" + pt(e) + " " + pt(path.elementAt(i + 1)) + " " + pt(path.elementAt(i + 2)))
+            i += 2
+        i += 1
+    return "".join(out) + "Z"
+
+
+def cap_ratio(face="semibold"):
+    raw = _raw_font(face, 100)
+    return raw.capHeight() / 100
+
+
+def aa_split(svg_text, px):
+    """Moves the anti-aliased glyphs (data-aa) of a pixel drawing, and the
+    marks drawn after them (data-top), into studio_pro.AA for finish_icon."""
+    if 'data-aa="1"' not in svg_text or getattr(sp.AA, "keep", False):
+        getattr(sp.AA, "layers", {}).pop(px, None)
+        return svg_text
+    moved = []
+
+    def take(m):
+        moved.append(m.group(0))
+        return ""
+    rest = re.sub(r'<(?:path|rect)\b[^>]*data-(?:aa|top)="1"[^>]*/>', take, svg_text)
+    if not hasattr(sp.AA, "layers"):
+        sp.AA.layers = {}
+    sp.AA.layers[px] = [sp_sharp.recolour(m) for m in moved]   # the palette the drawing gets
+    return rest
+
+
 class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
@@ -542,6 +616,37 @@ class G:
                 out.append(f(float(t) * self.k)); i += 1
         stroke = 'stroke="#000000"' if outline else 'stroke="none"'
         return self.add(f'<path d="{" ".join(out)}" fill="{col}" {stroke}{extra}/>')
+
+    def glyph(self, text, col, cap, cx=None, x0=None, base=None, cy=None, face="semibold", bold=0.0,
+              wide=1.0, skew=0.0, snap=True, maxw=None):
+        """Real font text (Inter's outlines): capitals `cap` px tall (a whole
+        number), the baseline `base` (px) or the caps centred on `cy`; the
+        ink centred on `cx` or starting at `x0` (px). `bold` thickens every
+        stroke by that many px, `wide` stretches it across. Returns its
+        ink box (x0, top, x1, base)."""
+        while True:
+            size = cap / cap_ratio(face)
+            path = glyph_path(text, face, size)
+            r = path.boundingRect()
+            w = (r.width() * wide) + bold
+            if maxw is None or w <= maxw or cap <= 4:
+                break
+            if wide > .82 and w * .82 / wide <= maxw:   # first a little narrower
+                wide = max(.82, wide * maxw / w)
+                continue
+            cap -= 1   # too wide for maxw: a pixel lower
+        if base is None:
+            base = int(round(cy + cap / 2))
+        left = x0 if x0 is not None else cx - w / 2
+        if snap:
+            left = math.floor(left + .5)
+        dx = left + bold / 2 - r.left() * wide
+        d = path_d(path, dx, base, wide, 1.0, skew)
+        stroke = (f' stroke="{col}" stroke-width="{f(bold)}" stroke-linejoin="round"' if bold
+                  else ' stroke="none"')
+        self.add(f'<path d="{d}" fill="{col}"{stroke} data-aa="1"/>')
+        self.text = True
+        return left, base - cap, left + w, base
 
     def svg(self):
         return (f'<svg xmlns="http://www.w3.org/2000/svg" data-exact="1" width="{self.px}" height="{self.px}" '
