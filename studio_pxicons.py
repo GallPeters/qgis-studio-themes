@@ -6807,9 +6807,18 @@ SIGN_BLUE = "#4f92dc"
 
 
 def _r7_info(g, body):
+    """A solid blue sign, a slim white i: a stem 2 px wide (4 px from 40 px)
+    exactly on the middle, one square dot of its width above a clear gap."""
     g.shape(body, SIGN_BLUE)
-    cap = int(round(g.px * .56))
-    g.glyph("i", WHITE, cap, cx=g.c, cy=g.c, bold=.05 * g.px, snap=False)
+    px = g.px
+    t = 2 if px < 40 else 4
+    h = int(round(px * .5))               # dot + gap + stem
+    gap = 1 if px < 24 else 2
+    top = (px - h) // 2
+    x0 = px // 2 - t // 2
+    # whole-pixel rects in the overlay layer (exact; the Pro pass broke a
+    # white column on a fill into pieces)
+    _r7_aa(g, _r7_rect_d(x0, top, x0 + t, top + t) + _r7_rect_d(x0, top + t + gap, x0 + t, top + h), WHITE)
 
 
 @icon("info-circle")
@@ -6885,7 +6894,7 @@ def _(g):
         wmax = px * .2
         if f_ < .35:
             return px * .07 + (wmax - px * .07) * math.sin(f_ / .35 * math.pi / 2)
-        return wmax * math.sqrt(max(0.0, 1 - ((f_ - .35) / .65) ** 2.2))
+        return wmax * max(0.0, 1 - ((f_ - .35) / .65) ** 1.6)   # narrowing to a sharp point (user)
     brush = _r7_path_set(side(head, hl + px * .06, L), px)
     g.shape(handle - dilate(brush), _W6_TAN)
     g.shape(brush, _W6_B6)
