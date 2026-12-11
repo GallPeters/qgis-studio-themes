@@ -144,8 +144,24 @@ def rect_set(x0, y0, x1, y1):
 
 def disc_set(cx, cy, d):
     r2 = (d / 2) ** 2 + d * .08
-    return {(x, y) for x in range(int(cx - d) - 1, int(cx + d) + 2) for y in range(int(cy - d) - 1, int(cy + d) + 2)
-            if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r2}
+    pix = {(x, y) for x in range(int(cx - d) - 1, int(cx + d) + 2) for y in range(int(cy - d) - 1, int(cy + d) + 2)
+           if (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r2}
+    _record_circle(cx, cy, d, pix)
+    return pix
+
+
+def _record_circle(cx, cy, d, pix):
+    """v2.0: every circle a pixel drawing uses, kept with the canvas it was
+    drawn on, so studio_pro.smooth_circles can anti-alias its true edge on
+    the finished icon (sp.AA.circles[px]: (cx, cy, radius as disc_set
+    decides pixels, d, the set itself for G.shape to find a disc's inner
+    edge))."""
+    px = getattr(sp.AA, "canvas", None)
+    if px is None or d <= 0:
+        return
+    if not hasattr(sp.AA, "circles"):
+        sp.AA.circles = {}
+    sp.AA.circles.setdefault(px, []).append((cx, cy, math.sqrt((d / 2) ** 2 + d * .08), d, pix))
 
 
 def ring_set(cx, cy, d, w):
@@ -410,6 +426,7 @@ def _grow(a, b, r):
 class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
+        sp.AA.canvas = px                     # circles drawn from now on belong to this size
         self.T = 1                            # every line 1 px (iron rule)
         self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
         self.out = []
@@ -492,12 +509,16 @@ class G:
         the edge EDGE_STEP lighter than before, still darker than the fill."""
         if DEEP_BELOW and col.startswith("#") and _hls(sp_sharp.palette(col[1:]))[1] < DEEP_BELOW:
             col = lighter(col, EDGE_STEP)   # deep fills (type tags, slate) one step lighter
-        e = edge_set(pix)
+        e, w = edge_set(pix), 1
         if self.px >= THICK_FROM:
             e2 = peel(pix, 2)
             if len(pix - e2) >= .45 * len(pix):
-                e = e2
+                e, w = e2, 2
         self.inside = pix - e
+        for cx, cy, _rad, d, disc in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+            if disc is pix or (disc is not None and len(disc) == len(pix) and disc == pix):
+                _record_circle(cx, cy, d - 2 * w, None)   # the edge's inner side: a circle too
+                break
         edge = lighter(edge or edge_of(col), EDGE_STEP, col, EDGE_TOP)
         self._in_shape = True
         self.pixels(pix - e, col)
