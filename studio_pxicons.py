@@ -7686,7 +7686,7 @@ def _(g):
     g.shape(disc_set(g.c, g.c, d), _w3_c("blue", 3), _w3_c("blue", 1))
     cap = int(round(g.px * .52))
     g.glyph("?", WHITE, cap, cx=g.c, cy=g.c, face="regular", bold=max(0.0, g.px * .03 - .3))
-def _v19_plugins(g):
+def _v19_plugins(g, badged=False):
     """Plugins (user's drawing, in place of the puzzle piece): three green
     squares with rounded corners and, top right, a blue square turned 45
     degrees, on whole pixels; the diamond's slants smoothed."""
@@ -7700,7 +7700,7 @@ def _v19_plugins(g):
         x0, y0, x1, y1 = x + m, y + m, x + q - m, y + q - m
         return rect_set(x0, y0, x1, y1) - {(x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1)}
     green, edge = _W6_G6, _w3_c("green", 1)
-    for x, y in ((a, a), (a, b), (b, b)):
+    for x, y in ((a, a), (a, b)) + (() if badged else ((b, b),)):
         g.shape(square(x, y), green, edge)
     c = b + q / 2
     hw = q / 2 + (.5 if px >= 24 else 0)         # the diamond as wide as its cell
@@ -7710,5 +7710,189 @@ def _v19_plugins(g):
 
 
 icon("puzzle")(_v19_plugins)
-icon("puzzle~badged")(_v19_plugins)
 # ==== v1.9 round 2 end ====
+
+# ==== v1.9 round 3 (12.12.2026, user review) ====
+# Web services: the element gold (the blue globe's complement, it stands
+# out) with dark navy edges and inner lines (another hue than the fill: the
+# calm pass keeps them as drawn, dark and crisp).
+_V19_GOLD, _V19_GOLD_LIGHT, _V19_NAVY = _w3_c("amber", 3), _w3_c("amber", 5), _w3_c("blue", 0)
+
+
+@icon("web-wms")
+def _(g):
+    """WMS (and WMTS): the globe and the folded map, gold panels (the middle
+    one deeper), navy edge and folds."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    w = 2 if px < 20 else (s + 2) // 3
+    w -= w % 2
+    X0 = px - (3 * w + 1)
+    sheet, panels, w, _edge = _v19_fold_map(g, X0, y0, px, px)
+    _v19_halo(g, sheet)
+    e = _w4_edge(sheet)
+    folds = {(X0 + i * w, y) for i in (1, 2) for y in range(y0, px) if (X0 + i * w, y) in sheet}
+    for i, part in enumerate(panels):
+        g.pixels(part - e - folds, _V19_GOLD if i == 1 else _V19_GOLD_LIGHT)
+    g.pixels(e | folds, _V19_NAVY)
+
+
+@icon("web-wfs")
+def _(g):
+    """WFS: the globe and a gold database drum, navy edge and bands."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    H = max(4, round(s * .36))
+    X0, X1, Y0, Y1 = x0, px, y0, px
+    top = _r2_ell(X0, Y0, X1, Y0 + H)
+    drum = top | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    _v19_halo(g, drum)
+    g.shape(drum, _V19_GOLD, _V19_NAVY)
+    g.shape(top, _V19_GOLD_LIGHT, _V19_NAVY)
+    span = (Y1 - 1) - (Y0 + H - 1)
+    for y in ((Y0 + H - 1 + round(span / 2),) if s < 14 else
+              (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))):
+        oval = _r2_ell(X0, y - H + 1, X1, y + 1)
+        mid = y - H / 2 + .5
+        g.pixels({(x, yy) for x, yy in peel(oval, 1) if yy + .5 > mid and X0 < x < X1 - 1}, _V19_NAVY)
+
+
+@icon("web-wcs")
+def _(g):
+    """WCS: the globe and a raster: a gold grid (2 x 2 cells under 20 px,
+    else 3 x 3), every cell one gold, navy frame and grid lines."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    n = 2 if px < 20 else 3
+    cell = (s - (n + 1)) // n
+    size = n * cell + n + 1
+    X0, Y0 = px - size, px - size
+    box = rect_set(X0, Y0, px, px)
+    _v19_halo(g, box)
+    g.rect_px(X0, Y0, px, px, _V19_NAVY)
+    for i in range(n):
+        for j in range(n):
+            cx0, cy0 = X0 + 1 + i * (cell + 1), Y0 + 1 + j * (cell + 1)
+            g.rect_px(cx0, cy0, cx0 + cell, cy0 + cell, _V19_GOLD_LIGHT if (i + j) % 2 else _V19_GOLD)
+
+
+# Plugins: under a badge the lower right square is left out, so the badge
+# sits in its own clear corner (user: the badge did not show on the square).
+def _v19_plugins_badged(g):
+    _v19_plugins(g, badged=True)
+
+
+icon("puzzle~badged")(_v19_plugins_badged)
+
+
+# Browser: Home a wider house, GeoPackage's box filling the square.
+@icon("home")
+def _(g):
+    """A house: a red 45 degree roof across the whole width, wide white
+    walls under its eaves, a grey door."""
+    px = g.px
+    m = 1
+    c = px // 2
+    top = 0 if px < 24 else 1
+    K = c - m
+    roof = {(x, top + k) for k in range(K) for x in range(c - 1 - k, c + 1 + k)}
+    e = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    wall = rect_set(m + e, top + K - 1, px - m - e, px - 1)
+    g.shape(wall, WHITE, _R4_EDGE_GREY)
+    g.shape(roof, _w1("#c75a52"), _w1("#8f352f"))
+    dw = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
+    dh = g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    g.shape(rect_set(c - dw // 2, px - 1 - dh, c + dw // 2, px - 1), _w1("#96a0ad"), _w1("#596571"))
+
+
+@icon("package")
+def _(g):
+    """GeoPackage: the cardboard box as large as the square allows."""
+    px = g.px
+    W = px - (px % 4)
+    D = g.by({16: 7, 20: 9, 24: 11, 28: 13, 32: 15})
+    while W // 2 + D > px:
+        D -= 1
+    x0 = (px - W) // 2
+    y0 = (px - (W // 2 + D)) // 2
+    box = _w4_box(g, x0, y0, W, D, *_r7_KRAFT)
+    H = W // 2
+    c = x0 + W // 2
+    xa, ya = (x0 + c) // 2, y0 + H // 4
+    xb = (c + x0 + W) // 2
+    tape = {(x, ya + (x - xa) // 2) for x in range(xa + 1, xb)}
+    yb = max(y for x, y in tape if x == xb - 1)
+    side = {(xb - 1, y) for y in range(yb + 1, y0 + H + D) if (xb - 1, y + 1) in box}
+    g.pixels((tape | side) - _w4_edge(box), "#a0704a")
+
+
+# Label tools: Unplaced as large as Labels (in red); Rotate's ring a smooth
+# stroke a little thicker; Properties' sliders in the element's square.
+@icon("label-unplaced")
+def _(g):
+    px = g.px
+    m = 0 if px < 24 else 1
+    t, b = g.by({16: (2, 14), 20: (2, 18), 24: (3, 21), 28: (3, 25), 32: (4, 28)})
+    _r4_ticket(g, m, t, px - m, b, RED, edge_of(RED), _w3_c("red", 5))
+
+
+@icon("label-rotate")
+def _(g):
+    """Rotate label: a ring arrow drawn as a smooth stroke (1.5-2.5 px, a
+    little thicker than a 1 px ring, lighter than 2 px), its head on whole
+    pixels' grid of the same geometry; a halo where it lies on the ticket."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    d = s - (2 if px > 32 else 0)
+    d -= d % 2
+    X, Y = int(round(g.mid((x0 + s / 2) / g.k, d))), int(round(g.mid((y0 + s / 2) / g.k, d)))
+    circles = getattr(_pxkit_sp.AA, "circles", {}).setdefault(px, [])
+    before = len(circles)
+    raw = g.ring_arrow_px(X, Y, d, True, 2)
+    del circles[before:]
+    pix = _pxkit_fit(raw, px)
+    dx = min(x for x, _ in pix) - min(x for x, _ in raw)
+    dy = min(y for _, y in pix) - min(y for _, y in raw)
+    _v19_halo(g, pix)
+    t = max(1.5, min(2.5, px * .075))
+    cx, cy = X + dx, Y + dy
+    r = d / 2 - t / 2
+    _r7_stroke(g, f"M{cx + r:.3f} {cy:.3f}A{r:.3f} {r:.3f} 0 1 1 {cx:.3f} {cy - r:.3f}", BLUE, t)
+    hw = t / 2 + max(2.0, d * .2)
+    hl = hw * 1.15
+    _r7_aa(g, f"M{cx - .5:.3f} {cy - r - hw:.3f}L{cx - .5 + hl:.3f} {cy - r:.3f}L{cx - .5:.3f} {cy - r + hw:.3f}Z", BLUE)
+
+
+@icon("label-props")
+def _(g):
+    """Label properties: the ticket and, lower right, a white card with two
+    sliders (grey tracks, blue knobs) on it."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    card = rect_set(x0, y0, px, px)
+    _v19_halo(g, card)
+    g.shape(card, WHITE, _R4_EDGE_GREY)
+    n = 3 if s < 18 else 5                       # knob (odd: the track through its middle)
+    pad = 2 if s < 14 else 3
+    rows = (y0 + round(s * .32), y0 + s - 1 - round(s * .32))
+    knobs = (x0 + round(s * .64), x0 + round(s * .36))
+    for yc, kx in zip(rows, knobs):
+        g.rect_px(x0 + pad, yc, px - pad, yc + 1, SLATE)
+        g.shape(rect_set(kx - n // 2, yc - n // 2, kx - n // 2 + n, yc - n // 2 + n), _w3_c("blue", 3), _w3_c("blue", 1))
+
+
+# Layer Properties (adjustments...): the knobs in the help / Save blue.
+def _r7_sliders(g, knobs, line, horizontal=False):  # noqa: F811
+    n = _r7_knob(g)
+    for u, k in knobs:
+        if horizontal:
+            g.hl(u, 1, 23, line)
+            c = g.start(u, 1)
+            x0 = g.start(k, n)
+            g.shape(rect_set(x0, c - n // 2, x0 + n, c - n // 2 + n), _w3_c("blue", 3), _w3_c("blue", 1))
+        else:
+            g.vl(u, 1, 23, line)
+            c = g.start(u, 1)
+            y0 = g.start(k, n)
+            g.shape(rect_set(c - n // 2, y0, c - n // 2 + n, y0 + n), _w3_c("blue", 3), _w3_c("blue", 1))
+# ==== v1.9 round 3 end ====

@@ -1149,6 +1149,10 @@ MATERIAL_HUES = {
 # 7.12.2026: calmer and a touch darker (was #36a447, #e5463c, #2f7fe0).
 BADGE_COLORS = {"add": "#3c9149", "remove": "#d34a41", "other": "#357ace"}
 BADGE_KINDS = {"plus": "add", "star": "add", "minus": "remove", "x": "remove"}
+# Colourful Pro badge colours of particular icons (glyph+badge), past the
+# mark's kind (v1.9, user): plugins installed green, not installed (new)
+# and upgradeable blue, incompatible red.
+SPEC_BADGE_KINDS = {"puzzle+check": "add", "puzzle+star": "other", "puzzle+dot": "other", "puzzle+x": "remove"}
 
 
 def _badge_size(size):
@@ -4864,7 +4868,7 @@ def _pro_color_px_at(spec, size, scale, width, mode):
         body = studio_pro.upgrade(plain, size, pro_ink, fill=True, bright=glyph in PRO_BRIGHT, line=line,
                                   shade=glyph not in PRO_FLAT, firm=glyph in PRO_FIRM,
                                   marks=glyph in PRO_MARKS, text=glyph in PRO_TEXT, dark=mode == "dark")
-        return _pro_badged(body, badge, size)
+        return _pro_badged(body, badge, size, glyph)
     # Other badges (drawn in the accent masks) keep the drawing's place,
     # so the masks line up.
     return studio_pro.upgrade(draw, size, pro_ink, fill=not badge and glyph not in PRO_NATIVE,
@@ -4902,7 +4906,7 @@ def _pro_drawn(glyph, badge, size, pro_ink, line, mode):
     # larger in-between size would move their points off the pixel grid.
     body = studio_pro.upgrade(lambda px: drawn(px, mode), size, pro_ink, fill=glyph not in PIXEL_EXACT,
                               line=line, dark=mode == "dark")
-    return _pro_badged(body, badge, size) if badge in COLOR_BADGE_MARKS else body
+    return _pro_badged(body, badge, size, glyph) if badge in COLOR_BADGE_MARKS else body
 
 
 _SVG_OPEN = re.compile(r"(<svg\b[^>]*>)(.*)(</svg>)", re.S)
@@ -4931,7 +4935,7 @@ def _pro_holed(body, size):
             + _badge_mask(center, hole, size) + f'<g mask="url(#b)">{image.group(0)}</g></svg>')
 
 
-def _pro_badged(body, badge, size):
+def _pro_badged(body, badge, size, glyph=None):
     """A Colourful Pro drawing (an SVG holding its PNG) with a dot badge:
     a hole cut around the corner and the dot, in Colourful Pro's colours."""
     try:
@@ -4943,7 +4947,7 @@ def _pro_badged(body, badge, size):
         return body
     center, hole = _badge_hole(size)
     mark = COLOR_BADGE_MARKS[badge]
-    color = BADGE_COLORS[BADGE_KINDS.get(mark, "other")]
+    color = BADGE_COLORS[SPEC_BADGE_KINDS.get(f"{glyph}+{badge}") or BADGE_KINDS.get(mark, "other")]
     if mark in ARROW_MARKS:
         sign = _arrow_badge(mark, center, _badge_size(size), color)
     else:
