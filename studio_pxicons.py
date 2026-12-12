@@ -4458,9 +4458,9 @@ def _(g):
     W = g.by({16: 1.5, 20: 2, 24: 2, 28: 2.5, 32: 3})
     m = L + W
     cx, cy = px - m, m
-    h = g.by({16: 1, 20: 1, 24: 1.5, 28: 1.5, 32: 2})   # round 3: a thinner handle (user)
+    h = g.by({16: 1.25, 20: 1.5, 24: 2, 28: 2, 32: 2.5})   # v1.9 (user): a little thicker
     handle = poly_set([(0, px - 2 * h), (2 * h, px), (cx + h, cy + h), (cx - h, cy - h)])
-    g.shape(handle, _W6_TAN)
+    g.shape(handle, _W6_WOOD)                                # and a lighter wood
     head = poly_set([(cx + L + W, cy + L - W), (cx + L - W, cy + L + W), (cx - L - W, cy - L + W), (cx - L + W, cy - L - W)])
     head = {(x, y) for x, y in head if 0 <= x < px and 0 <= y < px}
     head = {(x, y) for x, y in head if sum((x + dx, y + dy) in head for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) > 1}
@@ -7026,9 +7026,10 @@ def _(g):
         pts.append((c + r * math.cos(b), c + r * math.sin(b)))
     gear = _r7_path_set("M" + "L".join(_r7_f(x, y) for x, y in pts) + "Z", px)
     gear |= {(px - 1 - x, y) for x, y in gear} | {(x, px - 1 - y) for x, y in gear}
-    hole = disc_set(c, c, 2 * round(px * .13))
+    hd = 2 * round(px * .16)                     # v1.9 (user): the hole a little bigger
+    hole = disc_set(c, c, hd)
     g.shape(gear - hole, "#dde1e6", "#9aa4af")
-    g.pixels(peel(disc_set(c, c, 2 * round(px * .13) + 2), 1), "#9aa4af")
+    g.pixels(peel(disc_set(c, c, hd + 2), 1), "#9aa4af")
 
 
 # ---- simplify: larger, exact vertex squares on a straight line ----------------------------------------
@@ -7685,4 +7686,29 @@ def _(g):
     g.shape(disc_set(g.c, g.c, d), _w3_c("blue", 3), _w3_c("blue", 1))
     cap = int(round(g.px * .52))
     g.glyph("?", WHITE, cap, cx=g.c, cy=g.c, face="regular", bold=max(0.0, g.px * .03 - .3))
+def _v19_plugins(g):
+    """Plugins (user's drawing, in place of the puzzle piece): three green
+    squares with rounded corners and, top right, a blue square turned 45
+    degrees, on whole pixels; the diamond's slants smoothed."""
+    px = g.px
+    gap = 1 if px < 20 else 2
+    q = (px - gap) // 2                          # a cell
+    a, b = 0, q + gap                            # cell starts
+    m = 0 if px < 24 else 1                      # a margin in each cell
+
+    def square(x, y):
+        x0, y0, x1, y1 = x + m, y + m, x + q - m, y + q - m
+        return rect_set(x0, y0, x1, y1) - {(x0, y0), (x1 - 1, y0), (x0, y1 - 1), (x1 - 1, y1 - 1)}
+    green, edge = _W6_G6, _w3_c("green", 1)
+    for x, y in ((a, a), (a, b), (b, b)):
+        g.shape(square(x, y), green, edge)
+    c = b + q / 2
+    hw = q / 2 + (.5 if px >= 24 else 0)         # the diamond as wide as its cell
+    diamond = poly_set([(c, a + q / 2 - hw), (c + hw, a + q / 2), (c, a + q / 2 + hw), (c - hw, a + q / 2)])
+    diamond = {(x, y) for x, y in diamond if 0 <= x < px and 0 <= y < px}
+    g.shape(diamond, _W6_B6, _w3_c("blue", 1))
+
+
+icon("puzzle")(_v19_plugins)
+icon("puzzle~badged")(_v19_plugins)
 # ==== v1.9 round 2 end ====
