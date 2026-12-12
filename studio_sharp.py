@@ -555,10 +555,18 @@ SLATE_H, SLATE_S = 213 / 360, 0.13
 HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 
 
+# Inputs mapped to a fixed colour, past the families (v1.9, user: one
+# brighter selection / label yellow; the amber family's steps are too
+# orange or too pale for it). Filled in by studio_pxicons.
+EXACT_COLOURS = {}
+
+
 def palette(hexcol):
     v = hexcol.lower()
     if v in ("000000", "ffffff"):
         return "#" + v
+    if v in EXACT_COLOURS:
+        return EXACT_COLOURS[v]
     r, g, b = (int(v[i:i + 2], 16) / 255 for i in (0, 2, 4))
     h, l, s = colorsys.rgb_to_hls(r, g, b)  # noqa: E741
     l2 = min(LIGHT, key=lambda x: abs(x - l))
