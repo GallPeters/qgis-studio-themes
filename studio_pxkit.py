@@ -161,7 +161,9 @@ def _record_circle(cx, cy, d, pix):
         return
     if not hasattr(sp.AA, "circles"):
         sp.AA.circles = {}
-    sp.AA.circles.setdefault(px, []).append((cx, cy, math.sqrt((d / 2) ** 2 + d * .08), d, pix))
+    # [cx, cy, radius, d, its pixel set, first and last drawing step that
+    # painted it (set by G.pixels / G.shape; None: never drawn as itself)]
+    sp.AA.circles.setdefault(px, []).append([cx, cy, math.sqrt((d / 2) ** 2 + d * .08), d, pix, None, None])
 
 
 def ring_set(cx, cy, d, w):
@@ -427,6 +429,13 @@ class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
         sp.AA.canvas = px                     # circles drawn from now on belong to this size
+        # The drawing step that last painted each pixel (studio_pro.smooth_circles
+        # leaves pixels painted over a circle afterwards alone).
+        self.step = 0
+        self.steps = {}
+        if not hasattr(sp.AA, "steps"):
+            sp.AA.steps = {}
+        sp.AA.steps[px] = self.steps
         self.T = 1                            # every line 1 px (iron rule)
         self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
         self.out = []
@@ -476,6 +485,11 @@ class G:
         return self
 
     def pixels(self, pix, col, line=True):
+        self.step += 1
+        for p in pix:
+            self.steps[p] = self.step
+        if not getattr(self, "_in_shape", False):
+            self._mark_circle(pix, self.step, self.step)
         rows = {}
         for x, y in pix:
             if 0 <= x < self.px and 0 <= y < self.px:
@@ -503,6 +517,15 @@ class G:
             self.add(f'<path d="{"".join(d)}" fill="{col}" stroke="none"{flag}/>')
         return self
 
+    def _mark_circle(self, pix, first, last):
+        """A recorded circle drawn as itself: the steps that painted it."""
+        for rec in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+            disc = rec[4]
+            if disc is pix or (disc is not None and len(disc) == len(pix) and disc == pix):
+                rec[5] = first if rec[5] is None else rec[5]
+                rec[6] = last
+                return
+
     def shape(self, pix, col, edge=None):
         """A body: its fill, and an edge in its own darker shade: 1 px, 2 px
         at THICK_FROM when that leaves most of the body filled (round 4);
@@ -515,15 +538,22 @@ class G:
             if len(pix - e2) >= .45 * len(pix):
                 e, w = e2, 2
         self.inside = pix - e
-        for cx, cy, _rad, d, disc in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+        first = self.step + 1
+        inner = None
+        for rec in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+            disc = rec[4]
             if disc is pix or (disc is not None and len(disc) == len(pix) and disc == pix):
-                _record_circle(cx, cy, d - 2 * w, None)   # the edge's inner side: a circle too
+                _record_circle(rec[0], rec[1], rec[3] - 2 * w, None)   # the edge's inner side: a circle too
+                inner = sp.AA.circles[self.px][-1]
                 break
         edge = lighter(edge or edge_of(col), EDGE_STEP, col, EDGE_TOP)
         self._in_shape = True
         self.pixels(pix - e, col)
         self.pixels(e, edge)
         self._in_shape = False
+        self._mark_circle(pix, first, self.step)
+        if inner is not None:
+            inner[5], inner[6] = first, self.step
         for p in pix - e:
             self.under[p] = col
         for p in e:

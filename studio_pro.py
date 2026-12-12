@@ -1198,7 +1198,8 @@ def finish_icon(svg, size, mode="light"):
         hole = None
         if 'mask="url(#b)"' in svg:
             hole = _masked_area(svg, size) < 0.5
-        round_ = smooth_circles(image, circles, hole)
+        steps = getattr(AA, "steps", {}).pop(size, None)
+        round_ = smooth_circles(image, circles, hole, steps)
     if SMOOTH_EDGES:
         image = smooth_edges(image)
     if round_ is not None:
@@ -1567,6 +1568,7 @@ AA_LOW, AA_SPAN = 0.12, 0.76
 def aa_clear():
     AA.layers = {}
     AA.circles = {}
+    AA.steps = {}
     AA.canvas = None
 
 
@@ -1589,7 +1591,7 @@ _CIRCLE_SAMPLES = (np.arange(5) + .5) / 5 - .5 if np is not None else None
 _RADIUS_SHIFTS = (0.0, -.25, .25, -.5, .5, -.75, .75, -1.0, 1.0, -1.25, 1.25, -1.5, 1.5)
 
 
-def smooth_circles(image, circles, hole=None):
+def smooth_circles(image, circles, hole=None, steps=None):
     """(image, changed mask): `image` with the recorded circles' edges
     anti-aliased (later circles drawn over earlier ones win). Circles of
     pixel drawings (disc_set: its pixels are exactly those whose centre is
@@ -1598,15 +1600,25 @@ def smooth_circles(image, circles, hole=None):
     the arc) from the nearest solid pixel clearly inside and the nearest
     pixel clearly outside, and their whole edge band is redrawn (bulges
     and dents of up to a pixel go), only where a pixel shows one of the
-    two colours. `hole`: a badge's hole (never drawn into)."""
+    two colours. `hole`: a badge's hole (never drawn into). `steps`: the
+    drawing step that last painted each pixel (studio_pxkit.G): a pixel
+    circle with known steps only touches its own pixels and those painted
+    before it (never a shape drawn over it afterwards)."""
     size = image.shape[0]
     out = image.copy()
+    order = None
+    if steps:
+        order = np.zeros((size, size), np.int64)
+        for (x, y), n in steps.items():
+            if 0 <= x < size and 0 <= y < size:
+                order[y, x] = n
     done = np.zeros((size, size), bool)
     prem = np.concatenate([image[..., :3] * image[..., 3:4], image[..., 3:4]], -1)
     seen = set()
     for rec in reversed(circles):
         cx, cy, rad = rec[:3]
         span = rec[3] if len(rec) == 4 else None   # vector arcs: (start angle, length)
+        drawn = (rec[5], rec[6]) if len(rec) == 7 and rec[5] is not None else None
         vector = span is not None
         key = (round(cx, 3), round(cy, 3), round(rad, 3), span)
         if 2 * rad < CIRCLE_MIN or key in seen:
@@ -1687,6 +1699,19 @@ def smooth_circles(image, circles, hole=None):
             c_in = np.where(inside[..., None], own, other)
             c_out = np.where(inside[..., None], other, own)
             use = band & found
+            if drawn is not None and order is not None:
+                # inside: still this circle's paint; outside: painted before it
+                mine = order[y0:y1, x0:x1]
+                across = np.zeros_like(mine)
+                for step in (1.0, 1.5, 2.0):
+                    sign = np.where(inside, 1.0, -1.0)
+                    nx = np.floor(xs + .5 + sign * ux * step).astype(int).clip(0, size - 1)
+                    ny = np.floor(ys + .5 + sign * uy * step).astype(int).clip(0, size - 1)
+                    n_in = (nx + .5 - cx) ** 2 + (ny + .5 - cy) ** 2 <= r2
+                    across = np.where((n_in != inside) & (across == 0), order[ny, nx], across)
+                o_in = np.where(inside, mine, across)
+                o_out = np.where(inside, across, mine)
+                use &= (o_in >= drawn[0]) & (o_in <= drawn[1]) & (o_out < drawn[0])
         use &= (c_in[..., 3] >= 0.999) & (np.abs(c_in - c_out).max(-1) > 0.05)
         if not use.any():
             continue

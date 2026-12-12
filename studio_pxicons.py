@@ -7334,3 +7334,311 @@ def _(g):
     g.shape(rect_set(a, a, b, b), SEL)
     _r7_x(g, g.c, g.c, (b - a) * .26, _w3_c("red", 3))
 # ==== v2.0 colours end ====
+
+
+# ==== v1.9 round 2 start (12.12.2026, user review) ====
+# - One brighter yellow for selection, highlights and labels (SEL / YELLOW,
+#   "#f2cf63", and the label ticket): an exact palette colour, a true yellow
+#   between the amber family's steps. Folders keep their amber.
+# - Label tickets: lines further apart, three where they fit.
+# - Annotate's label tools: a taller ticket and the second element (arrows,
+#   ring arrow, eye, pushpin, map pin) about 60 % of the square, over the
+#   ticket in a halo; round parts smoothed (studio_pro.smooth_circles).
+# - Deselect: a thin white halo round the red X (red on yellow did not read).
+try:
+    from .studio_pxkit import fit as _pxkit_fit
+except ImportError:  # imported on its own (tools/)
+    from studio_pxkit import fit as _pxkit_fit  # pylint: disable=import-error
+
+V19_YELLOW = "#f2cf63"
+_pxkit_sp.studio_sharp.EXACT_COLOURS[V19_YELLOW[1:]] = "#f5d04c"
+TICKET_FILL = V19_YELLOW
+
+
+def _v19_halo(g, pix):
+    """The halo round a mark, only where it lies over shapes drawn before
+    it (it separates the mark from them); never over the empty background,
+    where on dark themes it read as a heavy ragged outline."""
+    ring = (dilate(pix) - pix) & set(g.steps)
+    g.pixels(ring, HALO)
+
+
+def _v19_lines(g, x0, x1, rows, ink, clear=None):
+    """A ticket's soft lines in columns x0..x1 over the body rows `rows`:
+    three where they fit with the gap, else two (the last line shorter).
+    `clear` (x, y): lines on rows from y - 1 down end 2 px before column x
+    (a mark drawn there: no stubs of line beside its halo)."""
+    px = g.px
+    h = len(rows)
+    gap = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    k = 3
+    while k > 1 and k + (k - 1) * gap > h - 2:
+        k -= 1
+    if k == 1 and h >= 5:
+        k, gap = 2, max(1, h - 4)
+    block = k + (k - 1) * gap
+    y0 = rows[0] + (h - block) // 2
+    for i in range(k):
+        y = y0 + i * (gap + 1)
+        end = x1 if i < k - 1 or k == 1 else x0 + (x1 - x0) * 2 // 3
+        if clear is not None and y >= clear[1] - 1:
+            end = min(end, clear[0] - 2)
+        if end - x0 >= 2:
+            g.rect_px(x0, y, end, y + 1, ink)
+
+
+def _r4_ticket(g, x0, t, x1, b, fill=TICKET_FILL, edge=TICKET_EDGE, ink=None, clear=None):  # noqa: F811
+    """A label ticket in columns [x0, x1), rows t..b: a body with a pointed
+    right end, soft lines in it (_v19_lines)."""
+    if (b - t) % 2 == 0:
+        b -= 1
+    xb = x1 - 1 - (b - t) // 4
+    pix = _w3_tag_set(x0, xb, t, b)
+    g.shape(pix, fill, edge)
+    rows = sorted({y for _x, y in g.inside})
+    lx0 = x0 + (3 if g.px >= 24 else 2)
+    lx1 = xb - (2 if g.px >= 24 else 1)
+    _v19_lines(g, lx0, lx1, rows, ink or _w3_c("amber", 2), clear)
+    return pix
+
+
+def _tag_at(g, dx=0, dy=0, fill=TAG_FILL, letters=TAG_INK):  # noqa: F811
+    """The label ticket where the old tag stood; red (Unplaced) with light lines."""
+    red = fill != TAG_FILL
+    _r4_ticket(g, g.p(1 + dx), g.p(1.5 + dy), g.p(22 + dx), g.p(14.5 + dy) - 1,
+               fill if red else TICKET_FILL, edge_of(fill) if red else TICKET_EDGE,
+               _w3_c("red", 5) if red else None)
+
+
+@icon("abc")
+def _(g):
+    """Labels: the ticket as large as the square allows."""
+    px = g.px
+    m = 0 if px < 24 else 1
+    t, b = g.by({16: (2, 14), 20: (2, 18), 24: (3, 21), 28: (3, 25), 32: (4, 28)})
+    _r4_ticket(g, m, t, px - m, b)
+
+
+def _v19_tool(g):
+    """A label tool: the taller ticket (top left), and the square of its
+    second element (lower right): (x0, y0, size)."""
+    px = g.px
+    x1 = round(px * .84)
+    b = round(px * .66)
+    s = round(px * .62)
+    _r4_ticket(g, 0, 1, x1, b, clear=(px - s, px - s))
+    return px - s, px - s, s
+
+
+@icon("label-move")
+def _(g):
+    """Move label: a four-way arrow, shafts 1 px (16-20 px) or 3 px, heads
+    two pixels wider each side than the shaft."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    t = 1 if px < 28 else 3                       # shaft
+    w = 3 if px < 20 else (5 if px < 28 else 7)   # head (odd: a 1 px point)
+    x = x0 + (s - 1) // 2
+    y = y0 + (s - 1) // 2
+    R = s // 2 - (1 if px > 32 else 0)
+    L = (w + 1) // 2
+    X, Y = x + .5, y + .5
+    h = t // 2
+    pix = (head_set(X, y - R + L, w, "u")[0] | head_set(X, y + 1 + R - L, w, "d")[0]
+           | head_set(Y, x - R + L, w, "l")[0] | head_set(Y, x + 1 + R - L, w, "r")[0]
+           | rect_set(x - h, y - R + L, x + 1 + h, y + 1 + R - L) | rect_set(x - R + L, y - h, x + 1 + R - L, y + 1 + h))
+    pix = {(a, c) for a, c in pix if 0 <= a < px and 0 <= c < px}
+    _v19_halo(g, pix)
+    g.pixels(pix, BLUE)
+
+
+@icon("label-rotate")
+def _(g):
+    """Rotate label: a ring arrow, its ring 1 px (2 px from 28 px)."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    d = s - (2 if px > 32 else 0)
+    d -= d % 2
+    w = 1 if px < 28 else 2
+    X, Y = int(round(g.mid((x0 + s / 2) / g.k, d))), int(round(g.mid((y0 + s / 2) / g.k, d)))
+    circles = getattr(_pxkit_sp.AA, "circles", {}).setdefault(px, [])
+    before = len(circles)
+    raw = g.ring_arrow_px(X, Y, d, True, w)
+    del circles[before:]                         # disc_set's own records: before the fit moved it
+    pix = _pxkit_fit(raw, px)
+    _v19_halo(g, pix)
+    g.pixels(pix, BLUE)
+
+
+@icon("label-eye")
+def _(g):
+    """Show/hide labels: an eye (white, a blue iris, a dark pupil)."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    W = s if s % 2 == 0 else s - 1
+    X0 = px - W
+    cx = X0 + W / 2
+    H = 2 * round(W * .3)
+    cy = y0 + s / 2
+    R = (W * W / 4 + H * H / 4) / H
+    off = R - H / 2
+    eye = {(x, y) for x in range(X0, px) for y in range(int(cy - H / 2) - 1, int(cy + H / 2) + 1)
+           if (x + .5 - cx) ** 2 + (abs(y + .5 - cy) + off) ** 2 <= R * R}
+    _v19_halo(g, eye)
+    g.shape(eye, WHITE)
+    # its two arcs, for studio_pro.smooth_circles (as vector arcs: only along them)
+    if not hasattr(_pxkit_sp.AA, "circles"):
+        _pxkit_sp.AA.circles = {}
+    arcs = _pxkit_sp.AA.circles.setdefault(px, [])
+    for ccy, a, b in ((cy + off, math.atan2(-off, -W / 2), math.atan2(-off, W / 2)),
+                      (cy - off, math.atan2(off, W / 2), math.atan2(off, -W / 2))):
+        arcs.append((cx, ccy, R, (a, (b - a) % (2 * math.pi))))
+    iris = round(W * .46)
+    g.shape(disc_set(cx, cy, iris), BLUE_L)
+    if px >= 20:
+        g.pixels(disc_set(cx, cy, max(2, round(W * .2))), _W6_DARK)
+
+
+@icon("label-pinned")
+def _(g):
+    """Pinned labels: a red pushpin at 45 degrees, larger."""
+    x0, y0, s = _v19_tool(g)
+    sc = s / (g.px * .62) * 1.45
+    q = math.sqrt(.5)
+    tx, ty = (x0 + .5) / g.k, (g.px - .5) / g.k
+
+    def P(u, v):
+        return ((tx + (u + v) * q) * g.k, (ty + (-u + v) * q) * g.k)
+    outline = [(u * sc, v * sc) for u, v in ((3.2, -2.6), (4.6, -2.6), (4.6, -1.3), (7.2, -1.3), (7.2, -2.4),
+                                               (8.8, -2.4), (8.8, 2.4), (7.2, 2.4), (7.2, 1.3), (4.6, 1.3),
+                                               (4.6, 2.6), (3.2, 2.6))]
+    body = poly_set([P(u, v) for u, v in outline])
+    X, Y = int(tx * g.k), int(ty * g.k)
+    n = round(3.4 * sc * q * g.k)
+    needle = {(X + i, Y - 1 - i) for i in range(n)}
+    body = {(a, c) for a, c in body if 0 <= a < g.px and 0 <= c < g.px}
+    _v19_halo(g, body | needle)
+    g.pixels(needle, SLATE)
+    g.shape(body, RED)
+
+
+@icon("label-placement")
+def _(g):
+    """Label placement: a red map pin (a round head with a white hole, a
+    sharp point)."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    w = round(s * .72)
+    w -= (w - s) % 2                     # centred on the element's square
+    cx = x0 + s / 2
+    top = y0
+    r = w / 2
+    cy = top + r
+    tip = px - .5
+    sn = r / (tip - cy)
+    c = math.sqrt(max(0.0, 1 - sn * sn))
+    tri = poly_set([(cx, tip), (cx + r * c, cy + r * sn), (cx - r * c, cy + r * sn)])
+    body = disc_set(cx, cy, w) | tri
+    body = {(a, b) for a, b in body if 0 <= a < px and 0 <= b < px}
+    _v19_halo(g, body)
+    g.shape(body, RED)
+    hole = round(w * .42)
+    hole += (w - hole) % 2                       # the head's parity: centred, round (not a plus)
+    g.pixels(disc_set(cx, cy, max(2, hole)), WHITE)
+
+
+@icon("select-all")
+def _(g):
+    """Select All: the selection, a square in the shared selection yellow
+    (Deselect's square without its X)."""
+    px = g.px
+    a = g.p(2)
+    g.shape(rect_set(a, a, px - a, px - a), SEL)
+
+
+@icon("deselect")
+def _(g):
+    """Deselect: the yellow selection crossed out by a red X in a thin white
+    halo (red on yellow alone did not read)."""
+    px = g.px
+    a = g.p(2)
+    b = px - a
+    g.shape(rect_set(a, a, b, b), SEL)
+    w = _r7_w(g)
+    _r7_x(g, g.c, g.c, (b - a) * .26, WHITE, w=w + 2)
+    _r7_x(g, g.c, g.c, (b - a) * .26, _w3_c("red", 3), w=w)
+
+
+# ---- OGC web services: a globe with what the service serves (user: no
+# letters). WMS (QGIS's one icon for WMS and WMTS): a folded map; WFS: a
+# database drum (features); WCS: a raster grid (coverages). AMS and AFS
+# keep their letters (the same map/feature pictures, another service).
+def _v19_service(g):
+    """The globe (upper left) and the element's square (lower right):
+    (x0, y0, size)."""
+    px = g.px
+    D = round(px * .8)
+    D -= D % 2 if px % 2 == 0 else 0
+    _w1_globe(g, 0, 0, D, _W1_GLOBE, _W1_GLOBE_EDGE, _w1("#2d5c91"), parallels=(-.4, .4), lens=.33)
+    s = round(px * .6)
+    return px - s, px - s, s
+
+
+@icon("web-wms")
+def _(g):
+    """WMS (and WMTS): the globe and a folded map: three panels, the middle
+    one darker, a 1 px edge and fold lines, all on whole pixels."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    pw = (s - 2) // 3                            # panel width inside the edge
+    W = 3 * pw + 2
+    H = s - (1 if s >= 12 else 0)
+    X0, Y0 = px - W, px - H
+    sheet = rect_set(X0, Y0, px, px)
+    _v19_halo(g, sheet)
+    edge = _w1("#458738")
+    g.shape(sheet, _w1("#92cd86"), edge)
+    g.rect_px(X0 + 1 + pw, Y0 + 1, X0 + 1 + 2 * pw, px - 1, _w1("#6cbc5c"))
+    for k in (1, 2):
+        g.rect_px(X0 + k * pw + (0 if k == 1 else 1), Y0 + 1, X0 + k * pw + (1 if k == 1 else 2), px - 1, edge)
+
+
+@icon("web-wfs")
+def _(g):
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    H = max(4, round(s * .36))
+    X0, X1, Y0, Y1 = x0, px, y0, px
+    drum = _r2_ell(X0, Y0, X1, Y0 + H) | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    _v19_halo(g, drum)
+    span = (Y1 - 1) - (Y0 + H - 1)
+    bands = (Y0 + H - 1 + round(span / 2),) if s < 14 else (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))
+    _w2_drum(g, X0, X1, Y0, Y1, 0, H, _w2_DB, _w2_DB_LID, bands)
+
+
+@icon("web-wcs")
+def _(g):
+    """WCS: a raster grid (2 x 2 cells under 20 px, else 3 x 3) of solid
+    greens and an amber, 1 px white lines between them."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    box = rect_set(x0, y0, px, px)
+    _v19_halo(g, box)
+    # a blue frame: one colour all round (a grey one took each cell's tone)
+    g.shape(box, WHITE, _w3_c("blue", 2))
+    n = 2 if px < 20 else 3
+    inner = s - 2
+    cell = (inner - (n - 1)) // n
+    pad = (inner - (cell * n + n - 1)) // 2
+    tones = ((_w3_c("green", 3), _w3_c("green", 5), _w3_c("amber", 4)),
+             (_w3_c("green", 5), _w3_c("amber", 4), _w3_c("green", 3)),
+             (_w3_c("amber", 4), _w3_c("green", 3), _w3_c("green", 5)))
+    for i in range(n):
+        for j in range(n):
+            cx0 = x0 + 1 + pad + i * (cell + 1)
+            cy0 = y0 + 1 + pad + j * (cell + 1)
+            g.rect_px(cx0, cy0, cx0 + cell, cy0 + cell, tones[j][i])
+
+
+icon("db-hana")(_w2_db_tag("SAP", si.TYPE_COLOURS["teal"]))
+# ==== v1.9 round 2 end ====
