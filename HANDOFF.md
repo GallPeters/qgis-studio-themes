@@ -64,7 +64,7 @@ Later the same day: the settings gear is drawn per pixel size (`studio_icons._se
 ## Next session: start here
 ### Current state (12.12.2026)
 - **v1.9 is the current release, on `main`** (`releases/qgis_studio_themes-1.9.zip`, about 9 MB with the bundled icon masks). It was never uploaded to the QGIS plugins portal: the user uploads it themselves. There is **no 2.0** (an interim "v2.0" was folded back into 1.9 at the user's request; its zip and the side branches `fixes-v2.0` / `smooth-outline-v2.0` were deleted). Next work: add `** v2.0 (dd.mm.yyyy):` above v1.9 in `metadata.txt` and bump `version=` only when the user starts a new release.
-- **Issue #11** (ribbon Edit > Digitize > Digitize Mode could not switch modes) is fixed in 1.9 and closed on GitHub with a reply pointing to the 1.9 zip.
+- **Issue #11** (ribbon Edit > Digitize > Digitize Mode could not switch modes) is fixed in 1.9; the user closes it on GitHub with a reply pointing to the 1.9 zip (the agent had no GitHub login here).
 - **Not done yet (user: later):** the all-icons sheets in `docs/icons/` and the README screenshots still show an earlier icon state; regenerate with `tools/all_icons.py` (light and dark) and `tools/screenshots.py` when asked.
 - Ask before building anything in section 3 (open ideas). Commit/push only when the user asks.
 
