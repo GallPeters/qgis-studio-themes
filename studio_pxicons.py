@@ -7272,3 +7272,65 @@ def _(g):
     g.text = True
 
 # ==== round 8 end ====
+
+
+# ==== v2.0 colours start ====
+# v2.0 (user): Save's large blue disk hurt the eyes: the gentler blue of the
+# help "?" disc (palette blue step 3, step 1 edge). The toolbox a little
+# deeper and calmer (palette red step 3, its lid line step 2).
+_V2_SAVE, _V2_SAVE_EDGE = _w3_c("blue", 3), _w3_c("blue", 1)
+_V2_BOX, _V2_BOX_LID = _w3_c("red", 3), _w3_c("red", 2)
+
+
+@icon("device-floppy")
+def _(g):
+    """A blue floppy: a grey shutter with its slot, a white label with a red band and lines."""
+    px = g.px
+    F = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    X0, X1, Y0, Y1 = 1, px - 1, 1, px - 1
+    g.shape(_corner_cut(X0, Y0, X1, Y1, F, "tr"), _V2_SAVE, _V2_SAVE_EDGE)
+    sx0, sx1 = g.p(6), g.p(17)
+    sy1 = g.p(9)
+    g.shape(rect_set(sx0, Y0, sx1, sy1), _w2_SHUTTER, edge=_V2_SAVE_EDGE)
+    slot = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    g.pixels(rect_set(sx1 - 2 - slot, Y0 + 2, sx1 - 2, sy1 - 1), _w2_SLOT)
+    lx0, lx1, ly0 = g.p(4.5), px - g.p(4.5), g.p(12.5)
+    g.shape(rect_set(lx0, ly0, lx1, Y1), WHITE, edge=_V2_SAVE_EDGE)
+    red = g.by({16: 1, 20: 1, 24: 1, 28: 2, 32: 2})
+    g.pixels(rect_set(lx0 + 1, ly0 + 1, lx1 - 1, ly0 + 1 + red), _w2_LABEL_RED)
+    y = ly0 + 1 + red + 1
+    while y < Y1 - 2:
+        g.pixels(rect_set(lx0 + 2, y, lx1 - 2, y + 1), SLATE)
+        y += 2 if px < 24 else 3
+
+
+@icon("toolbox")
+def _(g):
+    px = g.px
+    x0, x1 = 1, px - 1
+    y0 = g.p(6)
+    yb = px - 1 - (px >= 24)
+    cut = 1
+    hw = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    hh = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    c = px / 2
+    handle = rect_set(c - hw, y0 - hh, c + hw, y0) - rect_set(c - hw + 1, y0 - hh + 1, c + hw - 1, y0)
+    g.pixels(handle, _W6_S38)
+    box = {(x, y) for x in range(x0, x1) for y in range(y0, yb)
+           if (y - y0) + min(x - x0, x1 - 1 - x) >= cut}
+    g.shape(box, _V2_BOX)
+    sy = y0 + g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    g.pixels(rect_set(x0 + 1, sy, x1 - 1, sy + 1), _V2_BOX_LID)
+    lw = g.by({16: 4, 20: 4, 24: 4, 28: 6, 32: 6})
+    lh = g.by({16: 4, 20: 4, 24: 4, 28: 5, 32: 5})
+    g.shape(rect_set(c - lw / 2, sy - lh // 2, c + lw / 2, sy - lh // 2 + lh), _W6_S85, _W6_S5)
+@icon("deselect")
+def _(g):
+    """Deselect: the yellow selection crossed out by a brighter red X (user:
+    the deep red was dull)."""
+    px = g.px
+    a = g.p(2)
+    b = px - a
+    g.shape(rect_set(a, a, b, b), SEL)
+    _r7_x(g, g.c, g.c, (b - a) * .26, _w3_c("red", 3))
+# ==== v2.0 colours end ====

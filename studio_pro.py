@@ -822,13 +822,12 @@ def _svg_circles(svg):
     """v2.0: the circles of a vector drawing (smooth_circles): every
     circular arc (rx = ry) of its paths, as (cx, cy, radius) of each edge it
     makes: a stroked arc's two sides (radius +/- half the stroke), a filled
-    one's own line. Absolute commands only (studio_sharp's output); a path
-    with relative ones is skipped."""
+    one's own line. Absolute and relative commands."""
     out, fills, stroked = [], [], []
     for tag in _SVG_PATH.findall(svg):
         attrs = dict(_SVG_ATTR.findall(tag))
         tokens = _SVG_TOKEN.findall(attrs.get("d", ""))
-        if not tokens or any(t.isalpha() and t.islower() for t in tokens):
+        if not tokens:
             continue
         stroke = attrs.get("stroke", "") not in ("", "none")
         try:
@@ -837,9 +836,10 @@ def _svg_circles(svg):
             width = 1.0
         x = y = 0.0
         sx = sy = 0.0
-        i, cmd = 0, None
+        i, cmd, rel = 0, None, False
         while i < len(tokens):
             if tokens[i].isalpha():
+                rel = tokens[i].islower()
                 cmd = tokens[i].upper()
                 i += 1
                 if cmd == "Z":
@@ -853,6 +853,16 @@ def _svg_circles(svg):
             except ValueError:
                 break
             i += n
+            if rel:   # relative: points from the current one
+                if cmd == "H":
+                    a[0] += x
+                elif cmd == "V":
+                    a[0] += y
+                elif cmd == "A":
+                    a[5] += x
+                    a[6] += y
+                else:
+                    a = [v + (x if k % 2 == 0 else y) for k, v in enumerate(a)]
             if cmd == "M":
                 x, y = sx, sy = a
                 cmd = "L"
@@ -1183,7 +1193,12 @@ def finish_icon(svg, size, mode="light"):
     if SHADE:
         image = shade(image)
     circles = getattr(AA, "circles", {}).pop(size, None)
-    round_ = smooth_circles(image, circles) if SMOOTH_CIRCLES and circles else None
+    round_ = None
+    if SMOOTH_CIRCLES and circles:
+        hole = None
+        if 'mask="url(#b)"' in svg:
+            hole = _masked_area(svg, size) < 0.5
+        round_ = smooth_circles(image, circles, hole)
     if SMOOTH_EDGES:
         image = smooth_edges(image)
     if round_ is not None:
@@ -1246,9 +1261,19 @@ CALM_CHROMA_CUT, CALM_LIFT = 0.18, 0.08
 CALM_BARE_FROM = 1.5
 CALM_EDGE_FILL, CALM_EDGE_PAGE, CALM_EDGE_DARK = 1.25, 3.0, 1.10
 CALM_INNER, CALM_INNER_16, CALM_INK, CALM_INK_SMALL_EXTRA = 1.6, 2.0, 3.0, 0.5
-# The page the icons are judged against: Pro Light's ribbon (@bg_base) and
-# Premium Dark's (mix(@bg_window, @text, .035)).
-CALM_PAGE = {"light": (1.0, 1.0, 1.0), "dark": (0x33 / 255, 0x34 / 255, 0x34 / 255)}
+# The page the icons are judged against: Pro Light's grey panels (@bg_window;
+# v2.0, user: judged against the white ribbon, pale fills such as the label
+# ticket got no edge and faded on the panels) and Premium Dark's ribbon
+# (mix(@bg_window, @text, .035)).
+CALM_PAGE = {"light": (0xf2 / 255, 0xf2 / 255, 0xf2 / 255), "dark": (0x33 / 255, 0x34 / 255, 0x34 / 255)}
+# v2.0 (user: icons too bright on dark themes): on dark themes, the large
+# light surfaces (fills of a colour covering at least CALM_DARK_AREA of the
+# square: paper, clock faces, label tickets, folders) and their edge lines,
+# where lighter than OKLab L CALM_DARK_FROM, come down to CALM_DARK_KEEP of
+# their distance above it: they glare less. Small marks on them (a "?",
+# letters, keys) keep their brightness, so they stay clear; darker colours,
+# shapes and lines are unchanged.
+CALM_DARK_FROM, CALM_DARK_KEEP, CALM_DARK_AREA = 0.55, 0.75, 0.06
 # studio_pxicons.HALO and HALO_DARK: left as drawn.
 CALM_HALOS = ((0xfe, 0xfe, 0xfe), (0x20, 0x23, 0x27))
 _EIGHT_STEPS = tuple((dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
@@ -1321,24 +1346,6 @@ def _calm_edge(fill, mode):
     return _own_tone(fill, lambda c: _ratio(c, fill) >= CALM_EDGE_FILL and _ratio(c, page) >= CALM_EDGE_PAGE, -1)
 
 
-# v2.0 (user): from OUTLINE_FROM px (drawn) every filled shape has a thin
-# 1 px outline in its own colour, a little darker (as the label ticket's
-# soft edge): the drawn edge lines take it, and fills drawn without one get
-# it on their outermost pixels (beside clear pixels or a halo). Light
-# themes: darker until OUTLINE_FILL on the fill and OUTLINE_PAGE on Pro
-# Light's grey panels (pale fills get a clearly darker edge, strong ones
-# a soft one); dark themes: OUTLINE_FILL darker. Smaller icons as in v1.9.
-OUTLINE_FROM = 24
-OUTLINE_FILL, OUTLINE_PAGE = 1.25, 3.0
-OUTLINE_PANEL = (0xf2 / 255, 0xf2 / 255, 0xf2 / 255)
-
-
-def _calm_outline(fill, mode):
-    if mode == "dark":
-        return _own_tone(fill, lambda c: _ratio(c, fill) >= OUTLINE_FILL, -1)
-    return _own_tone(fill, lambda c: _ratio(c, fill) >= OUTLINE_FILL and _ratio(c, OUTLINE_PANEL) >= OUTLINE_PAGE, -1)
-
-
 def _calm_inner(fill, target):
     return _own_tone(fill, lambda c: _ratio(c, fill) >= target, -1 if _to_oklab(fill)[0] > 0.45 else +1)
 
@@ -1346,13 +1353,11 @@ def _calm_inner(fill, target):
 @functools.lru_cache(maxsize=4096)
 def _calm_line(key, kind, mode, small):
     """The colour of a line (kind 0 outer edge, 1 ink on paper, 2 inner
-    line, 3 outline from OUTLINE_FROM px) of the fill coloured `key` (0xRRGGBB): worked out once per
+    line) of the fill coloured `key` (0xRRGGBB): worked out once per
     colour, then shared by every icon and size (colours repeat)."""
     under = np.array([(key >> 16) & 255, (key >> 8) & 255, key & 255]) / 255
     lf = _to_oklab(under)
     base = _calm_soften(under, mode == "light" or float(np.hypot(lf[1], lf[2])) > 0.03)
-    if kind == 3:
-        return _calm_outline(base, mode)
     if kind == 0:
         return _calm_edge(base, mode)
     if kind == 1:
@@ -1406,6 +1411,15 @@ def calm(image, mode="light"):
     for colour in CALM_HALOS:
         halo |= (q[..., 0] == colour[0]) & (q[..., 1] == colour[1]) & (q[..., 2] == colour[2])
     owner = _owners(keymap, sorted({k for k, _mask in regions}))
+    big, dim = set(), np.zeros((size, size), bool)
+    if mode == "dark":
+        area = {}
+        for k, mask in regions:
+            area[k] = area.get(k, 0) + int(mask.sum())
+        big = {k for k, n in area.items() if n >= CALM_DARK_AREA * size * size}
+        for k, mask in regions:
+            if k in big:
+                dim |= mask
     pad = np.pad(solid, 1)
     outer = ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
     # Lines of a fill, all pixels at once (no per-pixel Python: speed).
@@ -1421,16 +1435,16 @@ def calm(image, mode="light"):
         line = (lp[:, 0] < lf[:, 0] - 0.04) & ((cp < 0.06) | (cf < 0.04) | (hue < 40)) & ~mark
         edge = outer[ys, xs]
         ink = ~edge & (lp[:, 0] < 0.6) & (cp < 0.06) & (lf[:, 0] > 0.85)
-        kind = np.where(edge, 3 if size >= OUTLINE_FROM else 0, np.where(ink, 1, 2))
+        kind = np.where(edge, 0, np.where(ink, 1, 2))
         for i in np.nonzero(line)[0]:
             new[ys[i], xs[i]] = _calm_line(int(k[i]), int(kind[i]), mode, size <= 16)
-    if size >= OUTLINE_FROM:
-        # fills drawn without an edge line: their outermost pixels
-        pad = np.pad(solid & ~halo, 1)
-        rim = ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
-        for k, mask in regions:
-            for y, x in zip(*np.nonzero(mask & rim)):
-                new[y, x] = _calm_line(int(k), 3, mode, False)
+            if mode == "dark" and int(k[i]) in big:
+                dim[ys[i], xs[i]] = True
+    if mode == "dark":
+        lab = _to_oklab(new)
+        high = dim & (lab[..., 0] > CALM_DARK_FROM)
+        lab[..., 0] = np.where(high, CALM_DARK_FROM + (lab[..., 0] - CALM_DARK_FROM) * CALM_DARK_KEEP, lab[..., 0])
+        new = np.where(high[..., None], _from_oklab(lab), new)
     out = image.copy()
     out[..., :3] = np.where(solid[..., None], new, image[..., :3]).astype(image.dtype)
     return out
@@ -1572,7 +1586,10 @@ CIRCLE_MIN = 6          # smaller dots stay crisp
 _CIRCLE_SAMPLES = (np.arange(5) + .5) / 5 - .5 if np is not None else None
 
 
-def smooth_circles(image, circles):
+_RADIUS_SHIFTS = (0.0, -.25, .25, -.5, .5, -.75, .75, -1.0, 1.0, -1.25, 1.25, -1.5, 1.5)
+
+
+def smooth_circles(image, circles, hole=None):
     """(image, changed mask): `image` with the recorded circles' edges
     anti-aliased (later circles drawn over earlier ones win). Circles of
     pixel drawings (disc_set: its pixels are exactly those whose centre is
@@ -1581,7 +1598,7 @@ def smooth_circles(image, circles):
     the arc) from the nearest solid pixel clearly inside and the nearest
     pixel clearly outside, and their whole edge band is redrawn (bulges
     and dents of up to a pixel go), only where a pixel shows one of the
-    two colours."""
+    two colours. `hole`: a badge's hole (never drawn into)."""
     size = image.shape[0]
     out = image.copy()
     done = np.zeros((size, size), bool)
@@ -1608,16 +1625,48 @@ def smooth_circles(image, circles):
         rho = np.hypot(dx, dy)
         own = prem[y0:y1, x0:x1]
         if vector:
-            band = (np.abs(rho - rad) < 1.2) & ~done[y0:y1, x0:x1]
+            along = ~done[y0:y1, x0:x1]
             if span[1] < 2 * math.pi - 1e-6:       # a partial arc: only along it, a pixel short of its ends
                 trim = min(span[1] / 2, 1.0 / max(rad, 1e-6))
                 ang = (np.arctan2(dy, dx) - span[0] - trim) % (2 * math.pi)
-                band &= ang <= span[1] - 2 * trim
-            c_in, f_in = _nearest_across(prem, xs, ys, cx, cy, rad, inward=True)
-            c_out, f_out = _nearest_across(prem, xs, ys, cx, cy, rad, inward=False)
-            close_in = np.abs(own - c_in).max(-1) < 0.06
-            close_out = np.abs(own - c_out).max(-1) < 0.06
-            use = band & f_in & f_out & (close_in | close_out)
+                along &= ang <= span[1] - 2 * trim
+            # The drawn edge can sit up to a pixel or so off the arc (lines
+            # widened on large icons): the radius the pixels follow best.
+            best = None
+            for shift in _RADIUS_SHIFTS:
+                r_try = rad + shift
+                if r_try <= 1:
+                    continue
+                band = along & (np.abs(rho - r_try) < 1.2)
+                c_in, f_in = _nearest_across(prem, xs, ys, cx, cy, r_try, inward=True)
+                c_out, f_out = _nearest_across(prem, xs, ys, cx, cy, r_try, inward=False)
+                close_in = np.abs(own - c_in).max(-1) < 0.06
+                close_out = np.abs(own - c_out).max(-1) < 0.06
+                ok = band & f_in & f_out & (close_in ^ close_out)
+                agree = int((ok & (close_in == (rho <= r_try))).sum()) - int((ok & (close_in != (rho <= r_try))).sum())
+                # the drawn radius unless another fits clearly better
+                if best is None or agree > best[0] + max(2, .05 * int(band.sum())):
+                    best = (agree, r_try, band, c_in, c_out, f_in & f_out, close_in, close_out)
+            _agree, r_fit, band, c_in, c_out, found, close_in, close_out = best
+            r2 = r_fit * r_fit
+            sx = dx[..., None, None] + _CIRCLE_SAMPLES[None, None, :, None]
+            sy = dy[..., None, None] + _CIRCLE_SAMPLES[None, None, None, :]
+            cov = (sx * sx + sy * sy <= r2).mean((-1, -2))
+            # a pixel gains or gives up at most about half its coverage:
+            # gaps (a badge's hole) are never painted over
+            use = band & found & ((close_in & (cov >= .4)) | (close_out & (cov <= .6)))
+            # clear pixels well inside the arc (a badge's hole, a gap) and
+            # their neighbours stay as drawn
+            gap = (own[..., 3] < .5) & (rho <= r_fit - .7)
+            if gap.any():
+                pad = np.pad(gap, 1)
+                near = np.zeros_like(gap)
+                for oy in (0, 1, 2):
+                    for ox in (0, 1, 2):
+                        near |= pad[oy:oy + gap.shape[0], ox:ox + gap.shape[1]]
+                use &= ~near
+            if hole is not None:
+                use &= ~hole[y0:y1, x0:x1]
         else:
             band = (cov > 0) & (cov < 1) & ~done[y0:y1, x0:x1]
             inside = dx * dx + dy * dy <= r2
@@ -1677,6 +1726,16 @@ def _nearest_across(prem, xs, ys, cx, cy, rad, inward):
     return colour, found
 
 
+def _masked_area(svg, size):
+    """Coverage of a badged icon's masked group (all but the badge's hole):
+    the hole's shape, without the badge drawn after it."""
+    whole = re.sub(r"<image\b[^>]*/>", f'<rect width="{size}" height="{size}" fill="#ffffff"/>', svg)
+    end = whole.find("</g>", whole.index('mask="url(#b)"'))
+    if end >= 0:
+        whole = whole[:end + 4] + "</svg>"
+    return _plain_raster(whole, size)[..., 3]
+
+
 def _aa_over(svg, size, image):
     frags = getattr(AA, "layers", {}).pop(size, None)
     if not frags:
@@ -1689,8 +1748,7 @@ def _aa_over(svg, size, image):
     neutral = (rgb.max(-1) - rgb.min(-1)) < 0.08
     rgb[(oa > 0) & (light < 0.3) & neutral] = np.array(studio_sharp.INK, np.float32)
     if 'mask="url(#b)"' in svg:
-        whole = re.sub(r"<image\b[^>]*/>", f'<rect width="{size}" height="{size}" fill="#ffffff"/>', svg)
-        oa = oa * _plain_raster(whole, size)[..., 3]
+        oa = oa * _masked_area(svg, size)
     ia = image[..., 3]
     out_a = oa + ia * (1 - oa)
     out = np.zeros_like(image)

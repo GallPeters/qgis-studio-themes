@@ -627,7 +627,10 @@ class _BorrowingMenu(QMenu):
     holding widgets (QWidgetAction: a spin box...) closes again at once when
     shown for a button other than its own, and a widget can only be in one
     menu: the actions move here while this one is open and go back when it
-    closes."""
+    closes. A command picked here is announced by the source menu too
+    (QMenu.triggered), as if picked there: QGIS acts on some menus' signal,
+    not the command's (Digitize Mode switches the digitizing technique
+    that way, issue #11)."""
 
     def __init__(self, source, parent):
         super().__init__(parent)
@@ -635,6 +638,15 @@ class _BorrowingMenu(QMenu):
         self._borrowed = []
         self.aboutToShow.connect(self._borrow)
         self.aboutToHide.connect(lambda: QTimer.singleShot(0, self._give_back))
+        self.triggered.connect(self._announce)
+
+    def _announce(self, action):
+        if not sip.isdeleted(self._source):
+            self._source.triggered.emit(action)
+        # the ribbon button showing it follows the tool QGIS now holds
+        button = self.parent()
+        if hasattr(button, "sync"):
+            QTimer.singleShot(0, button.sync)
 
     def _borrow(self):
         if self._borrowed or sip.isdeleted(self._source):
@@ -1677,6 +1689,13 @@ class StudioRibbon(QObject):
         if menu is not None and _key(action) not in ICON_FALLBACKS and not sip.isdeleted(menu):
             icon = self._menu_icon(menu)
             if icon is not None:
+                # One of QGIS's icons (a plugin's Settings, Processing's
+                # algorithm gear): the theme's version, re-themed with the
+                # others (it showed QGIS's own).
+                name = self._icons.icon_name(icon) if self._icons is not None else None
+                if name is not None and self._icons.adopt(action, name):
+                    self._adopted.append(action)
+                    return
                 button.set_fallback_icon(icon)
                 return
         name = ICON_FALLBACKS.get(_key(action)) or (
@@ -1712,6 +1731,8 @@ class StudioRibbon(QObject):
             if picked is not source.defaultAction():
                 source.triggered.emit(picked)
             button.sync()
+            # QGIS may set its button's tool only after this (issue #11)
+            QTimer.singleShot(0, button.sync)
 
         button.triggered.connect(chosen)
         label = LABELS_BY_NAME.get(action.objectName()) or clean(default.text() if default else source.toolTip())
