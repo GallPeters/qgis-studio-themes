@@ -7565,8 +7565,11 @@ def _(g):
     b = px - a
     g.shape(rect_set(a, a, b, b), SEL)
     w = _r7_w(g)
-    _r7_x(g, g.c, g.c, (b - a) * .26, WHITE, w=w + 2)
-    _r7_x(g, g.c, g.c, (b - a) * .26, _w3_c("red", 3), w=w)
+    r = (b - a) * .26
+    # the halo all round: square caps carry it a pixel past each end
+    _r7_stroke(g, f"M{g.c - r:.3f} {g.c - r:.3f}L{g.c + r:.3f} {g.c + r:.3f}"
+                  f"M{g.c + r:.3f} {g.c - r:.3f}L{g.c - r:.3f} {g.c + r:.3f}", WHITE, w + 2, cap="square")
+    _r7_x(g, g.c, g.c, r, _w3_c("red", 3), w=w)
 
 
 # ---- OGC web services: a globe with what the service serves (user: no
@@ -7584,23 +7587,43 @@ def _v19_service(g):
     return px - s, px - s, s
 
 
+def _v19_fold_map(g, X0, Y0, X1, Y1):
+    """The folded map of Show in Overview (_w1_map), its panels allowed down
+    to 2 px wide (small icons): three panels, the middle one darker, the
+    top and bottom zigzag 1 row in 2 columns, 1 px edge and folds."""
+    w = max(2, (X1 - X0 - 1) // 3)
+    w -= w % 2
+    o = w // 2
+    edge = _w1("#458738")
+    sheet, panels = set(), []
+    for i in range(3):
+        a = X0 + i * w
+        part = set()
+        for x in range(a, a + w + 1):
+            k = (x - a) // 2
+            t = Y0 + (o - k if i != 1 else k)
+            b = Y1 - 1 - (k if i != 1 else o - k)
+            part |= {(x, y) for y in range(t, b + 1)}
+        panels.append(part)
+        sheet |= part
+    return sheet, panels, w, edge
+
+
 @icon("web-wms")
 def _(g):
-    """WMS (and WMTS): the globe and a folded map: three panels, the middle
-    one darker, a 1 px edge and fold lines, all on whole pixels."""
+    """WMS (and WMTS): the globe and Show in Overview's green folded map."""
     x0, y0, s = _v19_service(g)
     px = g.px
-    pw = (s - 2) // 3                            # panel width inside the edge
-    W = 3 * pw + 2
-    H = s - (1 if s >= 12 else 0)
-    X0, Y0 = px - W, px - H
-    sheet = rect_set(X0, Y0, px, px)
+    w = 2 if px < 20 else (s + 2) // 3          # 4 px panels from 20 px, as the Overview map
+    w -= w % 2
+    X0 = px - (3 * w + 1)
+    sheet, panels, w, edge = _v19_fold_map(g, X0, y0, px, px)
     _v19_halo(g, sheet)
-    edge = _w1("#458738")
-    g.shape(sheet, _w1("#92cd86"), edge)
-    g.rect_px(X0 + 1 + pw, Y0 + 1, X0 + 1 + 2 * pw, px - 1, _w1("#6cbc5c"))
-    for k in (1, 2):
-        g.rect_px(X0 + k * pw + (0 if k == 1 else 1), Y0 + 1, X0 + k * pw + (1 if k == 1 else 2), px - 1, edge)
+    e = _w4_edge(sheet)
+    folds = {(X0 + i * w, y) for i in (1, 2) for y in range(y0, px) if (X0 + i * w, y) in sheet}
+    for i, part in enumerate(panels):
+        g.pixels(part - e - folds, _w1("#6cbc5c") if i == 1 else _w1("#92cd86"))
+    g.pixels(e | folds, edge)
 
 
 @icon("web-wfs")
@@ -7613,32 +7636,53 @@ def _(g):
     _v19_halo(g, drum)
     span = (Y1 - 1) - (Y0 + H - 1)
     bands = (Y0 + H - 1 + round(span / 2),) if s < 14 else (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))
-    _w2_drum(g, X0, X1, Y0, Y1, 0, H, _w2_DB, _w2_DB_LID, bands)
+    _w2_drum(g, X0, X1, Y0, Y1, 0, H, _w1("#6cbc5c"), _w1("#b5ddad"), bands)
 
 
 @icon("web-wcs")
 def _(g):
-    """WCS: a raster grid (2 x 2 cells under 20 px, else 3 x 3) of solid
-    greens and an amber, 1 px white lines between them."""
+    """WCS: a raster, a mosaic of green tiles (2 x 2 under 20 px, else
+    3 x 3) in three shades, 1 px gaps in the halo colour between them, no
+    frame (a frame took each tile's tone)."""
     x0, y0, s = _v19_service(g)
     px = g.px
-    box = rect_set(x0, y0, px, px)
-    _v19_halo(g, box)
-    # a blue frame: one colour all round (a grey one took each cell's tone)
-    g.shape(box, WHITE, _w3_c("blue", 2))
     n = 2 if px < 20 else 3
-    inner = s - 2
-    cell = (inner - (n - 1)) // n
-    pad = (inner - (cell * n + n - 1)) // 2
-    tones = ((_w3_c("green", 3), _w3_c("green", 5), _w3_c("amber", 4)),
-             (_w3_c("green", 5), _w3_c("amber", 4), _w3_c("green", 3)),
-             (_w3_c("amber", 4), _w3_c("green", 3), _w3_c("green", 5)))
+    cell = (s - (n - 1)) // n
+    size = n * cell + n - 1
+    X0, Y0 = px - size, px - size
+    box = rect_set(X0, Y0, px, px)
+    _v19_halo(g, box)
+    tones = ((_w1("#458738"), _w1("#92cd86"), _w1("#6cbc5c")),
+             (_w1("#92cd86"), _w1("#6cbc5c"), _w1("#458738")),
+             (_w1("#6cbc5c"), _w1("#458738"), _w1("#92cd86")))
+    g.rect_px(X0, Y0, px, px, HALO)             # the gaps: white, dark on dark themes (white glared)
     for i in range(n):
         for j in range(n):
-            cx0 = x0 + 1 + pad + i * (cell + 1)
-            cy0 = y0 + 1 + pad + j * (cell + 1)
+            cx0, cy0 = X0 + i * (cell + 1), Y0 + j * (cell + 1)
             g.rect_px(cx0, cy0, cx0 + cell, cy0 + cell, tones[j][i])
 
 
 icon("db-hana")(_w2_db_tag("SAP", si.TYPE_COLOURS["teal"]))
+@icon("label-callout")
+def _(g):
+    """Callout: a yellow label whose wedge points down to the feature's dot;
+    the ticket's soft lines in it (three where they fit)."""
+    X0, Y0, X1, Y1 = g.p(7), g.p(2), g.p(23), g.p(15)
+    a, b = g.p(9), g.p(14)
+    tx, ty = g.p(5), g.p(19)
+    wedge = poly_set([(a, Y1 - 1), (b, Y1 - 1), (tx, ty)])
+    g.shape(rect_set(X0, Y0, X1, Y1) | wedge, TICKET_FILL, TICKET_EDGE)
+    rows = sorted({y for x, y in g.inside if Y0 < y < Y1 - 1})
+    _v19_lines(g, X0 + (3 if g.px >= 24 else 2), X1 - (3 if g.px >= 24 else 2), rows, _w3_c("amber", 2))
+    g.dot(4, 20, RED, g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 6}))
+
+
+@icon("help-circle")
+def _(g):
+    """Help: the blue disc and a slim white "?" (Inter Regular, its stroke
+    about the About sign's 2 px stem)."""
+    d = g.p(23) - g.p(1)
+    g.shape(disc_set(g.c, g.c, d), _w3_c("blue", 3), _w3_c("blue", 1))
+    cap = int(round(g.px * .52))
+    g.glyph("?", WHITE, cap, cx=g.c, cy=g.c, face="regular", bold=max(0.0, g.px * .03 - .3))
 # ==== v1.9 round 2 end ====
