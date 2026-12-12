@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=2.0
+version=1.9
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -17,11 +17,14 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v2.0 (11.12.2026):
-          - Colourful Pro: every round shape (clocks, pies, globes, discs, rings, dots, pins, eyes, magnifiers and more) is smooth at every size and screen scale; straight lines and square corners stay sharp.
-          - Colourful Pro: from 24 px every filled shape has a thin, soft 1 px outline in its own colour, a little darker, so icons stand out on the grey panels as well as on the white ribbon.
+     ** v1.9 (12.12.2026):
+          - Ribbon: Edit > Digitize > Digitize Mode switches the digitizing mode again (segment, curve, stream, shape, Bézier, NURBS); the ribbon button shows the mode chosen (issue #11).
+          - Ribbon: plugin and tool menus without an icon of their own (QGIS Studio Themes, Vector > Data Management Tools and the like) show the theme's icon, not QGIS's original one.
+          - Colourful Pro: every round shape (clocks, pies, globes, discs, rings, dots, pins, eyes, magnifiers, the snapping magnet and more) is smooth at every size and screen scale; straight lines and square corners stay sharp.
+          - Colourful Pro: pale icons (labels, folders and the like) keep a soft edge in their own colour, so they stay visible on the grey panels as well as on the white ribbon.
+          - Colourful Pro on dark themes: large white and pale surfaces (paper, clock faces, labels, folders) are a little darker, so icons no longer glare; small marks on them stay bright and clear.
+          - Colourful Pro: Save is a gentler blue (that of the help icon), the toolbox a slightly deeper, calmer red, and Deselect's cross a brighter red.
           - Icons are drawn about 40 % faster (sizes not shipped with the plugin, other screen scalings, the first start's background drawing); they look exactly the same.
-     ** v1.9 (10.12.2026):
           - Colourful Pro has a calmer, softer look, comfortable to work with all day: softer, lighter colours; no outline on coloured shapes (white and pale ones keep a soft edge in their own colour so they stay visible); lighter inner lines in each shape's own colour; an almost flat gradient and no hard shadow. Shapes, sizes and 1 px lines are unchanged.
           - Colourful Pro: the label Text tab's icon is two bold, straight T's at every size (the small T was bent), and the Buffer tab's letter has a thicker, clearly visible white halo.
           - The finished Colourful Pro icons ship with the plugin for the common sizes: no brighter stand-ins for minutes after installing, and the ribbon's tabs switch at once (their icons are no longer drawn on the spot).

@@ -2624,6 +2624,13 @@ class IconSwapper(QObject):
             return None
         return self._icon(name)
 
+    def icon_name(self, icon):
+        """The QGIS icon name (ICON_MAP) of `icon`, one of QGIS's or one of
+        ours; None if it is neither."""
+        if icon is None or icon.isNull():
+            return None
+        return self._ours.get(icon.cacheKey()) or self._identify(icon)
+
     def adopt(self, action, name):
         """Give an action QGIS gives no icon (a menu-only command on the
         ribbon) our icon `name` (an ICON_MAP name), re-themed like the
