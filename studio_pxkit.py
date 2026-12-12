@@ -429,6 +429,11 @@ class G:
     def __init__(self, px):
         self.px, self.k, self.c = px, px / 24, px / 2
         sp.AA.canvas = px                     # circles drawn from now on belong to this size
+        # A new drawing: earlier circles of this size are stale (the theme
+        # build's render_icon_color path never pops them; they piled up).
+        if not hasattr(sp.AA, "circles"):
+            sp.AA.circles = {}
+        sp.AA.circles[px] = []
         # The drawing step that last painted each pixel (studio_pro.smooth_circles
         # leaves pixels painted over a circle afterwards alone).
         self.step = 0
@@ -520,6 +525,8 @@ class G:
     def _mark_circle(self, pix, first, last):
         """A recorded circle drawn as itself: the steps that painted it."""
         for rec in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+            if len(rec) < 7:                     # an arc record (cx, cy, r, span): no pixel set
+                continue
             disc = rec[4]
             if disc is pix or (disc is not None and len(disc) == len(pix) and disc == pix):
                 rec[5] = first if rec[5] is None else rec[5]
@@ -541,6 +548,8 @@ class G:
         first = self.step + 1
         inner = None
         for rec in reversed(getattr(sp.AA, "circles", {}).get(self.px, [])):
+            if len(rec) < 7:
+                continue
             disc = rec[4]
             if disc is pix or (disc is not None and len(disc) == len(pix) and disc == pix):
                 _record_circle(rec[0], rec[1], rec[3] - 2 * w, None)   # the edge's inner side: a circle too
