@@ -1168,10 +1168,11 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     return out
 
 
-def finish_icon(svg, size, mode="light"):
+def finish_icon(svg, size, mode="light", page=None):
     """A finished Colourful Pro icon (an SVG holding its PNG, maybe a badge
     on it) with studio_sharp's last pixel step: one slate ink, firm edges;
-    its colours in the calm look for a `mode` ("light"/"dark") theme."""
+    its colours in the calm look for a `mode` ("light"/"dark") theme whose
+    icons sit on `page` (RGB 0-1, default CALM_PAGE[mode])."""
     if np is None or not studio_sharp.ON or "<image" not in svg:
         return svg
     image = studio_sharp.pixel_finish(_plain_raster(svg, size))
@@ -1189,7 +1190,7 @@ def finish_icon(svg, size, mode="light"):
     if spec and "+" in spec and spec.rsplit("+", 1)[1] not in DRAWN_BADGES:
         image = _no_specks(image)
     if CALM:
-        image = calm(image, mode)
+        image = calm(image, mode, page)
     if SHADE:
         image = shade(image)
     circles = getattr(AA, "circles", {}).pop(size, None)
@@ -1259,13 +1260,20 @@ def _no_specks(image, most=8):
 #    on paper) and halos are only softened.
 CALM = os.environ.get("STUDIO_CALM", "1") != "0"
 CALM_CHROMA_CUT, CALM_LIFT = 0.18, 0.08
+# v1.9 round 4 (user, 13.12.2026: v1.9 muted, pale and faded on Premium
+# Dark): the cut and the lift were made against a light page; on a dark
+# page they read milky. Dark themes keep the palette's colour.
+CALM_DARK_CHROMA_CUT, CALM_DARK_LIFT = 0.0, 0.0
 CALM_BARE_FROM = 1.5
 CALM_EDGE_FILL, CALM_EDGE_PAGE, CALM_EDGE_DARK = 1.25, 3.0, 1.10
 CALM_INNER, CALM_INNER_16, CALM_INK, CALM_INK_SMALL_EXTRA = 1.6, 2.0, 3.0, 0.5
 # The page the icons are judged against: Pro Light's grey panels (@bg_window;
 # v2.0, user: judged against the white ribbon, pale fills such as the label
 # ticket got no edge and faded on the panels) and Premium Dark's ribbon
-# (mix(@bg_window, @text, .035)).
+# (mix(@bg_window, @text, .035)). calm / finish_icon take another `page`.
+# v1.9 round 4: Dark's (#202020) and Web Dark's (#152030) ribbons were tried
+# as pages of their own: every icon (567 specs x 16/24/32 px) came out
+# identical to Premium Dark's, so the dark themes share one colour layer.
 CALM_PAGE = {"light": (0xf2 / 255, 0xf2 / 255, 0xf2 / 255), "dark": (0x33 / 255, 0x34 / 255, 0x34 / 255)}
 # v2.0 (user: icons too bright on dark themes): on dark themes, the large
 # light surfaces (fills of a colour covering at least CALM_DARK_AREA of the
@@ -1274,7 +1282,18 @@ CALM_PAGE = {"light": (0xf2 / 255, 0xf2 / 255, 0xf2 / 255), "dark": (0x33 / 255,
 # their distance above it: they glare less. Small marks on them (a "?",
 # letters, keys) keep their brightness, so they stay clear; darker colours,
 # shapes and lines are unchanged.
+# v1.9 round 4: only neutral surfaces (paper, sheets, clock faces: OKLab
+# chroma up to CALM_DARK_NEUTRAL) come down so; lowering a coloured fill's
+# lightness alone turned it muddy (yellow went khaki, cyan grey). Large
+# coloured fills instead keep their lightness up to CALM_DARK_CAP, half of
+# what lies above it (yellow stays light enough to read as yellow), and
+# gain CALM_DARK_CHROMA_UP colour, at most up to OKLab chroma
+# CALM_DARK_CHROMA_MAX (the strongest palette colour so boosted, green;
+# fills already stronger, such as the web services' raspberry, come down to
+# it: they read neon on dark).
 CALM_DARK_FROM, CALM_DARK_KEEP, CALM_DARK_AREA = 0.55, 0.75, 0.06
+CALM_DARK_NEUTRAL, CALM_DARK_CAP, CALM_DARK_CAP_KEEP, CALM_DARK_CHROMA_UP = 0.03, 0.80, 0.5, 1.15
+CALM_DARK_CHROMA_MAX = 0.19
 # studio_pxicons.HALO and HALO_DARK: left as drawn.
 CALM_HALOS = ((0xfe, 0xfe, 0xfe), (0x20, 0x23, 0x27))
 _EIGHT_STEPS = tuple((dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
@@ -1313,12 +1332,13 @@ def _ratio(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-def _calm_soften(rgb, lift):
+def _calm_soften(rgb, lift, mode="light"):
     """Fill colours softer: chroma cut everywhere, lightness lifted where
-    `lift`."""
+    `lift` (on dark themes neither, by default: CALM_DARK_*)."""
+    cut, up = (CALM_DARK_CHROMA_CUT, CALM_DARK_LIFT) if mode == "dark" else (CALM_CHROMA_CUT, CALM_LIFT)
     lab = _to_oklab(rgb)
-    lab[..., 1:] *= 1 - CALM_CHROMA_CUT
-    lab[..., 0] = np.where(lift, lab[..., 0] + (1 - lab[..., 0]) * CALM_LIFT, lab[..., 0])
+    lab[..., 1:] *= 1 - cut
+    lab[..., 0] = np.where(lift, lab[..., 0] + (1 - lab[..., 0]) * up, lab[..., 0])
     return _from_oklab(lab)
 
 
@@ -1336,8 +1356,7 @@ def _own_tone(fill, ok, direction):
     return _from_oklab(lab)
 
 
-def _calm_edge(fill, mode):
-    page = CALM_PAGE[mode]
+def _calm_edge(fill, mode, page):
     if _ratio(fill, page) >= CALM_BARE_FROM:
         return fill
     if mode == "dark":
@@ -1352,15 +1371,16 @@ def _calm_inner(fill, target):
 
 
 @functools.lru_cache(maxsize=4096)
-def _calm_line(key, kind, mode, small):
+def _calm_line(key, kind, mode, small, page):
     """The colour of a line (kind 0 outer edge, 1 ink on paper, 2 inner
-    line) of the fill coloured `key` (0xRRGGBB): worked out once per
-    colour, then shared by every icon and size (colours repeat)."""
+    line) of the fill coloured `key` (0xRRGGBB) on the page `page` (RGB
+    0-1): worked out once per colour, then shared by every icon and size
+    (colours repeat)."""
     under = np.array([(key >> 16) & 255, (key >> 8) & 255, key & 255]) / 255
     lf = _to_oklab(under)
-    base = _calm_soften(under, mode == "light" or float(np.hypot(lf[1], lf[2])) > 0.03)
+    base = _calm_soften(under, mode == "light" or float(np.hypot(lf[1], lf[2])) > 0.03, mode)
     if kind == 0:
-        return _calm_edge(base, mode)
+        return _calm_edge(base, mode, np.array(page))
     if kind == 1:
         return _calm_inner(base, CALM_INK + (CALM_INK_SMALL_EXTRA if small else 0.0))
     return _calm_inner(base, CALM_INNER_16 if small else CALM_INNER)
@@ -1390,9 +1410,11 @@ def _owners(keymap, keys):
                     np.where(far.max(-1) > 0, keys[far.argmax(-1)], -1))
 
 
-def calm(image, mode="light"):
+def calm(image, mode="light", page=None):
     """The calm look's colours on a finished icon (see above), in place of
-    the drawn ones; shapes untouched."""
+    the drawn ones, judged against the theme's `page` (RGB 0-1; default
+    CALM_PAGE[mode]); shapes untouched."""
+    page = tuple(float(v) for v in (CALM_PAGE[mode] if page is None else page))
     size = image.shape[0]
     solid = image[..., 3] > 0
     if not solid.any():
@@ -1406,7 +1428,7 @@ def calm(image, mode="light"):
         keymap[mask] = k
     lab = _to_oklab(rgb)
     chroma = np.hypot(lab[..., 1], lab[..., 2])
-    new = _calm_soften(rgb, (fill & (mode == "light")) | (chroma > 0.03))
+    new = _calm_soften(rgb, (fill & (mode == "light")) | (chroma > 0.03), mode)
     q = (rgb * 255 + 0.5).astype(np.int32)
     halo = np.zeros((size, size), bool)
     for colour in CALM_HALOS:
@@ -1438,14 +1460,24 @@ def calm(image, mode="light"):
         ink = ~edge & (lp[:, 0] < 0.6) & (cp < 0.06) & (lf[:, 0] > 0.85)
         kind = np.where(edge, 0, np.where(ink, 1, 2))
         for i in np.nonzero(line)[0]:
-            new[ys[i], xs[i]] = _calm_line(int(k[i]), int(kind[i]), mode, size <= 16)
+            new[ys[i], xs[i]] = _calm_line(int(k[i]), int(kind[i]), mode, size <= 16, page)
             if mode == "dark" and int(k[i]) in big:
                 dim[ys[i], xs[i]] = True
     if mode == "dark":
         lab = _to_oklab(new)
-        high = dim & (lab[..., 0] > CALM_DARK_FROM)
+        neutral = np.hypot(lab[..., 1], lab[..., 2]) <= CALM_DARK_NEUTRAL
+        # Neutral surfaces: lighter than CALM_DARK_FROM come down (glare).
+        high = dim & neutral & (lab[..., 0] > CALM_DARK_FROM)
         lab[..., 0] = np.where(high, CALM_DARK_FROM + (lab[..., 0] - CALM_DARK_FROM) * CALM_DARK_KEEP, lab[..., 0])
-        new = np.where(high[..., None], _from_oklab(lab), new)
+        # Coloured surfaces: lightness capped softly, colour kept stronger.
+        rich = dim & ~neutral
+        cap = rich & (lab[..., 0] > CALM_DARK_CAP)
+        lab[..., 0] = np.where(cap, CALM_DARK_CAP + (lab[..., 0] - CALM_DARK_CAP) * CALM_DARK_CAP_KEEP, lab[..., 0])
+        chroma = np.hypot(lab[..., 1], lab[..., 2])
+        gain = np.minimum(CALM_DARK_CHROMA_UP, CALM_DARK_CHROMA_MAX / np.maximum(chroma, 1e-6))
+        lab[..., 1:] = np.where(rich[..., None], lab[..., 1:] * gain[..., None], lab[..., 1:])
+        changed = high | rich
+        new = np.where(changed[..., None], _from_oklab(lab), new)
     out = image.copy()
     out[..., :3] = np.where(solid[..., None], new, image[..., :3]).astype(image.dtype)
     return out

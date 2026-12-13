@@ -7896,3 +7896,102 @@ def _r7_sliders(g, knobs, line, horizontal=False):  # noqa: F811
             y0 = g.start(k, n)
             g.shape(rect_set(c - n // 2, y0, c - n // 2 + n, y0 + n), _w3_c("blue", 3), _w3_c("blue", 1))
 # ==== v1.9 round 3 end ====
+
+
+# ==== v1.9 round 4 (13.12.2026, user review) ====
+# Web services: the gold element read as an ugly orange. Now raspberry: no
+# blue or green (the globe's colours), clear of the red of Deselect / errors,
+# strong on light and dark themes. Fixed colours (EXACT_COLOURS, past the
+# palette families: none has this hue). Inner lines (folds, drum bands, grid)
+# navy, another hue than the fill, so the calm pass keeps them crisp. The
+# outer edge navy on light themes, the fill itself on dark ones (DARK_SWAP:
+# a navy rim vanished into the dark page and the element looked smaller).
+# The element's square is larger: 66 % of the icon (was 60 %). Its fills and
+# rim are drawn as fills (line=False): over the globe, pxkit's lines-inside-
+# bodies step (LINE_FROM) lightened them off the fixed colours.
+_V20_BERRY, _V20_BERRY_LIGHT, _V20_BERRY_EDGE = "#ad2a5c", "#d25785", "#7a2041"
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({
+    _V20_BERRY[1:]: _V20_BERRY,
+    _V20_BERRY_LIGHT[1:]: _V20_BERRY_LIGHT,
+    _V20_BERRY_EDGE[1:]: _pxkit_sp.studio_sharp.palette(_V19_NAVY[1:], "light"),
+})
+DARK_SWAP[_V20_BERRY_EDGE] = _V20_BERRY
+V20_SERVICE_SHARE = .66
+
+
+def _v19_service(g):   # noqa: F811 (redefined: a larger element square)
+    """The globe (upper left) and the element's square (lower right):
+    (x0, y0, size)."""
+    px = g.px
+    D = round(px * .8)
+    D -= D % 2 if px % 2 == 0 else 0
+    _w1_globe(g, 0, 0, D, _W1_GLOBE, _W1_GLOBE_EDGE, _w1("#2d5c91"), parallels=(-.4, .4), lens=.33)
+    s = round(px * V20_SERVICE_SHARE)
+    return px - s, px - s, s
+
+
+@icon("web-wms")
+def _(g):
+    """WMS (and WMTS): the globe and the folded map, raspberry panels (the
+    middle one deeper), navy folds."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    w = 2 if px < 20 else (s + 2) // 3
+    w -= w % 2
+    X0 = px - (3 * w + 1)
+    sheet, panels, w, _edge = _v19_fold_map(g, X0, y0, px, px)
+    _v19_halo(g, sheet)
+    e = _w4_edge(sheet)
+    folds = {(X0 + i * w, y) for i in (1, 2) for y in range(y0, px) if (X0 + i * w, y) in sheet}
+    for i, part in enumerate(panels):
+        g.pixels(part - e - folds, _V20_BERRY if i == 1 else _V20_BERRY_LIGHT, line=False)
+    g.pixels(e - folds, _V20_BERRY_EDGE, line=False)
+    g.pixels(folds, _V19_NAVY)
+
+
+@icon("web-wfs")
+def _(g):
+    """WFS: the globe and a raspberry database drum, navy bands."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    H = max(4, round(s * .36))
+    X0, X1, Y0, Y1 = x0, px, y0, px
+    top = _r2_ell(X0, Y0, X1, Y0 + H)
+    drum = top | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    _v19_halo(g, drum)
+    rim = _w4_edge(drum)
+    g.pixels(drum - rim, _V20_BERRY, line=False)
+    g.pixels(rim, _V20_BERRY_EDGE, line=False)
+    g.pixels(top - rim, _V20_BERRY_LIGHT, line=False)
+    g.pixels({p for p in _w4_edge(top) if p not in rim}, _V19_NAVY)
+    span = (Y1 - 1) - (Y0 + H - 1)
+    for y in ((Y0 + H - 1 + round(span / 2),) if s < 14 else
+              (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))):
+        oval = _r2_ell(X0, y - H + 1, X1, y + 1)
+        mid = y - H / 2 + .5
+        g.pixels({(x, yy) for x, yy in peel(oval, 1) if yy + .5 > mid and X0 < x < X1 - 1}, _V19_NAVY)
+
+
+@icon("web-wcs")
+def _(g):
+    """WCS: the globe and a raster: a raspberry grid (2 x 2 cells under
+    20 px, else 3 x 3) in two tones, navy grid lines."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    n = 2 if px < 20 else 3
+    cell = (s - (n + 1)) // n
+    size = n * cell + n + 1
+    X0, Y0 = px - size, px - size
+    box = rect_set(X0, Y0, px, px)
+    _v19_halo(g, box)
+    rim = _w4_edge(box)
+    g.pixels(box - rim, _V19_NAVY, line=False)
+    g.pixels(rim, _V20_BERRY_EDGE, line=False)
+    for i in range(n):
+        for j in range(n):
+            cx0, cy0 = X0 + 1 + i * (cell + 1), Y0 + 1 + j * (cell + 1)
+            g.pixels(rect_set(cx0, cy0, cx0 + cell, cy0 + cell), _V20_BERRY_LIGHT if (i + j) % 2 else _V20_BERRY,
+                     line=False)
+
+
+# ==== v1.9 round 4 end ====

@@ -4798,9 +4798,11 @@ def _small_variant(spec, size, width):
 
 
 def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="#000000",
-                         accent="#000000", danger="#000000", mode="light", outline=None):
+                         accent="#000000", danger="#000000", mode="light", outline=None, page=None):
     """The Colourful version of render_icon_px for a `mode` theme, on the
     same pixel grid, its outlines in the style `outline` (OUTLINE_STYLES).
+    `page`: the colour (RGB 0-1) Colourful Pro icons are judged against
+    (the theme's ribbon; default studio_pro.CALM_PAGE[mode]).
     `layer`: "color" draws the coloured parts and the badge marks (fixed
     colours), "ink" the ink parts in `ink` (a mask the theme tints), "all"
     everything (badge dots in `accent` and `danger`).
@@ -4819,8 +4821,8 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
         # v1.8: sharp and on the pixel grid (studio_sharp), the last pixel
         # step on the finished icon.
         studio_pro.aa_clear()
-        with studio_pro.studio_sharp.drawing(spec):
-            return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size, mode)
+        with studio_pro.studio_sharp.drawing(spec, mode):
+            return studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size, mode, page)
     with _outlined(outline):
         return _finish(_render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode), size, ink, mode)
 
