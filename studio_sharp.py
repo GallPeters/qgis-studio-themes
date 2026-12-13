@@ -540,7 +540,9 @@ SATS = (0.70,)
 # lighter ones glared at this saturation.
 FILL_DARKER = 0.06
 # Every colour (not white, not the greys) a touch darker again (user, on a
-# large office screen, 7.12.2026).
+# large office screen, 7.12.2026). Light themes only (v1.9 round 4, user:
+# icons muted and pale on Premium Dark; the step was asked for on a bright
+# screen with a light theme).
 COLOUR_DARKER = 0.025
 # 7.12.2026: all a little calmer, red and green most (they read loud on a
 # large office screen): was red .64, brown .62, amber .86, green .54,
@@ -561,7 +563,11 @@ HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
 EXACT_COLOURS = {}
 
 
-def palette(hexcol):
+def palette(hexcol, mode=None):
+    """The palette colour of an input colour, for a `mode` ("light"/"dark")
+    theme: by default the mode of the drawing in progress (drawing())."""
+    if mode is None:
+        mode = getattr(_STATE, "mode", "light")
     v = hexcol.lower()
     if v in ("000000", "ffffff"):
         return "#" + v
@@ -585,7 +591,7 @@ def palette(hexcol):
         # Colours a step darker from mid-tone up: light vivid fills glared.
         if l2 >= 0.5 and l <= 0.975:
             l2 -= FILL_DARKER - FAMILY_LIGHTER.get(name, 0.0)
-        if l <= 0.975:
+        if l <= 0.975 and mode != "dark":
             l2 -= COLOUR_DARKER
     r, g, b = colorsys.hls_to_rgb(h2, l2, s2)
     return "#" + "".join(f"{round(c * 255):02x}" for c in (r, g, b))
@@ -1086,18 +1092,19 @@ def big_letters(svg, px):
 # ---- Drawing in progress -----------------------------------------------------
 # The spec being drawn, per thread (masks are drawn in a worker thread):
 # set by studio_icons around Colourful Pro drawings, so the steps above and
-# the raster below apply to those only.
+# the raster below apply to those only; with the theme's mode ("light" /
+# "dark"), which the palette follows.
 _STATE = threading.local()
 
 
 @contextlib.contextmanager
-def drawing(spec):
-    old = getattr(_STATE, "spec", None)
-    _STATE.spec = spec
+def drawing(spec, mode="light"):
+    old = getattr(_STATE, "spec", None), getattr(_STATE, "mode", "light")
+    _STATE.spec, _STATE.mode = spec, mode
     try:
         yield
     finally:
-        _STATE.spec = old
+        _STATE.spec, _STATE.mode = old
 
 
 def active():

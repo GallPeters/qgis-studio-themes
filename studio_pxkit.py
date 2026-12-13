@@ -537,7 +537,7 @@ class G:
         """A body: its fill, and an edge in its own darker shade: 1 px, 2 px
         at THICK_FROM when that leaves most of the body filled (round 4);
         the edge EDGE_STEP lighter than before, still darker than the fill."""
-        if DEEP_BELOW and col.startswith("#") and _hls(sp_sharp.palette(col[1:]))[1] < DEEP_BELOW:
+        if DEEP_BELOW and col.startswith("#") and _hls(sp_sharp.palette(col[1:], "light"))[1] < DEEP_BELOW:
             col = lighter(col, EDGE_STEP)   # deep fills (type tags, slate) one step lighter
         e, w = edge_set(pix), 1
         if self.px >= THICK_FROM:
