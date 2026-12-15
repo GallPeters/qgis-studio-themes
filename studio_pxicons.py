@@ -7999,7 +7999,7 @@ def _(g):
 
 # ==== v1.9 round 5 (15.12.2026, user review) ====
 # - Web services: the element green again and larger (72 % of the icon),
-#   fixed greens (EXACT_COLOURS) with dark green folds, bands and grid; the
+#   fixed greens (EXACT_COLOURS), a bright rim, dark green folds, bands and grid; the
 #   globe is Set CRS's (white parallels and meridians on a mid blue).
 # - Deselect: the red X without its white halo.
 # - Unplaced labels: the yellow ticket of every label tool with a small red
@@ -8010,12 +8010,16 @@ def _(g):
 #   the tag starts 2 px lower with 1 px less padding: letters the same size).
 # - Clock and cloud: drawn as smooth anti-aliased shapes (their pixel rings
 #   and lobes read stepped); the hands, ticks and arrows stay on whole pixels.
-_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_EDGE, _V21_GREEN_LINE = "#2e9a3e", "#5cc062", "#1d6a2a", "#1a5c25"
+_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_LINE = "#2e9a3e", "#5cc062", "#1a5c25"
+# The element's outer rim bright (user, round 5): white on light themes,
+# a soft light grey on dark ones (white glared there); kept as drawn.
+_V21_GREEN_EDGE = "#fcfcfc"
 _pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in (_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_EDGE,
                                                                 _V21_GREEN_LINE)})
 # Dark themes: calmer greens kept as drawn (the pass made them neon there).
-_V21_DARK = {_V21_GREEN: "#3f9e4b", _V21_GREEN_LIGHT: "#6cbf74", _V21_GREEN_EDGE: "#3f9e4b",
+_V21_DARK = {_V21_GREEN: "#3f9e4b", _V21_GREEN_LIGHT: "#6cbf74", _V21_GREEN_EDGE: "#dfe3e6",
              _V21_GREEN_LINE: "#1e5a28"}
+_pxkit_sp.CALM_KEEP.add(tuple(int(_V21_GREEN_EDGE[i:i + 2], 16) for i in (1, 3, 5)))
 DARK_SWAP.update(_V21_DARK)
 _pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in _V21_DARK.values()})
 _pxkit_sp.CALM_KEEP.update({tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in _V21_DARK.values()})
