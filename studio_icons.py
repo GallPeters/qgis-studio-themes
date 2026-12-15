@@ -1155,9 +1155,9 @@ BADGE_KINDS = {"plus": "add", "star": "add", "minus": "remove", "x": "remove"}
 SPEC_BADGE_KINDS = {"puzzle+check": "add", "puzzle+star": "other", "puzzle+dot": "upgrade", "puzzle+x": "remove"}
 # v1.9 round 5 (user): upgradeable plugins yellow (the dot badge, otherwise
 # an accent-mask dot, drawn in the colour layer); every plugin badge gets a
-# 1 px ring (near black on light themes, near white on dark ones) so it does
+# 1 px bright ring (white on light themes, near white on dark ones) so it does
 # not blend with the green and blue of the drawing.
-SPEC_BADGE_RING = {"light": "#22262b", "dark": "#eceef0"}
+SPEC_BADGE_RING = {"light": "#ffffff", "dark": "#eceef0"}
 # The ringed dots are laid on the finished icon (no palette): the shared
 # selection yellow as the palette shows it.
 RING_BADGE_COLOURS = {"#f2cf63": "#f5d04c"}
