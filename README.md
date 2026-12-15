@@ -12,7 +12,7 @@
 ---
 
 <p align="center">
-<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Premium Dark with Colourful Pro icons and a Natural Earth project" width="820"></kbd>
+<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with Colourful Pro icons, countries and provinces over Europe" width="820"></kbd>
 </p>
 
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
@@ -54,24 +54,25 @@ pixels, so it stays sharp at every size and screen scaling.
 
 <p>
 <b>Colourful Pro</b><br>
-<kbd><img src="docs/screenshots/premium-dark_icons-color.png" alt="Colourful Pro icons" width="820"></kbd><br><br>
+<kbd><img src="docs/screenshots/pro-light_icons-color.png" alt="Colourful Pro icons" width="820"></kbd><br><br>
 
 <b>Monochrome</b><br>
-<kbd><img src="docs/screenshots/premium-dark_icons-mono.png" alt="Monochrome icons" width="820"></kbd><br><br>
+<kbd><img src="docs/screenshots/pro-light_icons-mono.png" alt="Monochrome icons" width="820"></kbd><br><br>
 
 <b>QGIS classic</b><br>
-<kbd><img src="docs/screenshots/premium-dark_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
+<kbd><img src="docs/screenshots/pro-light_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
 </p>
 
 ## Data providers
 
-In Colourful Pro, every database, web service and file type has the same
-look: its shape (a database, a globe or a page) with a name tag in the
-type's colour, such as PG, ORA, HANA, WMS, WFS, CSV or PDF. One type keeps
-one colour everywhere, and the letters stay sharp down to 16 px.
+In Colourful Pro, every database and file type has the same look: its shape
+(a database drum or a page) with a name tag in the type's colour, such as
+PG, ORA, SAP, CSV or PDF. Web services show a globe with what they serve: a
+folded map (WMS), a database drum (WFS) or a raster grid (WCS). One type
+keeps one colour everywhere, and the letters stay sharp down to 16 px.
 
 <p>
-<kbd><img src="docs/screenshots/premium-dark_data.png" alt="The ribbon's Data tab with provider icons" width="820"></kbd>
+<kbd><img src="docs/screenshots/pro-light_data.png" alt="The ribbon's Data tab with provider icons" width="820"></kbd>
 </p>
 
 ## Features
