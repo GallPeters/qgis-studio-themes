@@ -7998,9 +7998,10 @@ def _(g):
 
 
 # ==== v1.9 round 5 (15.12.2026, user review) ====
-# - Web services: the element green again and larger (72 % of the icon),
-#   fixed greens (EXACT_COLOURS), a bright rim, dark green folds, bands and grid; the
-#   globe is Set CRS's (white parallels and meridians on a mid blue).
+# - Web services: the element larger (72 % of the icon) in the colours of
+#   its own icon (user: consistency): the overview map's green map, the
+#   database's blue drum, the raster's coloured grid; a 1 px halo where it
+#   lies on the globe; the globe is Set CRS's (white grid on a mid blue).
 # - Deselect: the red X without its white halo.
 # - Unplaced labels: the yellow ticket of every label tool with a small red
 #   X as its element (lower right).
@@ -8010,19 +8011,6 @@ def _(g):
 #   the tag starts 2 px lower with 1 px less padding: letters the same size).
 # - Clock and cloud: drawn as smooth anti-aliased shapes (their pixel rings
 #   and lobes read stepped); the hands, ticks and arrows stay on whole pixels.
-_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_LINE = "#2e9a3e", "#5cc062", "#1a5c25"
-# The element's outer rim bright (user, round 5): white on light themes,
-# a soft light grey on dark ones (white glared there); kept as drawn.
-_V21_GREEN_EDGE = "#fcfcfc"
-_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in (_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_EDGE,
-                                                                _V21_GREEN_LINE)})
-# Dark themes: calmer greens kept as drawn (the pass made them neon there).
-_V21_DARK = {_V21_GREEN: "#3f9e4b", _V21_GREEN_LIGHT: "#6cbf74", _V21_GREEN_EDGE: "#dfe3e6",
-             _V21_GREEN_LINE: "#1e5a28"}
-_pxkit_sp.CALM_KEEP.add(tuple(int(_V21_GREEN_EDGE[i:i + 2], 16) for i in (1, 3, 5)))
-DARK_SWAP.update(_V21_DARK)
-_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in _V21_DARK.values()})
-_pxkit_sp.CALM_KEEP.update({tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in _V21_DARK.values()})
 V21_SERVICE_SHARE = .72
 
 
@@ -8050,50 +8038,42 @@ def _v19_service(g):   # noqa: F811 (redefined: Set CRS's globe, a larger elemen
 
 @icon("web-wms")
 def _(g):
-    """WMS (and WMTS): the globe and the folded map in green (the middle
-    panel deeper), dark green folds."""
+    """WMS (and WMTS): the globe and the overview map's green folded map
+    (the middle panel deeper), in a 1 px halo over the globe."""
     x0, y0, s = _v19_service(g)
     px = g.px
     w = 2 if px < 20 else (s + 2) // 3
     w -= w % 2
     X0 = px - (3 * w + 1)
-    sheet, panels, w, _edge = _v19_fold_map(g, X0, y0, px, px)
+    sheet, panels, w, edge = _v19_fold_map(g, X0, y0, px, px)
     _v19_halo(g, sheet)
     e = _w4_edge(sheet)
     folds = {(X0 + i * w, y) for i in (1, 2) for y in range(y0, px) if (X0 + i * w, y) in sheet}
     for i, part in enumerate(panels):
-        _v21_px(g, part - e - folds, _V21_GREEN if i == 1 else _V21_GREEN_LIGHT)
-    _v21_px(g, e - folds, _V21_GREEN_EDGE)
-    _v21_px(g, folds, _V21_GREEN_LINE)
+        g.pixels(part - e - folds, _w1("#6cbc5c") if i == 1 else _w1("#92cd86"))
+    g.pixels(e | folds, edge)
 
 
 @icon("web-wfs")
 def _(g):
-    """WFS: the globe and a green database drum, dark green bands."""
+    """WFS: the globe and the database icon's blue drum (lighter lid, bands)."""
     x0, y0, s = _v19_service(g)
     px = g.px
     H = max(4, round(s * .36))
     X0, X1, Y0, Y1 = x0, px, y0, px
-    top = _r2_ell(X0, Y0, X1, Y0 + H)
-    drum = top | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    drum = _r2_ell(X0, Y0, X1, Y0 + H) | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
     _v19_halo(g, drum)
-    rim = _w4_edge(drum)
-    _v21_px(g, drum - rim, _V21_GREEN)
-    _v21_px(g, rim, _V21_GREEN_EDGE)
-    _v21_px(g, top - rim, _V21_GREEN_LIGHT)
-    _v21_px(g, {p for p in _w4_edge(top) if p not in rim}, _V21_GREEN_LINE)
     span = (Y1 - 1) - (Y0 + H - 1)
-    for y in ((Y0 + H - 1 + round(span / 2),) if s < 14 else
-              (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))):
-        oval = _r2_ell(X0, y - H + 1, X1, y + 1)
-        mid = y - H / 2 + .5
-        _v21_px(g, {(x, yy) for x, yy in peel(oval, 1) if yy + .5 > mid and X0 < x < X1 - 1}, _V21_GREEN_LINE)
+    bands = ((Y0 + H - 1 + round(span / 2),) if s < 14 else
+             (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3)))
+    _w2_drum(g, X0, X1, Y0, Y1, 0, H, _w2_DB, _w2_DB_LID, bands)
 
 
 @icon("web-wcs")
 def _(g):
-    """WCS: the globe and a raster: a green grid (2 x 2 cells under 20 px,
-    else 3 x 3) in two tones, dark green grid lines."""
+    """WCS: the globe and the raster icon's grid: a white sheet, its cells
+    in the raster colours (blue, teal, green, amber, red along the
+    diagonals), 2 x 2 cells under 20 px, else 3 x 3."""
     x0, y0, s = _v19_service(g)
     px = g.px
     n = 2 if px < 20 else 3
@@ -8102,13 +8082,12 @@ def _(g):
     X0, Y0 = px - size, px - size
     box = rect_set(X0, Y0, px, px)
     _v19_halo(g, box)
-    rim = _w4_edge(box)
-    _v21_px(g, box - rim, _V21_GREEN_LINE)
-    _v21_px(g, rim, _V21_GREEN_EDGE)
+    g.shape(box, WHITE, _w4_AMB_D)
+    ramp = (_w4_BLUE_E, _w4_TEAL, _w4_GREEN_M, _w4_AMB_L, "#cc3d33")
     for i in range(n):
         for j in range(n):
             cx0, cy0 = X0 + 1 + i * (cell + 1), Y0 + 1 + j * (cell + 1)
-            _v21_px(g, rect_set(cx0, cy0, cx0 + cell, cy0 + cell), _V21_GREEN_LIGHT if (i + j) % 2 else _V21_GREEN)
+            g.pixels(rect_set(cx0, cy0, cx0 + cell, cy0 + cell), ramp[(i + j) * (2 if n == 2 else 1)])
 
 
 @icon("deselect")
