@@ -1259,11 +1259,14 @@ def _no_specks(image, most=8):
 #  - Marks of their own colour (a red X, a blue plus on glass, a text line
 #    on paper) and halos are only softened.
 CALM = os.environ.get("STUDIO_CALM", "1") != "0"
-CALM_CHROMA_CUT, CALM_LIFT = 0.18, 0.08
+CALM_CHROMA_CUT, CALM_LIFT = 0.10, 0.06
+# v1.9 round 5 (user, 15.12.2026: colours a tiny bit more alive on light and
+# dark themes): the light cut .18 -> .10, the lift .08 -> .06; dark themes
+# gain a little colour (a negative cut).
 # v1.9 round 4 (user, 13.12.2026: v1.9 muted, pale and faded on Premium
 # Dark): the cut and the lift were made against a light page; on a dark
 # page they read milky. Dark themes keep the palette's colour.
-CALM_DARK_CHROMA_CUT, CALM_DARK_LIFT = 0.0, 0.0
+CALM_DARK_CHROMA_CUT, CALM_DARK_LIFT = -0.06, 0.0
 CALM_BARE_FROM = 1.5
 CALM_EDGE_FILL, CALM_EDGE_PAGE, CALM_EDGE_DARK = 1.25, 3.0, 1.10
 CALM_INNER, CALM_INNER_16, CALM_INK, CALM_INK_SMALL_EXTRA = 1.6, 2.0, 3.0, 0.5
@@ -1296,6 +1299,9 @@ CALM_DARK_NEUTRAL, CALM_DARK_CAP, CALM_DARK_CAP_KEEP, CALM_DARK_CHROMA_UP = 0.03
 CALM_DARK_CHROMA_MAX = 0.19
 # studio_pxicons.HALO and HALO_DARK: left as drawn.
 CALM_HALOS = ((0xfe, 0xfe, 0xfe), (0x20, 0x23, 0x27))
+# Colours left exactly as drawn (studio_pxicons adds to it: Pan's near-black
+# and near-white arrowheads, which the pass lifted to grey or dimmed).
+CALM_KEEP = set()
 _EIGHT_STEPS = tuple((dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
 
 
@@ -1478,6 +1484,11 @@ def calm(image, mode="light", page=None):
         lab[..., 1:] = np.where(rich[..., None], lab[..., 1:] * gain[..., None], lab[..., 1:])
         changed = high | rich
         new = np.where(changed[..., None], _from_oklab(lab), new)
+    if CALM_KEEP:
+        keep = np.zeros((size, size), bool)
+        for colour in CALM_KEEP:
+            keep |= np.abs(q[..., :3] - np.array(colour)).max(-1) <= 3
+        new = np.where(keep[..., None], rgb, new)
     out = image.copy()
     out[..., :3] = np.where(solid[..., None], new, image[..., :3]).astype(image.dtype)
     return out

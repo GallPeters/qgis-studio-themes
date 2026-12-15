@@ -7995,3 +7995,316 @@ def _(g):
 
 
 # ==== v1.9 round 4 end ====
+
+
+# ==== v1.9 round 5 (15.12.2026, user review) ====
+# - Web services: the element green again and larger (72 % of the icon),
+#   fixed greens (EXACT_COLOURS) with dark green folds, bands and grid; the
+#   globe is Set CRS's (white parallels and meridians on a mid blue).
+# - Deselect: the red X without its white halo.
+# - Unplaced labels: the yellow ticket of every label tool with a small red
+#   X as its element (lower right).
+# - Toolbox a clearer red; Pan's arrowheads near black (near white on dark
+#   themes) and its blue stronger.
+# - Database tags: a taller drum (it starts on the top row, and from 24 px
+#   the tag starts 2 px lower with 1 px less padding: letters the same size).
+# - Clock and cloud: drawn as smooth anti-aliased shapes (their pixel rings
+#   and lobes read stepped); the hands, ticks and arrows stay on whole pixels.
+_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_EDGE, _V21_GREEN_LINE = "#2e9a3e", "#5cc062", "#1d6a2a", "#1a5c25"
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in (_V21_GREEN, _V21_GREEN_LIGHT, _V21_GREEN_EDGE,
+                                                                _V21_GREEN_LINE)})
+# Dark themes: calmer greens kept as drawn (the pass made them neon there).
+_V21_DARK = {_V21_GREEN: "#3f9e4b", _V21_GREEN_LIGHT: "#6cbf74", _V21_GREEN_EDGE: "#3f9e4b",
+             _V21_GREEN_LINE: "#1e5a28"}
+DARK_SWAP.update(_V21_DARK)
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in _V21_DARK.values()})
+_pxkit_sp.CALM_KEEP.update({tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in _V21_DARK.values()})
+V21_SERVICE_SHARE = .72
+
+
+def _v21_px(g, pix, col):
+    """Pixels drawn exactly in `col` (data-line: no shading, no boost; and
+    not lightened as a line inside a body from 32 px)."""
+    was = getattr(g, "_in_shape", False)
+    g._in_shape = True
+    try:
+        g.pixels(pix, col)
+    finally:
+        g._in_shape = was
+
+
+def _v19_service(g):   # noqa: F811 (redefined: Set CRS's globe, a larger element square)
+    """The globe (upper left, white grid) and the element's square (lower
+    right): (x0, y0, size)."""
+    px = g.px
+    D = round(px * .8)
+    D -= D % 2 if px % 2 == 0 else 0
+    _w1_globe(g, 0, 0, D, _W1_CRS_FILL, _W1_CRS_LINE, _W1_CRS_EDGE, parallels=(-.5, 0, .5), lens=.55, meridian=True)
+    s = round(px * V21_SERVICE_SHARE)
+    return px - s, px - s, s
+
+
+@icon("web-wms")
+def _(g):
+    """WMS (and WMTS): the globe and the folded map in green (the middle
+    panel deeper), dark green folds."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    w = 2 if px < 20 else (s + 2) // 3
+    w -= w % 2
+    X0 = px - (3 * w + 1)
+    sheet, panels, w, _edge = _v19_fold_map(g, X0, y0, px, px)
+    _v19_halo(g, sheet)
+    e = _w4_edge(sheet)
+    folds = {(X0 + i * w, y) for i in (1, 2) for y in range(y0, px) if (X0 + i * w, y) in sheet}
+    for i, part in enumerate(panels):
+        _v21_px(g, part - e - folds, _V21_GREEN if i == 1 else _V21_GREEN_LIGHT)
+    _v21_px(g, e - folds, _V21_GREEN_EDGE)
+    _v21_px(g, folds, _V21_GREEN_LINE)
+
+
+@icon("web-wfs")
+def _(g):
+    """WFS: the globe and a green database drum, dark green bands."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    H = max(4, round(s * .36))
+    X0, X1, Y0, Y1 = x0, px, y0, px
+    top = _r2_ell(X0, Y0, X1, Y0 + H)
+    drum = top | _r2_ell(X0, Y1 - H, X1, Y1) | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    _v19_halo(g, drum)
+    rim = _w4_edge(drum)
+    _v21_px(g, drum - rim, _V21_GREEN)
+    _v21_px(g, rim, _V21_GREEN_EDGE)
+    _v21_px(g, top - rim, _V21_GREEN_LIGHT)
+    _v21_px(g, {p for p in _w4_edge(top) if p not in rim}, _V21_GREEN_LINE)
+    span = (Y1 - 1) - (Y0 + H - 1)
+    for y in ((Y0 + H - 1 + round(span / 2),) if s < 14 else
+              (Y0 + H - 1 + round(span / 3), Y0 + H - 1 + round(2 * span / 3))):
+        oval = _r2_ell(X0, y - H + 1, X1, y + 1)
+        mid = y - H / 2 + .5
+        _v21_px(g, {(x, yy) for x, yy in peel(oval, 1) if yy + .5 > mid and X0 < x < X1 - 1}, _V21_GREEN_LINE)
+
+
+@icon("web-wcs")
+def _(g):
+    """WCS: the globe and a raster: a green grid (2 x 2 cells under 20 px,
+    else 3 x 3) in two tones, dark green grid lines."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    n = 2 if px < 20 else 3
+    cell = (s - (n + 1)) // n
+    size = n * cell + n + 1
+    X0, Y0 = px - size, px - size
+    box = rect_set(X0, Y0, px, px)
+    _v19_halo(g, box)
+    rim = _w4_edge(box)
+    _v21_px(g, box - rim, _V21_GREEN_LINE)
+    _v21_px(g, rim, _V21_GREEN_EDGE)
+    for i in range(n):
+        for j in range(n):
+            cx0, cy0 = X0 + 1 + i * (cell + 1), Y0 + 1 + j * (cell + 1)
+            _v21_px(g, rect_set(cx0, cy0, cx0 + cell, cy0 + cell), _V21_GREEN_LIGHT if (i + j) % 2 else _V21_GREEN)
+
+
+@icon("deselect")
+def _(g):
+    """Deselect: the yellow selection crossed out by a red X (no halo)."""
+    px = g.px
+    a = g.p(2)
+    b = px - a
+    g.shape(rect_set(a, a, b, b), SEL)
+    _r7_x(g, g.c, g.c, (b - a) * .26, _w3_c("red", 2), w=_r7_w(g))
+
+
+@icon("label-unplaced")
+def _(g):
+    """Unplaced labels: the yellow ticket of the label tools and, as the
+    element (lower right), a small red X in a halo over the ticket."""
+    x0, y0, s = _v19_tool(g)
+    px = g.px
+    w = max(1.7, px * .1)
+    cx = cy = px - s / 2
+    r = s * .3
+    # The halo: whole pixels within w/2 + 1 of either arm, over the ticket only.
+    near = set()
+    for x in range(x0 - 2, px):
+        for y in range(y0 - 2, px):
+            u, v = x + .5 - cx, y + .5 - cy
+            for sx in (1, -1):
+                t = max(-r, min(r, (u + sx * v * 1) / 2))
+                d = math.hypot(u - t, v - sx * t)
+                if d <= w / 2 + 1.0:
+                    near.add((x, y))
+    g.pixels(near & set(g.steps), HALO)
+    _r7_x(g, cx, cy, r, _w3_c("red", 2), w=w)
+
+
+_V2_BOX, _V2_BOX_LID = "#d8453b", "#a8332b"
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({_V2_BOX[1:]: _V2_BOX, _V2_BOX_LID[1:]: _V2_BOX_LID})
+
+
+@icon("toolbox")
+def _(g):
+    """The red toolbox: grey handle, a lid seam, a white latch."""
+    px = g.px
+    x0, x1 = 1, px - 1
+    y0 = g.p(6)
+    yb = px - 1 - (px >= 24)
+    cut = 1
+    hw = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    hh = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    c = px / 2
+    handle = rect_set(c - hw, y0 - hh, c + hw, y0) - rect_set(c - hw + 1, y0 - hh + 1, c + hw - 1, y0)
+    g.pixels(handle, _W6_S38)
+    box = {(x, y) for x in range(x0, x1) for y in range(y0, yb)
+           if (y - y0) + min(x - x0, x1 - 1 - x) >= cut}
+    g.shape(box, _V2_BOX)
+    sy = y0 + g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    g.pixels(rect_set(x0 + 1, sy, x1 - 1, sy + 1), _V2_BOX_LID)
+    lw = g.by({16: 4, 20: 4, 24: 4, 28: 6, 32: 6})
+    lh = g.by({16: 4, 20: 4, 24: 4, 28: 5, 32: 5})
+    g.shape(rect_set(c - lw / 2, sy - lh // 2, c + lw / 2, sy - lh // 2 + lh), _W6_S85, _W6_S5)
+
+
+PAN_ARROW_V21, PAN_BLUE, PAN_BLUE_EDGE = "#17212e", "#2f7fd6", "#1b5ca8"
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in (PAN_ARROW_V21, PAN_BLUE, PAN_BLUE_EDGE)})
+DARK_SWAP[PAN_ARROW_V21] = "#eceef0"
+_pxkit_sp.studio_sharp.EXACT_COLOURS["eceef0"] = "#eceef0"
+_pxkit_sp.CALM_KEEP.update({(0x17, 0x21, 0x2e), (0xec, 0xee, 0xf0), (0x2f, 0x7f, 0xd6), (0x1b, 0x5c, 0xa8)})
+
+
+@icon("hand-stop")
+def _(g):
+    """Pan: a strong blue square and four near-black arrowheads (near white
+    on dark themes), as v1.8's: bases 2 px narrower than the square, 2 px
+    clear of it, each ending in a 1 px point."""
+    px = g.px
+    d, gap = g.by({16: (5, 2), 20: (7, 2), 24: (9, 2), 28: (11, 2), 32: (13, 2)})
+    C = px // 2 - 1
+    a, b = C - d // 2, C + d // 2 + 1
+    sq = rect_set(a, a, b, b)
+    edge = peel(sq, 1)
+    _v21_px(g, edge, PAN_BLUE_EDGE)
+    _v21_px(g, sq - edge, PAN_BLUE)
+    w, cx = d - 2, C + .5
+    heads = (head_set(cx, a - gap, w, "u")[0] | head_set(cx, b + gap, w, "d")[0]
+             | head_set(cx, a - gap, w, "l")[0] | head_set(cx, b + gap, w, "r")[0])
+    g.pixels(heads, PAN_ARROW_V21)
+
+
+def _v21_db_tag(label, colour):
+    """A database: the drum on top (from the first row, taller), the type
+    tag under it; from 24 px the tag starts 2 px lower with 1 px padding,
+    so its letters keep their size."""
+    import html as _html  # pylint: disable=import-outside-toplevel
+
+    def draw(g):
+        px = g.px
+        low = 2 if px >= 24 else 0
+        top = g.p(9) + low
+        X0, X1 = g.p(3.5), px - g.p(3.5)
+        c = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+        H = 2 * c + 1 + (px >= 20)
+        bands = (top - 1,) if top - H >= 4 else ()
+        _w2_drum(g, X0, X1, 0, top + c + 1, c, H, _w2_PLAIN, _w2_PLAIN_LID, bands)
+        g.shape(rect_set(1, top, px - 1, px - 1), si._tag_colour(colour))
+        _w2_flat(g)
+        inner = (px - 1) - top - 2
+        pad = 1 if px < 24 else 2 - (low // 2)
+        cap = max(4, inner - 2 * pad)
+        g.glyph(_html.unescape(label), WHITE, cap, cx=px / 2, cy=(top + px - 1) / 2, bold=.03 * px,
+                maxw=px - 4 - 2 * (1 if px < 24 else 1))
+    return draw
+
+
+for _v21_name, _v21_label, _v21_col in (("db-postgres", "PG", si.TYPE_COLOURS["blue"]),
+                                        ("db-oracle", "ORA", si.TYPE_COLOURS["red"]),
+                                        ("db-mssql", "MS", _w3_c("amber", 2)),
+                                        ("db-hana", "SAP", si.TYPE_COLOURS["teal"]),
+                                        ("db-spatialite", "LITE", si.TYPE_COLOURS["green"])):
+    icon(_v21_name)(_v21_db_tag(_v21_label, _v21_col))
+
+
+# Smooth curves: anti-aliased fills and strokes (studio_pro.AA), the marks
+# drawn after them (ticks, hands, arrows) on whole pixels above them.
+CLOCK_FACE = "#fdfdfd"
+DARK_SWAP[CLOCK_FACE] = "#d3d6d9"          # the calm pass dimmed the face so on dark themes
+
+
+def _v21_circle_d(cx, cy, r):
+    return (f"M{cx - r:.3f} {cy:.3f}A{r:.3f} {r:.3f} 0 1 0 {cx + r:.3f} {cy:.3f}"
+            f"A{r:.3f} {r:.3f} 0 1 0 {cx - r:.3f} {cy:.3f}Z")
+
+
+def _clock(g):  # noqa: F811 (round 5: a smooth ring)
+    px = g.px
+    d = g.p(23) - g.p(1)
+    c = g.c
+    w = max(1.25, min(2.2, px * .058))
+    r = d / 2 - w / 2
+    _r7_aa(g, _v21_circle_d(c, c, r + w * .25), CLOCK_FACE)
+    _r7_stroke(g, _v21_circle_d(c, c, r), BLUE, w)
+    x0 = int(c - g.T // 2)                     # the hands' column and row
+    ri = d / 2 - w                             # the face's radius
+    lo, hi = int(math.floor(c - ri)), int(math.ceil(c + ri)) - 1
+    n = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    ticks = (rect_set(x0, lo, x0 + 1, lo + n) | rect_set(x0, hi - n + 1, x0 + 1, hi + 1)
+             | rect_set(lo, x0, lo + n, x0 + 1) | rect_set(hi - n + 1, x0, hi + 1, x0 + 1))
+    g.pixels(ticks, BLUE)
+    _clock_hands(g)
+
+
+icon("clock")(_clock)
+icon("history")(_clock)
+
+CLOUD_FILL, CLOUD_EDGE = "#c2d5ec", "#7f94ae"
+DARK_SWAP[CLOUD_FILL] = "#b3c0cf"           # as dim as the calm pass made it on dark themes
+DARK_SWAP[CLOUD_EDGE] = "#b3c0cf"           # no rim on dark themes (as before)
+CLOUD_ARROW_FILL = "#a3c4ea"
+DARK_SWAP[CLOUD_ARROW_FILL] = "#a9bdd3"
+CLOUD_FILL_DARK = "#b3c0cf"
+_pxkit_sp.studio_sharp.EXACT_COLOURS.update({c[1:]: c for c in (CLOUD_FILL, CLOUD_EDGE, CLOUD_ARROW_FILL,
+                                                                CLOUD_FILL_DARK, "#a9bdd3", CLOCK_FACE,
+                                                                DARK_SWAP[CLOCK_FACE])})
+
+
+def _v21_cloud(g, fill, edge, base=None):
+    """A smooth cloud mirrored about the middle: two equal end lobes on a
+    flat base, a big lobe in the middle on top; an anti-aliased rim."""
+    px = g.px
+    m, b0, de, dt = g.by({16: (1, 13, 6, 9), 20: (1, 16, 8, 11), 24: (1, 19, 9, 13), 28: (2, 22, 10, 15),
+                          32: (2, 25, 12, 17)})
+    c = px / 2
+    x0, x1 = m, px - m
+    ry = b0 - de / 2
+    ty = b0 - de / 2 - (dt - de) / 2 - dt * .18
+    top = ty - dt / 2
+    dy = (round((px - (b0 - top)) / 2 - top) if base is None else base - b0)
+    w = max(1.0, min(1.8, px * .055))
+
+    def body(k):
+        rl, rt = de / 2 - k, dt / 2 - k
+        lx, rx = x0 + de / 2, x1 - de / 2
+        return (_v21_circle_d(lx, ry + dy, rl) + _v21_circle_d(rx, ry + dy, rl) + _v21_circle_d(c, ty + dy, rt)
+                + f"M{lx:.3f} {ry + dy:.3f}V{b0 + dy - k:.3f}H{rx:.3f}V{ry + dy:.3f}Z")
+    g.add(f'<path d="{body(0)}" fill="{edge}" fill-rule="nonzero" stroke="none" data-aa="1"/>')
+    g.add(f'<path d="{body(w)}" fill="{fill}" fill-rule="nonzero" stroke="none" data-aa="1"/>')
+    g.text = True
+
+
+@icon("cloud")
+def _(g):
+    _v21_cloud(g, CLOUD_FILL, CLOUD_EDGE)
+
+
+def _r7_cloud_arrow(g, down, col):  # noqa: F811 (round 5: the smooth cloud)
+    _v21_cloud(g, CLOUD_ARROW_FILL, CLOUD_EDGE, g.p(17))
+    s, w = g.by({16: 2, 20: 2, 24: 2, 28: 4, 32: 4}), g.by({16: 6, 20: 8, 24: 10, 28: 10, 32: 12})
+    top, bottom = g.p(10.5), g.px - 1
+    _w2_varrow(g, top, bottom, col, s, w) if down else _w2_varrow(g, bottom, top, col, s, w)
+
+
+icon("cloud-download")(lambda g: _r7_cloud_arrow(g, True, BLUE))
+icon("cloud-upload")(lambda g: _r7_cloud_arrow(g, False, GREEN))
+# ==== v1.9 round 5 end ====
