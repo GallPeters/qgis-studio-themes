@@ -12,7 +12,7 @@
 ---
 
 <p align="center">
-<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with Colourful Pro icons, countries and provinces over Europe" width="820"></kbd>
+<kbd><img src="docs/screenshots/hero-project.png" alt="Studio Pro Light with Colourful Pro icons" width="820"></kbd>
 </p>
 
 **See all the icons:** every Colourful Pro icon at 16, 24 and 32 px on a
