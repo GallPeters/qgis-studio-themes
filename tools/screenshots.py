@@ -19,8 +19,9 @@ seconds at most, 600 by default), then saves, named like docs/screenshots:
   in each icon style (<theme>_icons-mono.png, _icons-color.png,
   _icons-classic.png), cropped to its buttons, for the README's Icons
   section;
-- with STUDIO_HERO=1: hero-project.png, the opening shot (Studio Premium
-  Dark, countries, provinces and disputed borders over Europe, labelled);
+- with STUDIO_HERO=1: hero-project.png, the opening shot (STUDIO_HERO_THEME,
+  Studio Pro Light by default: countries, provinces and disputed borders
+  over Europe, labelled);
 - with STUDIO_SETTINGS=1: settings.png, the plugin's settings dialog.
 """
 import os
@@ -235,10 +236,11 @@ def ribbon_tab(window, name):
 
 
 def hero(layer):
-    """The opening shot: Studio Premium Dark, provinces under countries and
-    disputed borders over Europe, the countries labelled; the Layers panel
-    on the left, Processing on the right."""
-    theme = "Studio Premium Dark"
+    """The opening shot in HERO_THEME (Studio Pro Light by default):
+    provinces under countries and disputed borders over Europe, the
+    countries labelled; the Layers panel on the left, Processing on the
+    right."""
+    theme = HERO_THEME
     QgsApplication.setUITheme(theme)
     pump()
     accent, text, _dark, canvas = theme_colours(theme)

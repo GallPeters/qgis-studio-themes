@@ -451,6 +451,9 @@ def state_path(icons_dir, name, state):
 def mask_svg(spec, layer, size, scale, width, outline):
     """One mask layer of a drawing. Colourful Pro's badges (the accent and
     danger layers) are sharpened and hinted like its icons (v1.8)."""
+    if outline == studio_icons.PRO_OUTLINE and layer == "accent" and spec in studio_icons.SPEC_BADGE_KINDS:
+        # Colourful Pro draws these badges in their own colours (plugins).
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}"/>'
     svg = studio_icons.render_icon_px(spec, MASK_LAYERS[layer], size, scale, width)
     if outline == studio_icons.PRO_OUTLINE and layer != "glyph":
         with studio_sharp.drawing(spec):
