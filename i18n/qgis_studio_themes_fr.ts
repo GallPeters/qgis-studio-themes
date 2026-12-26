@@ -120,6 +120,16 @@
     </message>
     <message>
         <location filename="../qgis_studio_themes.py"/>
+        <source>Customize…</source>
+        <translation>Personnaliser…</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
+        <source>Choose the order of the ribbon's tabs and of the groups on each tab. Tabs can also be dragged on the ribbon itself.</source>
+        <translation>Choisissez l'ordre des onglets du ruban et des groupes de chaque onglet. Les onglets peuvent aussi être déplacés à la souris directement sur le ruban.</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
         <source>{size} px (default)</source>
         <translation>{size} px (par défaut)</translation>
     </message>
@@ -142,6 +152,11 @@
         <location filename="../qgis_studio_themes.py"/>
         <source>Ribbon density</source>
         <translation>Densité du ruban</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
+        <source>Ribbon layout</source>
+        <translation>Disposition du ruban</translation>
     </message>
     <message>
         <location filename="../qgis_studio_themes.py"/>
@@ -287,6 +302,41 @@
         <location filename="../studio_layers.py"/>
         <source>Filter Legend by Expression…</source>
         <translation>Filtrer la légende par expression…</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Customize Ribbon</source>
+        <translation>Personnaliser le ruban</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Drag the names into the order you like. The ribbon follows at once and stays this way.</source>
+        <translation>Faites glisser les noms dans l'ordre souhaité. Le ruban suit aussitôt et conserve cet ordre.</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Tabs</source>
+        <translation>Onglets</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Groups on this tab</source>
+        <translation>Groupes de cet onglet</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Move Up</source>
+        <translation>Monter</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Move Down</source>
+        <translation>Descendre</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Restore Default</source>
+        <translation>Rétablir par défaut</translation>
     </message>
     <message>
         <location filename="../studio_ribbon.py"/>
@@ -1803,6 +1853,16 @@
         <location filename="../studio_ribbon.py"/>
         <source>More commands</source>
         <translation>Plus de commandes</translation>
+    </message>
+    <message>
+        <location filename="../studio_ribbon.py"/>
+        <source>Customize Ribbon…</source>
+        <translation>Personnaliser le ruban…</translation>
+    </message>
+    <message>
+        <location filename="../studio_ribbon.py"/>
+        <source>Restore Default Order</source>
+        <translation>Rétablir l'ordre par défaut</translation>
     </message>
     <message>
         <location filename="../studio_ribbon.py"/>

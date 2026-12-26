@@ -5,7 +5,7 @@ qgisMinimumVersion=4.0
 qgisMaximumVersion=4.99
 description=Modern themes that enhance QGIS UI and reflect its true power through a clean, professional design.
 about=Modern UI themes for QGIS that give the interface a clean, studio-grade look and reflect the real strength of QGIS through a refined visual experience.
-version=1.9
+version=2.0
 author=Jossef Kanter
 email=jossefkan@gmail.com
 experimental=False
@@ -17,6 +17,16 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
+     ** v2.0 (26.12.2026):
+          - Ribbon: arrange it your way (issue 12). Drag the tabs into any order, and order the groups of each tab in the new Customize Ribbon window (right-click a tab, or Plugins, QGIS Studio Themes, Settings). The order is kept after a restart; Restore Default brings the original back.
+          - The plugin now speaks French and Spanish, following QGIS's language, and is ready for more. Thanks to Sylvain Thery (pull request 13).
+          - Icons are right and sharp from the first moment, on every common screen scaling (100, 125, 150, 175 and 200 percent): no old or too bright stand-ins while others are being drawn, and no waiting for a drawing. The first start after installing is much quicker.
+          - Scaled screens (125 percent and up): icons are one step smaller, they looked huge. Raise the icon size in Settings, Options, General to have them larger.
+          - Dark themes: Save, Identify, databases and the other blue icons are livelier; thin blue, green and red marks (links, functions, letters, ticks) are lighter and easy to read.
+          - Magnifiers: plus, minus, the arrows and 1:1 are thicker and clear on light and dark themes.
+          - XYZ tiles and REST services have icons of their own: a globe with a pyramid of tiles, and a globe with a server. XYZ no longer looks like the overview map.
+          - The toolbox is the calmer red of the bookmarks, and the hammer has a brown wooden handle.
+          - Marks laid over an icon (badges, arrows, pins) stand in a clean gap that takes the colour behind it, instead of a white or dark ring.
      ** v1.9 (15.12.2026):
           - Ribbon: Edit, Digitize, Digitize Mode switches the digitizing mode again (segment, curve, stream, shape, Bezier, NURBS); the ribbon button shows the mode chosen (issue 11).
           - Ribbon: plugin and tool menus without an icon of their own (QGIS Studio Themes, Vector, Data Management Tools and the like) show the theme's icon, not QGIS's original one.

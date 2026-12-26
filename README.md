@@ -80,16 +80,21 @@ keeps one colour everywhere, and the letters stay sharp down to 16 px.
 - **Ribbon**: every toolbar and menu command in tabs of large and small buttons,
   plugins included. Inspired by the [Ribbon Toolbar](https://github.com/eithanwes/ribbon_toolbar)
   plugin by Eithan Wes and Anita Graser.
+- **Your own layout**: drag the ribbon's tabs into any order; right-click a tab
+  for *Customize Ribbon* to order the groups on each tab, or to restore the default.
+- **Languages**: English, French and Spanish, following QGIS.
 - **Toolbar names**: a name next to each toolbar's buttons.
 - **Layers panel**: a search field and a List by Data Source view.
 - **Clean layout**: flat buttons and tabs, roomy panel rows, slim scrollbars
   and the bundled Inter typeface.
 - **One size rule**: at QGIS's default icon size (24) the ribbon's small
   buttons, the panels, dialog page lists and toolbars use 20 px icons and the
-  ribbon's large buttons 32 px; raise the icon size in Settings > Options >
+  ribbon's large buttons 32 px (16 and 24 px on screens scaled to 125% or
+  more); raise the icon size in Settings > Options >
   General and everything grows in proportion. **On a small screen (e.g. a 14"
   laptop at 100% scaling), keep it at 24.**
-- **Fast**: icons are drawn once and shared by every theme.
+- **Fast**: finished icons for every common screen scaling come with the plugin,
+  so they are sharp from the first start and themes switch at once.
 
 ## Contributing
 

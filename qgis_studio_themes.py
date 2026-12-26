@@ -38,7 +38,7 @@ from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QDialog,
     QDialogButtonBox, QDockWidget, QFormLayout, QLabel, QListWidget, QMenu, QMenuBar, QStackedWidget,
     QProxyStyle, QStyle, QStyledItemDelegate, QVBoxLayout,
-    QLineEdit, QProgressBar, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
+    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
     QWidget,
 )
@@ -3014,6 +3014,13 @@ class SettingsDialog(QDialog):
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
         ))
+        self._customize = QPushButton(tr("Customize…"))
+        self._customize.setAutoDefault(False)
+        self._customize.setToolTip(tr(
+            "Choose the order of the ribbon's tabs and of the groups on each tab. "
+            "Tabs can also be dragged on the ribbon itself."
+        ))
+        self._customize.clicked.connect(lambda _checked=False: plugin.customize_ribbon(self))
         self._position = self._combo(self.POSITIONS, None)
         self._names = self._combo(self.NAMES, None)
         self._size = QComboBox()
@@ -3026,6 +3033,7 @@ class SettingsDialog(QDialog):
         form.addRow(tr("Interface"), self._interface)
         form.addRow(tr("Icons"), self._icon_style)
         form.addRow(tr("Ribbon density"), self._density)
+        form.addRow(tr("Ribbon layout"), self._customize)
         form.addRow(tr("Toolbar name position"), self._position)
         form.addRow(tr("Toolbar name"), self._names)
         form.addRow(tr("Font size"), self._size)
@@ -3074,6 +3082,7 @@ class SettingsDialog(QDialog):
             combo.blockSignals(blocked)
 
     def showEvent(self, event):  # pylint: disable=invalid-name
+        self._fit_names()
         self._inactive.setVisible(not self._plugin.studio_shown())
         super().showEvent(event)
 
@@ -3097,6 +3106,7 @@ class SettingsDialog(QDialog):
         else:
             self._plugin.set_label_style(position, names, size, weight)
         self._plugin.settings_changed()
+        self._customize.setEnabled(self._plugin.ribbon_shown())
 
     def _fit_names(self):
         """No name to choose without names; no full names reading upwards
@@ -3120,6 +3130,7 @@ class SettingsDialog(QDialog):
             self._position.findData("bottom"),
             tr(self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"]))
         self._density.setEnabled(ribbon)
+        self._customize.setEnabled(ribbon and self._plugin.ribbon_shown())
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
             combo.setEnabled(position != "off")
@@ -3779,6 +3790,13 @@ class QgisStudioThemesPlugin:
     def studio_shown(self):
         """Whether a Studio theme is shown (the toolbar names with it)."""
         return self._active is not None
+
+    def ribbon_shown(self):
+        return self._ribbon.active
+
+    def customize_ribbon(self, parent=None):
+        """The dialog ordering the ribbon's tabs and groups."""
+        self._ribbon.customize(parent)
 
     def _show_settings(self):
         if self._settings_dialog is None or sip.isdeleted(self._settings_dialog):

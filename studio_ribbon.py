@@ -48,6 +48,7 @@ from qgis.PyQt.QtWidgets import (
 from . import studio_toolbars
 from .studio_events import menu_of
 from .studio_i18n import BUTTON, GROUP, TAB, tr
+from .studio_layout import CustomizeDialog, RibbonLayout
 
 HOST_NAME = "studioRibbonHost"
 # The tab shown, whether the ribbon is collapsed to its tabs, and the
@@ -396,6 +397,8 @@ TABS = (
 # The tabs' and groups' names stay in English here: the code compares them
 # (PLUGIN_TAB) and QGIS's settings keep the tab shown by its name
 # (TAB_SETTING), whatever the language. They are translated where shown.
+# The Plugins tab's last group, for the menus plugins add to the menu bar.
+MENUS_GROUP = "menus"
 # The tab shown when none was chosen yet.
 DEFAULT_TAB = "Home"
 # Milliseconds before the tab shown is saved, after the last click.
@@ -701,13 +704,39 @@ class _Tabs(QTabBar):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.gap = self.GAP
+        # Tabs can be dragged into another order; their data is the index
+        # of their page, which never changes.
+        self.setMovable(True)
+        self._pressed = None
+        self._dragged = False
+
+    def initStyleOption(self, option, index):  # pylint: disable=invalid-name
+        """The Project tab is the coloured one (style.qss, :first), wherever
+        it was moved, and no other."""
+        super().initStyleOption(option, index)
+        place = option.TabPosition
+        option.position = place.Beginning if self.tabData(index) == 0 else place.Middle
+
+    def mousePressEvent(self, event):  # pylint: disable=invalid-name
+        self._pressed = event.pos() if event.button() == Qt.MouseButton.LeftButton else None
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):  # pylint: disable=invalid-name
+        if self._pressed is not None and not self._dragged:
+            self._dragged = ((event.pos() - self._pressed).manhattanLength() > QApplication.startDragDistance())
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):  # pylint: disable=invalid-name
+        self._pressed, self._dragged = None, False
+        super().mouseReleaseEvent(event)
+        self.update()
 
     def paintEvent(self, event):  # pylint: disable=invalid-name
         super().paintEvent(event)
         index = self.currentIndex()
-        # The first tab (Project) is a coloured button (style.qss): no
-        # underline on it.
-        if index <= 0:
+        # The Project tab is a coloured button (style.qss): no underline on
+        # it; none either while a tab is dragged (it is away from its place).
+        if index < 0 or self.tabData(index) == 0 or self._dragged:
             return
         tab = self.tabRect(index)
         width = self.fontMetrics().horizontalAdvance(self.tabText(index)) + 4
@@ -729,7 +758,8 @@ SCROLL_REPEAT = 120
 class Ribbon(QWidget):
     """The tabs and the current page (see the module docstring). Pages
     are built by `build(index, page)` when first shown and after
-    invalidate()."""
+    invalidate(). A page's index is its place in TABS; its tab's place on
+    the tab bar is the user's choice (see page_at, arrange)."""
 
     def __init__(self, titles, build, corner, parent=None):
         super().__init__(parent)
@@ -760,8 +790,8 @@ class Ribbon(QWidget):
         self.tabs.setExpanding(False)
         self.tabs.setUsesScrollButtons(True)
         self.tabs.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        for title in titles:
-            self.tabs.addTab(title)
+        for index, title in enumerate(titles):
+            self.tabs.setTabData(self.tabs.addTab(title), index)
         top.addWidget(self.tabs, 0, Qt.AlignmentFlag.AlignBottom)
         top.addStretch(1)
         # Help and collapse centred on the tabs' names, which sit below
@@ -817,21 +847,40 @@ class Ribbon(QWidget):
         self.tabs.tabBarDoubleClicked.connect(lambda _index: self.collapse.toggle())
         self.tabs.tabBarClicked.connect(self._tab_clicked)
 
+    def page_at(self, place):
+        """The page of the tab at `place` on the tab bar (-1: none)."""
+        page = self.tabs.tabData(place)
+        return -1 if page is None else page
+
+    def order(self):
+        """The pages in the tabs' order."""
+        return [self.page_at(place) for place in range(self.tabs.count())]
+
+    def arrange(self, pages):
+        """Put the tabs in the order of their `pages`, without a signal."""
+        blocked = self.tabs.blockSignals(True)
+        for place, page in enumerate(pages):
+            now = self.order().index(page)
+            if now != place:
+                self.tabs.moveTab(now, place)
+        self.tabs.blockSignals(blocked)
+
     def show_tab(self, index):
-        index = max(0, min(index, self.tabs.count() - 1))
-        if self.tabs.currentIndex() != index:
-            self.tabs.setCurrentIndex(index)
+        place = self.order().index(max(0, min(index, self.tabs.count() - 1)))
+        if self.tabs.currentIndex() != place:
+            self.tabs.setCurrentIndex(place)
         else:
-            self._show_page(index)
+            self._show_page(place)
 
     def invalidate(self, index):
         """The page's toolbars changed: built again now if it shows, else
         when it is next shown."""
         self._built.discard(index)
-        if index == self.tabs.currentIndex():
-            self._show_page(index)
+        if index == self.page_at(self.tabs.currentIndex()):
+            self._show_page(self.tabs.currentIndex())
 
-    def _show_page(self, index):
+    def _show_page(self, place):
+        index = self.page_at(place)
         if index < 0:
             return
         self._ensure_built(index)
@@ -1027,6 +1076,10 @@ class StudioRibbon(QObject):
         self._window = None
         self._host = None
         self._ribbon = None
+        # The order of the tabs and their groups (activate reads it), and
+        # the dialog changing it while open.
+        self._layout = None
+        self._customize = None
         # The tab shown, saved when the tabs rest (see _tab_changed).
         self._tab = None
         self._tab_timer = QTimer(self)
@@ -1187,6 +1240,8 @@ class StudioRibbon(QObject):
         corner_layout.setSpacing(2)
         self._watch_menus()
         self._ribbon = Ribbon([tr(title, TAB) for title, _groups in TABS], self._build_page, self._corner)
+        self._layout = RibbonLayout()
+        self._ribbon.arrange(self._page_order())
         self._ribbon.set_density(self._density)
         self._ribbon.page_height = page_height(self._caption_font, self._caption_position)
         self._fill_corner()
@@ -1219,19 +1274,109 @@ class StudioRibbon(QObject):
         tab = settings.value(TAB_SETTING, DEFAULT_TAB, type=str)
         self._ribbon.show_tab(titles.index(tab if tab in titles else DEFAULT_TAB))
         self._ribbon.tabs.currentChanged.connect(self._tab_changed)
+        self._ribbon.tabs.tabMoved.connect(self._tab_moved)
+        self._ribbon.tabs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._ribbon.tabs.customContextMenuRequested.connect(self._tabs_menu)
         self._ribbon.collapse.toggled.connect(lambda collapsed: QgsSettings().setValue(COLLAPSED_SETTING, collapsed))
         QTimer.singleShot(PREBUILD_DELAY, self._prebuild)
 
     def _tab_changed(self, index):
         # Saved once the tabs rest: writing QGIS's settings costs a few
         # milliseconds, on every click while browsing the tabs.
-        self._tab = TABS[index][0]
-        self._tab_timer.start()
+        page = self._ribbon.page_at(index)
+        if page >= 0:
+            self._tab = TABS[page][0]
+            self._tab_timer.start()
 
     def _save_tab(self):
         if self._tab is not None:
             QgsSettings().setValue(TAB_SETTING, self._tab)
             self._tab = None
+
+    # ---- Order of tabs and groups (studio_layout) ---------------------------
+
+    def _page_order(self):
+        """The pages in the order the user gave their tabs."""
+        titles = [title for title, _groups in TABS]
+        return [titles.index(title) for title in self._layout.tabs(titles)]
+
+    def _tab_moved(self, *_places):
+        """A tab was dragged to another place."""
+        titles = [title for title, _groups in TABS]
+        self._layout.set_tabs([titles[page] for page in self._ribbon.order()], titles)
+        if self._customize is not None and not sip.isdeleted(self._customize):
+            self._customize.refresh()
+
+    def _tabs_menu(self, position):
+        menu = QMenu(self._ribbon)
+        menu.addAction(tr("Customize Ribbon…")).triggered.connect(lambda _checked=False: self.customize())
+        restore = menu.addAction(tr("Restore Default Order"))
+        restore.setEnabled(self.arranged)
+        restore.triggered.connect(lambda _checked=False: self.reset_layout())
+        menu.exec(self._ribbon.tabs.mapToGlobal(position))
+        menu.deleteLater()
+
+    def customize(self, parent=None):
+        """Show the dialog ordering the tabs and groups."""
+        if self._ribbon is None:
+            return
+        if self._customize is None or sip.isdeleted(self._customize):
+            self._customize = CustomizeDialog(self, parent or self._window)
+            self._customize.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._customize.show()
+        self._customize.raise_()
+        self._customize.activateWindow()
+
+    @property
+    def arranged(self):
+        """Whether the order differs from the default."""
+        return self._layout is not None and self._layout.custom
+
+    def current_tab(self):
+        """The name (in TABS) of the tab shown."""
+        page = self._ribbon.page_at(self._ribbon.tabs.currentIndex()) if self._ribbon is not None else -1
+        return TABS[page][0] if page >= 0 else None
+
+    def tab_entries(self):
+        """[(name, title shown)] of the tabs, in their order."""
+        return [(TABS[page][0], tr(TABS[page][0], TAB)) for page in self._page_order()]
+
+    def _default_groups(self, tab):
+        """{name: title shown} of a tab's groups, in the default order:
+        TABS' own by their name, on PLUGIN_TAB one per other toolbar
+        ("toolbar:" and its objectName or title) and MENUS_GROUP."""
+        found = {name: tr(name, GROUP) for name, *_rest in TABS[self._tab_index(tab)][1]}
+        if tab == PLUGIN_TAB:
+            for name, toolbar in self._plugin_toolbars().items():
+                found[name] = toolbar.windowTitle() or toolbar.objectName() or tr("Plugin", GROUP)
+            found[MENUS_GROUP] = tr("Menus", GROUP)
+        return found
+
+    def group_entries(self, tab):
+        """[(name, title shown)] of a tab's groups, in their order."""
+        titles = self._default_groups(tab)
+        return [(name, titles[name]) for name in self._layout.groups(tab, list(titles))]
+
+    def arrange_tabs(self, names):
+        self._layout.set_tabs(names, [title for title, _groups in TABS])
+        if self._ribbon is not None:
+            self._ribbon.arrange(self._page_order())
+
+    def arrange_groups(self, tab, names):
+        self._layout.set_groups(tab, names, list(self._default_groups(tab)))
+        if self._ribbon is not None:
+            self._ribbon.show_tab(self._tab_index(tab))
+            self._ribbon.invalidate(self._tab_index(tab))
+
+    def reset_layout(self):
+        """The default order of tabs and groups again."""
+        self._layout.reset()
+        if self._ribbon is not None:
+            self._ribbon.arrange(self._page_order())
+            for index in range(len(TABS)):
+                self._ribbon.invalidate(index)
+        if self._customize is not None and not sip.isdeleted(self._customize):
+            self._customize.refresh()
 
     def _prebuild(self):
         """Build the pages not shown yet one by one, between events."""
@@ -1247,6 +1392,9 @@ class StudioRibbon(QObject):
             return
         self._tab_timer.stop()
         self._save_tab()
+        if self._customize is not None and not sip.isdeleted(self._customize):
+            self._customize.close()
+        self._customize = None
         window = self._window
         self._give_back()
         if not sip.isdeleted(window):
@@ -1413,6 +1561,22 @@ class StudioRibbon(QObject):
 
     # ---- Building pages ---------------------------------------------------
 
+    def _plugin_toolbars(self):
+        """{group name in the saved order: toolbar} of the toolbars TABS
+        does not place (plugins'), in QGIS's order."""
+        found = {}
+        for toolbar in self._toolbars():
+            name = toolbar.objectName()
+            if name in self._tab_of or name == CORNER_TOOLBAR:
+                continue
+            key = unique = f"toolbar:{name or toolbar.windowTitle()}"
+            count = 1
+            while unique in found:   # two of one name
+                count += 1
+                unique = f"{key}#{count}"
+            found[unique] = toolbar
+        return found
+
     def _build_page(self, index, old):
         """The page of tab `index`: its groups, and on PLUGIN_TAB a group
         per toolbar TABS does not place and one for the menus plugins add to
@@ -1439,28 +1603,27 @@ class StudioRibbon(QObject):
         # actions unnamed (issue #10).
         self._on_toolbars = {sip.unwrapinstance(a) for t in all_toolbars for a in t.actions() if not a.isSeparator()}
         seen = set()
+        # Built in the default order (which decides what a later group
+        # leaves out), then placed in the user's.
+        built = {}
         for name, *rest in groups:
             # Translated here, not in _group(): the groups below are named
             # after plugins' toolbars, whose titles are not ours.
-            widget = self._group(content, (tr(name, GROUP), *rest), toolbars, seen)
-            if widget is not None:
-                layout.addWidget(widget)
+            built[name] = self._group(content, (tr(name, GROUP), *rest), toolbars, seen)
         if title == PLUGIN_TAB:
-            for toolbar in all_toolbars:
-                name = toolbar.objectName()
-                if name in self._tab_of or name == CORNER_TOOLBAR:
-                    continue
-                spec = (toolbar.windowTitle() or name or tr("Plugin", GROUP), ((toolbar, None),), (), AUTO)
-                widget = self._group(content, spec, toolbars, seen)
-                if widget is not None:
-                    layout.addWidget(widget)
+            for name, toolbar in self._plugin_toolbars().items():
+                spec = (toolbar.windowTitle() or toolbar.objectName() or tr("Plugin", GROUP), ((toolbar, None),), (),
+                        AUTO)
+                built[name] = self._group(content, spec, toolbars, seen)
             menu_bar = self._window.menuBar()
             extra = [] if menu_bar is None else [
                 a for a in menu_bar.actions()
                 if menu_of(a) is not None and menu_of(a).objectName() not in self._menu_tabs]
-            widget = self._group(content, (tr("Menus", GROUP), (("actions", extra),), (), LABELS), toolbars, seen)
-            if widget is not None:
-                layout.addWidget(widget)
+            built[MENUS_GROUP] = self._group(
+                content, (tr("Menus", GROUP), (("actions", extra),), (), LABELS), toolbars, seen)
+        for name in self._layout.groups(title, list(built)):
+            if built[name] is not None:
+                layout.addWidget(built[name])
         layout.addStretch(1)
         # Never squeezed (large buttons' labels would be cut short): a page
         # wider than the window scrolls with the wheel (Ribbon.wheelEvent).

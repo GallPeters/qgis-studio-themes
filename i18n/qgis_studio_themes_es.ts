@@ -120,6 +120,16 @@
     </message>
     <message>
         <location filename="../qgis_studio_themes.py"/>
+        <source>Customize…</source>
+        <translation>Personalizar…</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
+        <source>Choose the order of the ribbon's tabs and of the groups on each tab. Tabs can also be dragged on the ribbon itself.</source>
+        <translation>Elija el orden de las pestañas de la cinta y de los grupos de cada pestaña. Las pestañas también se pueden arrastrar en la propia cinta.</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
         <source>{size} px (default)</source>
         <translation>{size} px (predeterminado)</translation>
     </message>
@@ -142,6 +152,11 @@
         <location filename="../qgis_studio_themes.py"/>
         <source>Ribbon density</source>
         <translation>Densidad de la cinta</translation>
+    </message>
+    <message>
+        <location filename="../qgis_studio_themes.py"/>
+        <source>Ribbon layout</source>
+        <translation>Disposición de la cinta</translation>
     </message>
     <message>
         <location filename="../qgis_studio_themes.py"/>
@@ -287,6 +302,41 @@
         <location filename="../studio_layers.py"/>
         <source>Filter Legend by Expression…</source>
         <translation>Filtrar leyenda por expresión…</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Customize Ribbon</source>
+        <translation>Personalizar la cinta</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Drag the names into the order you like. The ribbon follows at once and stays this way.</source>
+        <translation>Arrastre los nombres hasta el orden que prefiera. La cinta cambia al instante y conserva ese orden.</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Tabs</source>
+        <translation>Pestañas</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Groups on this tab</source>
+        <translation>Grupos de esta pestaña</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Move Up</source>
+        <translation>Subir</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Move Down</source>
+        <translation>Bajar</translation>
+    </message>
+    <message>
+        <location filename="../studio_layout.py"/>
+        <source>Restore Default</source>
+        <translation>Restaurar valores predeterminados</translation>
     </message>
     <message>
         <location filename="../studio_ribbon.py"/>
@@ -1803,6 +1853,16 @@
         <location filename="../studio_ribbon.py"/>
         <source>More commands</source>
         <translation>Más comandos</translation>
+    </message>
+    <message>
+        <location filename="../studio_ribbon.py"/>
+        <source>Customize Ribbon…</source>
+        <translation>Personalizar la cinta…</translation>
+    </message>
+    <message>
+        <location filename="../studio_ribbon.py"/>
+        <source>Restore Default Order</source>
+        <translation>Restaurar el orden predeterminado</translation>
     </message>
     <message>
         <location filename="../studio_ribbon.py"/>
