@@ -44,6 +44,7 @@ from qgis.PyQt.QtWidgets import (
 from . import (studio_icons, studio_pixel, studio_pro, studio_pxicons, studio_pxkit, studio_ribbon, studio_sharp,
                studio_toolbars)
 from .studio_events import EventHub, menu_of
+from .studio_i18n import install_translator, remove_translator
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
 from .studio_ribbon import size_for as studio_ribbon_size_for
@@ -3047,6 +3048,9 @@ class QgisStudioThemesPlugin:
         self._ready = False
         self._settings_action = None
         self._settings_dialog = None
+        # The translation of the plugin's texts, from initGui to unload
+        # (None in English or without one for QGIS's language).
+        self._translator = None
         self._compact = False
         self._extra_tokens = {}
         # Themes (re)built by this plugin load, i.e. new or updated.
@@ -3094,6 +3098,8 @@ class QgisStudioThemesPlugin:
             raise
 
     def _init_gui(self):
+        # First: every text shown from here on is looked up in it.
+        self._translator = install_translator()
         # QGIS applies the configured theme as soon as it is registered.
         # Install palette and font first so that single stylesheet pass
         # already sees them (no second, full repolish at startup).
@@ -3330,6 +3336,9 @@ class QgisStudioThemesPlugin:
             QApplication.instance().setStyleSheet("")
         for name in self.THEMES:
             QgsApplication.applicationThemeRegistry().removeTheme(f"Studio {name}")
+        # Last: nothing of the plugin shows a text any more.
+        remove_translator(self._translator)
+        self._translator = None
 
     # ---- Theme state ------------------------------------------------------
 

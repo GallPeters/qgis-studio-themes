@@ -24,14 +24,11 @@ from pathlib import Path
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsLayerTreeNode, QgsProject, QgsProviderRegistry
 from qgis.gui import QgsFilterLineEdit
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
+from qgis.PyQt.QtCore import Qt, QTimer
 from qgis.PyQt.QtGui import QAction, QFont, QIcon
 from qgis.PyQt.QtWidgets import QDockWidget, QToolBar, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-
-def tr(text):
-    return QCoreApplication.translate("QgisStudioThemes", text)
-
+from .studio_i18n import tr
 
 # The List by Data Source button's icon (studio_icons.ICON_MAP).
 SOURCE_ICON = "studio/listByDataSource.svg"
