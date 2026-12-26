@@ -44,6 +44,7 @@ from qgis.PyQt.QtWidgets import (
 from . import (studio_icons, studio_pixel, studio_pro, studio_pxicons, studio_pxkit, studio_ribbon, studio_sharp,
                studio_toolbars)
 from .studio_events import EventHub, menu_of
+from .studio_i18n import install_translator, remove_translator, tr
 from .studio_layers import LayersPanel
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
 from .studio_ribbon import size_for as studio_ribbon_size_for
@@ -2804,6 +2805,8 @@ class SettingsDialog(QDialog):
     applies to the interface chosen can be changed. Every change shows at
     once, so the dialog only has Close."""
 
+    # (value saved in the settings, text shown): in English here, since the
+    # class is created before the translation is loaded; see _combo.
     INTERFACES = (
         ("toolbars", "Toolbars"),
         ("ribbon", "Ribbon"),
@@ -2845,41 +2848,42 @@ class SettingsDialog(QDialog):
     def __init__(self, plugin, parent=None):
         super().__init__(parent)
         self._plugin = plugin
-        self.setWindowTitle("QGIS Studio Themes Settings")
+        self.setWindowTitle(tr("QGIS Studio Themes Settings"))
         self.setMinimumWidth(460)
         _position, _names, size, weight = plugin.label_style()
         _position, _names, _size, _weight, _ribbon_size, density = plugin.ribbon_style()
         self._interface = self._combo(self.INTERFACES, plugin.interface())
         self._icon_style = self._combo(self.ICON_STYLES, plugin.icon_style())
-        self._icon_style.setToolTip(
+        self._icon_style.setToolTip(tr(
             "Monochrome: the theme's single-colour icons. Colourful Pro: the same icons in their "
             "objects' own soft colours, outlines in each object's colour and a flat shadow. "
             "QGIS classic: QGIS's own icons."
-        )
+        ))
         self._density = self._combo(self.DENSITIES, density)
-        self._density.setToolTip(
+        self._density.setToolTip(tr(
             "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
             "less of the window's height."
-        )
+        ))
         self._position = self._combo(self.POSITIONS, None)
         self._names = self._combo(self.NAMES, None)
         self._size = QComboBox()
         for value in TITLE_SIZES:
-            self._size.addItem(f"{value} px" + (" (default)" if value == TITLE_SIZE else ""), value)
+            text = tr("{size} px (default)") if value == TITLE_SIZE else tr("{size} px")
+            self._size.addItem(text.format(size=value), value)
         self._size.setCurrentIndex(max(0, self._size.findData(size)))
         self._weight = self._combo(self.WEIGHTS, weight)
         self._form = form = QFormLayout()
-        form.addRow("Interface", self._interface)
-        form.addRow("Icons", self._icon_style)
-        form.addRow("Ribbon density", self._density)
-        form.addRow("Toolbar name position", self._position)
-        form.addRow("Toolbar name", self._names)
-        form.addRow("Font size", self._size)
-        form.addRow("Font weight", self._weight)
+        form.addRow(tr("Interface"), self._interface)
+        form.addRow(tr("Icons"), self._icon_style)
+        form.addRow(tr("Ribbon density"), self._density)
+        form.addRow(tr("Toolbar name position"), self._position)
+        form.addRow(tr("Toolbar name"), self._names)
+        form.addRow(tr("Font size"), self._size)
+        form.addRow(tr("Font weight"), self._weight)
         self._note = note = QLabel()
         note.setTextFormat(Qt.TextFormat.RichText)
         note.setWordWrap(True)
-        self._inactive = QLabel("Toolbar names and the ribbon show while a Studio theme is in use.")
+        self._inactive = QLabel(tr("Toolbar names and the ribbon show while a Studio theme is in use."))
         self._inactive.setWordWrap(True)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.close)
@@ -2900,7 +2904,7 @@ class SettingsDialog(QDialog):
     def _combo(choices, current):
         combo = QComboBox()
         for value, text in choices:
-            combo.addItem(text, value)
+            combo.addItem(tr(text), value)
         if current is not None:
             combo.setCurrentIndex(max(0, combo.findData(current)))
         return combo
@@ -2952,22 +2956,28 @@ class SettingsDialog(QDialog):
         it alone."""
         position = self._position.currentData()
         ribbon = self._ribbon()
-        noun = "Group" if ribbon else "Toolbar"
-        for widget, text in ((self._position, f"{noun} name position"), (self._names, f"{noun} name")):
+        # Whole texts, not a noun put into them: other languages need not
+        # build them alike.
+        if ribbon:
+            position_label, names_label = tr("Group name position"), tr("Group name")
+        else:
+            position_label, names_label = tr("Toolbar name position"), tr("Toolbar name")
+        for widget, text in ((self._position, position_label), (self._names, names_label)):
             label = self._form.labelForField(widget)
             if label is not None:
                 label.setText(text)
         self._position.setItemText(
-            self._position.findData("bottom"), self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"])
+            self._position.findData("bottom"),
+            tr(self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"]))
         self._density.setEnabled(ribbon)
         self._names.setEnabled(position != "off")
         for combo in (self._size, self._weight):
             combo.setEnabled(position != "off")
         if ribbon:
-            text = "All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon."
+            text = tr("All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon.")
         else:
-            text = "Names show on toolbars docked in rows. Hover over a toolbar to see its full name."
-        tip = self.SMALL_SCREEN_TIP.replace(">", "&gt;")
+            text = tr("Names show on toolbars docked in rows. Hover over a toolbar to see its full name.")
+        tip = tr(self.SMALL_SCREEN_TIP).replace(">", "&gt;")
         self._note.setText(f"{text}<br><br><b>{tip}</b>")
         vertical = position == "left_vertical"
         self._names.model().item(self._names.findData("full")).setEnabled(not vertical)
@@ -3047,6 +3057,9 @@ class QgisStudioThemesPlugin:
         self._ready = False
         self._settings_action = None
         self._settings_dialog = None
+        # The translation of the plugin's texts, from initGui to unload
+        # (None in English or without one for QGIS's language).
+        self._translator = None
         self._compact = False
         self._extra_tokens = {}
         # Themes (re)built by this plugin load, i.e. new or updated.
@@ -3094,6 +3107,8 @@ class QgisStudioThemesPlugin:
             raise
 
     def _init_gui(self):
+        # First: every text shown from here on is looked up in it.
+        self._translator = install_translator()
         # QGIS applies the configured theme as soon as it is registered.
         # Install palette and font first so that single stylesheet pass
         # already sees them (no second, full repolish at startup).
@@ -3125,7 +3140,7 @@ class QgisStudioThemesPlugin:
         self._ready = self.iface.mainWindow().isVisible()
         self._connected = True
         self._settings_action = QAction(
-            QgsApplication.getThemeIcon("mActionOptions.svg"), "Settings…", self.iface.mainWindow()
+            QgsApplication.getThemeIcon("mActionOptions.svg"), tr("Settings…"), self.iface.mainWindow()
         )
         self._settings_action.triggered.connect(self._show_settings)
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
@@ -3219,7 +3234,7 @@ class QgisStudioThemesPlugin:
             # QGIS cached some icons from the previous version's files
             # (e.g. Browser provider icons) and offers no way to drop them.
             self.iface.messageBar().pushMessage(
-                "Studio Themes", "Updated. Restart QGIS once so every icon shows the new version.",
+                "Studio Themes", tr("Updated. Restart QGIS once so every icon shows the new version."),
                 Qgis.MessageLevel.Info, 30,
             )
         QTimer.singleShot(2000, lambda: self._start(self._build_pending, pending))
@@ -3330,6 +3345,9 @@ class QgisStudioThemesPlugin:
             QApplication.instance().setStyleSheet("")
         for name in self.THEMES:
             QgsApplication.applicationThemeRegistry().removeTheme(f"Studio {name}")
+        # Last: nothing of the plugin shows a text any more.
+        remove_translator(self._translator)
+        self._translator = None
 
     # ---- Theme state ------------------------------------------------------
 
@@ -3553,9 +3571,9 @@ class QgisStudioThemesPlugin:
         previous = self.icon_style()
         if style not in ICON_STYLES or style == previous:
             return
-        self._change_icons(ICON_STYLE_SETTING, style, previous, "icon style")
+        self._change_icons(ICON_STYLE_SETTING, style, previous)
 
-    def _change_icons(self, setting, value, previous, what):
+    def _change_icons(self, setting, value, previous):
         """Store an icon setting and show it at once (set_icon_style)."""
         QgsSettings().setValue(setting, value)
         if self._stamp_base is None:
@@ -3570,7 +3588,7 @@ class QgisStudioThemesPlugin:
             QgsSettings().setValue(setting, previous)
             self._shared_stamp = self._icons_stamp(self.icon_style())
             self.iface.messageBar().pushMessage(
-                "Studio Themes", f"Could not change the {what}; see the QGIS Studio Themes log.",
+                "Studio Themes", tr("Could not change the icon style; see the QGIS Studio Themes log."),
                 Qgis.MessageLevel.Warning, 10,
             )
             return
