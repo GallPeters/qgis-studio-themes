@@ -929,6 +929,11 @@ ICON_MAP = {
     "ribbon/snapping.svg": "magnet",
     "ribbon/export.svg": "file-export",
     "ribbon/import.svg": "file-import",
+    # QGIS icons first mapped in v2.0 (they showed QGIS's own drawing).
+    "mActionFileNewFromTemplate.svg": "template", "mActionEditBulletList.svg": "list",
+    "mActionEditOrderedList.svg": "list-numbers", "mActionSetTimeZone.svg": "clock",
+    "algorithms/mAlgorithmInterpolation.svg": "interpolate", "algorithms/mAlgorithmRelief.svg": "hillshade",
+    "field_indicators/mIndicatorFieldDomain.svg": "list-details",
     "ribbon/template.svg": "template",
     "ribbon/recent.svg": "clock",
     "ribbon/open-from.svg": "cloud-download",

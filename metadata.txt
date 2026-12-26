@@ -26,6 +26,7 @@ changelog=
           - Magnifiers: plus, minus, the arrows and 1:1 are thicker and clear on light and dark themes.
           - XYZ tiles and REST services have icons of their own: a globe with a pyramid of tiles, and a globe with a server. XYZ no longer looks like the overview map.
           - The toolbox is the calmer red of the bookmarks, and the hammer has a brown wooden handle.
+          - New from Template, bullet and numbered lists, time zone, relief and interpolation show the theme's icons, not QGIS's original ones.
           - Marks laid over an icon (badges, arrows, pins) stand in a clean gap that takes the colour behind it, instead of a white or dark ring.
      ** v1.9 (15.12.2026):
           - Ribbon: Edit, Digitize, Digitize Mode switches the digitizing mode again (segment, curve, stream, shape, Bezier, NURBS); the ribbon button shows the mode chosen (issue 11).
