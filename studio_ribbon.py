@@ -112,11 +112,21 @@ SIDE_GAP = 6
 CORNER_ICON = 20
 
 
+# On scaled screens (125 % and up: laptops, high resolution monitors) an
+# icon of the same logical size has many more pixels and reads huge: every
+# size a step smaller there (20 -> 16, 32 -> 24). Set by the plugin from the
+# main window's screen.
+SCALED = False
+SCALED_FROM = 1.2
+SCALED_SHARE = 0.8
+
+
 def size_for(base, toolbar):
     """An icon `base` px at QGIS's default icon size (24) for QGIS's icon
     size `toolbar`: in proportion, on a 4 px step, at least 16. The one
     rule for every icon the plugin sizes."""
-    return max(16, round(base * toolbar / 24 / 4) * 4)
+    share = SCALED_SHARE if SCALED else 1
+    return max(16, round(base * share * toolbar / 24 / 4) * 4)
 
 
 # The ribbon's icons at QGIS's default icon size: small buttons 20 and
@@ -1135,6 +1145,10 @@ class StudioRibbon(QObject):
                 self._fill_corner()  # Help's buttons, in the new row height
             for index in range(self._ribbon.tabs.count()):
                 self._ribbon.invalidate(index)
+
+    def refresh_sizes(self):
+        """The screen's scaling changed (SCALED): the ribbon follows."""
+        self._apply_sizes()
 
     def _icon_size_changed(self, *_args):
         """QGIS's toolbar icon size changed: the buttons and rows follow

@@ -105,11 +105,6 @@ PALE_FILL, PALE_MAX = 0.85, 0.50
 EDGE_FIRM = 0.12
 # Firm outlines (upgrade(firm=True)): this much darker and capped.
 FIRM_DARKER, FIRM_MAX = 0.79, 0.63
-# Low-density screens (big pixels: a desktop monitor; set by the plugin):
-# a 1 px line is physically wider there and reads bolder, so the outlines
-# are a step lighter (exterior, its cap, pale cap, firm, firm cap).
-LOW_DENSITY = False
-LOW_DENSITY_OUTLINE = (0.75, 0.64, 0.55, 0.82, 0.66)
 EXTERIOR_SATURATE, GREY = 1.35, 0.1
 # Grey fills on dark themes: this much lighter (they read too grey).
 DARK_GREY_LIFT = 0.05
@@ -141,15 +136,11 @@ CAP_LINES = True
 INNER_DARKER = -0.10  # was 0.117 (darker than the outline)
 DETAIL_SHARE = 0.45
 DETAIL_DARKER = -0.06  # was 0.137
-# Low-density screens (LOW_DENSITY): inner lines and details a step
-# lighter again, half the outlines' step there.
-LOW_DENSITY_INNER = (-0.10, -0.06)
 
 
 def _inner_darker(detail=False):
     """How much darker than the outline shade lines inside a fill are."""
-    inner, detail_darker = LOW_DENSITY_INNER if LOW_DENSITY else (INNER_DARKER, DETAIL_DARKER)
-    return detail_darker if detail else inner
+    return DETAIL_DARKER if detail else INNER_DARKER
 # Their smoothed edges: coverage below this cleared, above 1 - it solid.
 FIRM_LOW = 0.15
 
@@ -2559,11 +2550,8 @@ def _exterior_color(fill, firm=False, wide=False):
     more saturated at that lightness (greys stay grey); `firm`: darker;
     `wide` (a 2 px outline): lighter."""
     rgb = _rgb(fill)
-    if LOW_DENSITY:
-        exterior, exterior_max, pale, firm_darker, firm_max = LOW_DENSITY_OUTLINE
-    else:
-        exterior, exterior_max, pale, firm_darker, firm_max = (EXTERIOR_DARKER, EXTERIOR_MAX, PALE_MAX,
-                                                               FIRM_DARKER, FIRM_MAX)
+    exterior, exterior_max, pale, firm_darker, firm_max = (EXTERIOR_DARKER, EXTERIOR_MAX, PALE_MAX,
+                                                           FIRM_DARKER, FIRM_MAX)
     darker, cap = (firm_darker, firm_max) if firm else (exterior, exterior_max)
     if wide:
         darker, cap, pale = darker + RING_LIGHTER, cap + RING_CAP, pale + RING_CAP

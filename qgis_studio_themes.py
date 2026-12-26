@@ -6,6 +6,8 @@ studio_icons.py) plus the theme's own themes/<folder>/variables.qss.
 Built themes live in the profile's themes folder, which QGIS also searches
 for theme icons, so dialogs opened later pick up the modern icons natively.
 """
+import base64
+import collections
 import concurrent.futures
 import ctypes
 import functools
@@ -60,7 +62,7 @@ FONTS_DIR = PLUGIN_DIR / "fonts"
 METADATA = PLUGIN_DIR / "metadata.txt"
 STAMP = ".studio-build"
 # Bump when the layout of a built theme changes, so old builds are redone.
-BUILD_FORMAT = "33"
+BUILD_FORMAT = "34"
 FULL_STYLE = "style.full.qss"
 # What QGIS loads for every Studio theme except the configured one (see
 # QgisStudioThemesPlugin._select_style): a runtime switch then costs QGIS
@@ -237,8 +239,9 @@ def icon_file(name):
 # so the larger sizes are only rendered when chosen; any other size is drawn
 # on demand (SharpIconEngine).
 PNG_SIZES = (16, 20, 24, 28, 32)
-# On scaled screens every PNG is loaded up front (see IconSwapper._icon).
-SCALED_PNG_SIZES = PNG_SIZES
+# On scaled screens (125 % and up) the plugin's own sizes are a step smaller
+# (studio_ribbon.SCALED), so the large ones are only drawn when asked for.
+SCALED_PNG_SIZES = (16, 20, 24)
 
 
 def screen_ratios():
@@ -367,10 +370,19 @@ def mask_folders(profile_masks, outline=studio_icons.DEFAULT_OUTLINE):
 
 
 def mask_path(folder, size, width, scale, layer):
-    # Low-density screens have lighter outlines (studio_pro.LOW_DENSITY):
-    # masks of their own.
-    low = "d" if studio_pro.LOW_DENSITY else ""
-    return folder / f"{size}w{width}s{scale:g}{low}-{layer}.png"
+    return folder / f"{size}w{width}s{scale:g}-{layer}.png"
+
+
+def drawn_sizes(folders, scale):
+    """The (pixel size, line width) pairs with complete masks in `folders`,
+    smallest first."""
+    found = set()
+    for folder in folders:
+        for path in folder.glob(f"*s{scale:g}-glyph.png"):
+            size, _, width = path.name.partition("s")[0].partition("w")
+            if size.isdigit() and width.isdigit():
+                found.add((int(size), int(width)))
+    return sorted(found)
 
 
 def find_masks(folders, size, width, scale):
@@ -413,6 +425,11 @@ def compose_atlas(masks, colors, color=False, faded=False):
     (light or dark, by its window colour) as drawn, `faded` for the
     disabled state, under the ink layer in the icon colour. A few
     image operations in Qt, instead of drawing every icon again."""
+    return QPixmap.fromImage(compose_image(masks, colors, color, faded))
+
+
+def compose_image(masks, colors, color=False, faded=False):
+    """compose_atlas as a QImage (safe in a worker thread)."""
     if color:
         layer = masks["color-dark" if colors["window"].lightness() < 128 else "color-light"]
         atlas = QImage(layer.size(), QImage.Format.Format_ARGB32_Premultiplied)
@@ -431,7 +448,7 @@ def compose_atlas(masks, colors, color=False, faded=False):
     for layer in ("accent",) if color else ("accent", "danger"):
         painter.drawImage(0, 0, tinted(masks[layer], colors[layer]))
     painter.end()
-    return QPixmap.fromImage(atlas)
+    return atlas
 
 
 def write_atomic(path, data):
@@ -462,12 +479,12 @@ def mask_svg(spec, layer, size, scale, width, outline):
     return svg
 
 
-def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE):
+def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, between=None):
     """Draw the masks of every distinct icon at one (pixel size, line
     width, glyph scale), each drawn for that exact size with its lines on
     the pixel grid (studio_icons.render_icon_px), so it is shown 1:1,
     never resampled. Safe in a worker thread (QImage painting needs no GUI
-    thread). False if stopped."""
+    thread). `between` is called after each icon. False if stopped."""
     specs = atlas_specs()
     rows = -(-len(specs) // ATLAS_COLUMNS)
     images = {}
@@ -482,16 +499,21 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
             if stop.is_set():
                 return False
             cell = QRectF(atlas_cell(index, size))
+            # Coloured icons (the Pro outline) have no glyph layer (blank:
+            # its file marks the set complete), single-colour ones no colours.
             for layer in ("glyph", badge_layer(spec)):
-                if layer is not None:
+                if layer is not None and (layer != "glyph" or outline != studio_icons.PRO_OUTLINE):
                     svg = mask_svg(spec, layer, size, scale, width, outline)
                     QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painters[layer], cell)
-            for mode in studio_icons.COLOR_MODES:
+            for mode in studio_icons.COLOR_MODES if outline == studio_icons.PRO_OUTLINE else ():
                 svg = studio_icons.render_icon_color_px(spec, size, scale, width, "color", mode=mode, outline=outline)
                 QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painters[f"color-{mode}"], cell)
-            svg = studio_icons.render_icon_color_px(spec, size, scale, width, "ink", outline=outline)
-            QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painters["ink"], cell)
+            if outline == studio_icons.PRO_OUTLINE:
+                svg = studio_icons.render_icon_color_px(spec, size, scale, width, "ink", outline=outline)
+                QSvgRenderer(QByteArray(svg.encode("utf-8"))).render(painters["ink"], cell)
             time.sleep(0)  # let the GUI thread take Python's lock if it waits
+            if between is not None:
+                between()
     finally:
         for painter in painters.values():
             painter.end()
@@ -503,7 +525,7 @@ def render_masks(folder, size, width, scale, stop, outline=studio_icons.DEFAULT_
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
         # The colour layer keeps its colours; the others are masks.
         image = images[layer] if layer.startswith("color") else images[layer].convertToFormat(QImage.Format.Format_Alpha8)
-        if not image.save(buffer, "PNG"):
+        if not image.save(buffer, "PNG", 0):   # 0: smallest file, still lossless
             raise OSError(f"could not encode the {layer} masks")
         buffer.close()
         write_atomic(mask_path(folder, size, width, scale, layer), bytes(data))
@@ -729,7 +751,7 @@ def load_tokens(folder):
     ))
 
 
-def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, done=None):
+def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OUTLINE, done=None, between=None):
     """Draw the masks of the (pixel size, line width) pairs `sizes` (in
     that order: the most used first) that are not there yet into the
     profile's mask folder (worker thread), one size at a time, so an
@@ -739,7 +761,7 @@ def prerender_masks(folders, sizes, scale, stop, outline=studio_icons.DEFAULT_OU
     try:
         missing = missing_masks(folders, sizes, scale)
         for size, width in [pair for pair in sizes if pair in missing]:
-            if not render_masks(folders[-1], size, width, scale, stop, outline):
+            if not render_masks(folders[-1], size, width, scale, stop, outline, between):
                 return False
             if done is not None:
                 done()
@@ -759,11 +781,48 @@ def prune_masks(folder):
             shutil.rmtree(other, ignore_errors=True)
 
 
+# The masks the theme folders' own icon files are cut from.
+FILE_ICON = (32, 1)
+
+
+def file_icons(folders, colors, scale, color):
+    """The theme folder's icons in their finished look, a function (spec,
+    state) -> SVG holding the drawing from the masks in `folders`; None
+    without masks. QGIS loads these files itself, before the plugin has
+    replaced an icon (or where it cannot): they show the same drawings in
+    the same colours, not a simpler vector stand-in. Cutting them is also
+    many times faster than drawing. Safe in a worker thread."""
+    size, width = FILE_ICON
+    found = find_masks(folders, size, width, scale)
+    masks = None if found is None else load_masks(found, size, width, scale)
+    if masks is None:
+        return None
+    atlases = {
+        state: compose_image(masks, {role: qcolor(value) for role, value in colors[state].items()},
+                             color, state == "disabled")
+        for state in colors
+    }
+    index = atlas_index()
+
+    def drawing(spec, state):
+        data = QByteArray()
+        buffer = QBuffer(data)
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        atlases[state].copy(atlas_cell(index[spec], size)).save(buffer, "PNG")
+        buffer.close()
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+                f'width="24" height="24" viewBox="0 0 {size} {size}"><image width="{size}" height="{size}" '
+                f'xlink:href="data:image/png;base64,{base64.b64encode(bytes(data)).decode()}"/></svg>')
+    return drawing
+
+
 def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
-                icon_scale=studio_icons.SCALE, icon_style="mono", icon_outline=studio_icons.DEFAULT_OUTLINE):
+                icon_scale=studio_icons.SCALE, icon_style="mono", icon_outline=studio_icons.DEFAULT_OUTLINE,
+                masks=()):
     """Write the resolved stylesheet and all icons for one theme into
     `target`, in `icon_style` (ICON_STYLES; "classic" writes QGIS's own),
-    Colourful outlines in the style `icon_outline`;
+    Colourful outlines in the style `icon_outline`, cut from the masks in
+    the folders `masks` where they hold them (file_icons);
     style.qss gets the real stylesheet only when `active` (see
     STUB_STYLE). Skipped when nothing changed since the last build, so
     startup costs only a few stat() calls; a rebuild rewrites only the
@@ -801,7 +860,11 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
     color = icon_style in COLOR_STYLES
     mode = "dark" if is_dark(tokens["@bg_window"]) else "light"
 
+    finished = None if icon_style == "classic" else file_icons(masks, colors, icon_scale, color)
+
     def drawing(spec, state):
+        if finished is not None:
+            return finished(spec, state)
         # Disabled Colourful icons are the theme's disabled single-colour
         # ones here (only shown until the pre-rendered PNGs are ready).
         if color and state != "disabled":
@@ -1080,7 +1143,7 @@ class IconSwapper(QObject):
     # The built-in icon fingerprints are computed this long after the theme
     # is applied, WARM_BATCH icons per event-loop pass, so the first dialog
     # opened never pays for all of them at once.
-    WARM_DELAY = 4000
+    WARM_DELAY = 1000
     # Processing Toolbox: icons that say "QGIS tool" rather than what the
     # row is; on group rows they are replaced by a toolbox, as ArcGIS shows
     # its toolboxes (the tools in them keep their own icons).
@@ -1170,6 +1233,18 @@ class IconSwapper(QObject):
         # pixel size, line width, scale), shared by every theme (see
         # exact_pixmap).
         self._one_masks = {}
+        # Sizes without masks: shown at once from the nearest size that has
+        # them (_stand_in, kept in _stand_ins), while the worker draws the
+        # icon itself (serve). The (spec, pixel size, line width, scale,
+        # outline, modes) waiting; `on_wanted` starts the worker, `on_drawn`
+        # is called from it after a batch.
+        self._stand_ins = {}
+        self._wanted = collections.deque()
+        self._wanted_keys = set()
+        self._undrawable = set()   # failed once (logged): not tried again
+        self.on_wanted = None
+        self.on_drawn = None
+        self._drawn_sizes = ()
         # Icons cut from the atlases per (spec, pixel size, state, ratio),
         # shared by every icon name with the same drawing, the active
         # theme's atlases per (pixel size, line width, state) (None if
@@ -1239,8 +1314,7 @@ class IconSwapper(QObject):
         self._ours = {}
         self._names = {}
         self._icons_dir = icons_dir
-        self._pixmaps = {}
-        self._atlases = {}
+        self._forget_pixmaps()
         self._main_window = main_window
         self._extra_sizes = self._current_extra_sizes()
         self._png = self._pngs_usable()
@@ -1273,8 +1347,7 @@ class IconSwapper(QObject):
         self._compact()
         self._theme = theme
         self._icons = {}
-        self._pixmaps = {}
-        self._atlases = {}
+        self._forget_pixmaps()
         self._icons_dir = icons_dir
         self._extra_sizes = self._current_extra_sizes()
         self._png = self._pngs_usable()
@@ -1322,23 +1395,39 @@ class IconSwapper(QObject):
         name = self._ours.get(icon.cacheKey())
         return None if name is None else self._icon(name)
 
+    def _forget_pixmaps(self):
+        self._pixmaps = {}
+        self._atlases = {}
+        self._stand_ins = {}
+
     def use_pngs(self):
-        """Masks were drawn: every icon handed out so far (drawn from the
-        SVGs meanwhile, or pre-rendered for other screens) moves to its
-        pixel-snapped version in place, with a single repaint."""
-        if self._theme is not None and self._pngs_usable() != self._png:
+        """Masks were drawn: every icon handed out so far shows them, with
+        a single repaint."""
+        if self._theme is not None:
+            self._follow_masks()
+
+    def _follow_masks(self):
+        """Use the masks there are now. The icons handed out draw from them
+        as they are (SharpIconEngine), so a repaint is enough; only icons
+        given as files, before there were any, are replaced."""
+        before, self._png = self._png, self._pngs_usable()
+        if (before is None) != (self._png is None):
             self._retheme(self._theme, self._icons_dir)
+        elif before != self._png:
+            self._forget_pixmaps()
+            self.show_drawn()
 
     def refresh_sizes(self):
-        """Screens or QGIS's icon size changed: icons whose masks no longer
-        cover every screen and size go back to the SVGs (sharp at any size,
-        not stretched pixels) until the missing masks are drawn."""
+        """Screens or QGIS's icon size changed: the icons follow."""
         if self._theme is None:
             return
         self._refresh_trees()
         self._extra_sizes = self._current_extra_sizes()
-        if self._pngs_usable() != self._png:
-            self._retheme(self._theme, self._icons_dir)
+        self._follow_masks()
+
+    def folders_for(self, outline):
+        """The mask folders of icons in `outline` (see mask_folders)."""
+        return mask_folders(self._profile_masks, outline) if self._profile_masks is not None else ()
 
     @property
     def mask_folders(self):
@@ -1358,7 +1447,7 @@ class IconSwapper(QObject):
         trees' size (see _tree_size), as now set."""
         window = self._main_window
         toolbar = window.iconSize().width() if window is not None and not sip.isdeleted(window) else 24
-        return toolbar, self._list_size(), self._tree_size()
+        return toolbar, self._list_size(), self._tree_size(), studio_ribbon.SMALL_ICON, studio_ribbon.LARGE_ICON
 
     # Dialog page lists (Layer Properties, Data Source Manager...): 24 px at
     # QGIS's default icon size (QGIS: 28), growing with it (icon_size_for). The
@@ -1529,16 +1618,18 @@ class IconSwapper(QObject):
 
     def _pngs_usable(self):
         """(screen ratios, logical sizes with masks on every screen) once
-        any size has them, else None: the SVG stand-ins are used until
-        then. Sizes not drawn yet are drawn on demand in their final look
-        (exact_pixmap), so icons move over as soon as the first size is
-        ready, not when the last is."""
+        there are masks of any size (the plugin brings the common ones),
+        else None: the theme folder's files are used until then. Sizes
+        without masks are drawn on demand (exact_pixmap)."""
         if self._colors is None or not self._mask_folders:
+            return None
+        self._drawn_sizes = tuple(drawn_sizes(self._mask_folders, self._scale))
+        if not self._drawn_sizes:
             return None
         ratios = screen_ratios()
         ready = tuple(size for size in logical_sizes(ratios, self._extra_sizes)
-                      if not missing_masks(self._mask_folders, device_sizes(ratios, (size,)), self._scale))
-        return (ratios, ready) if ready else None
+                      if device_sizes(ratios, (size,)) <= set(self._drawn_sizes))
+        return ratios, ready
 
     def _compact(self):
         """Forget deleted widgets, actions and the icons of closed dialogs,
@@ -1974,12 +2065,9 @@ class IconSwapper(QObject):
         if name not in self._icons:
             ours = None
             if self._png:
-                # Every pre-rendered size readable: an icon shown 1:1 at any
-                # size (SharpIconEngine), never one Qt resamples.
-                ratios, sizes = self._png
-                if all(self._pixmap(name, round(size * ratio), state, ratio) is not None
-                       for ratio in ratios for size in sizes for state, _mode in ICON_STATES):
-                    ours = QIcon(SharpIconEngine(self, name))
+                # Shown 1:1 at any size (SharpIconEngine), never resampled
+                # by Qt. Its pixmaps are cut when first painted.
+                ours = QIcon(SharpIconEngine(self, name))
             if ours is None:
                 # The SVGs (before the PNGs are drawn, or if an atlas cannot
                 # be read): sharp at any size.
@@ -1998,49 +2086,112 @@ class IconSwapper(QObject):
 
     def exact_pixmap(self, name, size, state, ratio):
         """Icon `name` at exactly `size` device pixels for a screen at
-        `ratio` (see SharpIconEngine): cut from its atlas when one covers the
-        size, else drawn for it once and kept. None without a theme."""
+        `ratio` (see SharpIconEngine): cut from its atlas when one covers
+        the size. Any other size is drawn once by the worker thread and
+        kept; until then (a moment) the nearest size stands in. Never draws
+        on the spot, so nothing painted waits for a drawing. None without a
+        theme."""
         if self._theme is None or self._colors is None or name not in studio_icons.ICON_MAP:
             return None
-        if self._png:
-            ratios, sizes = self._png
-            if ratio in ratios and any(round(logical * ratio) == size for logical in sizes):
-                return self._pixmap(name, size, state, ratio)
+        width = studio_icons.screen_stroke_px(ratio)
+        if (size, width) in self._drawn_sizes:
+            pixmap = self._pixmap(name, size, width, state, ratio)
+            if pixmap is not None:
+                return pixmap
         spec = studio_icons.ICON_MAP[name]
-        key = (spec, size, state, ratio)
+        key = (spec, size, width, state, ratio)
         pixmap = self._pixmaps.get(key)
         if pixmap is None:
-            width = studio_icons.screen_stroke_px(ratio)
-            colors = self._colors[[name for name, _mode in ICON_STATES].index(state)]
+            colors = self._state_colors(state)
             # Only the colour layer this theme shows (none for single-colour
             # icons): Colourful Pro drawings cost a few ms each.
             if self._style in COLOR_STYLES:
                 modes = ("dark",) if colors["window"].lightness() < 128 else ("light",)
             else:
                 modes = ()
-            mask_key = (spec, size, width, self._scale, modes)
-            masks = self._one_masks.get(mask_key)
+            job = (spec, size, width, self._scale, self._outline, modes)
+            masks = self._one_masks.get(job)
             if masks is None:
-                masks = render_one(spec, size, width, self._scale, self._outline, modes)
-                self._one_masks[mask_key] = masks
+                stand_in = self._stand_in(name, size, width, state, ratio) if self.on_wanted is not None else None
+                if stand_in is not None:
+                    if job not in self._wanted_keys and job not in self._undrawable:
+                        self._wanted_keys.add(job)
+                        self._wanted.append(job)
+                        if len(self._wanted) == 1:
+                            self.on_wanted()
+                    return stand_in
+                masks = self._one_masks[job] = render_one(*job)
             pixmap = compose_atlas(masks, colors, self._style in COLOR_STYLES, state == "disabled")
             pixmap.setDevicePixelRatio(ratio)
             self._pixmaps[key] = pixmap
         return pixmap
 
-    def _pixmap(self, name, size, state, ratio):
+    def _stand_in(self, name, size, width, state, ratio):
+        """`name` scaled smoothly from the nearest size with masks (the next
+        larger, else the largest), None if none is readable."""
+        key = (name, size, width, state, ratio)
+        pixmap = self._stand_ins.get(key)
+        if pixmap is None:
+            near = min(self._drawn_sizes, default=None,
+                       key=lambda pair: (pair[0] < size, abs(pair[0] - size), abs(pair[1] - width)))
+            source = None if near is None else self._pixmap(name, *near, state, 1.0)
+            if source is None:
+                return None
+            pixmap = source.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
+                                   Qt.TransformationMode.SmoothTransformation)
+            pixmap.setDevicePixelRatio(ratio)
+            self._stand_ins[key] = pixmap
+        return pixmap
+
+    # Worker thread: `on_drawn` at least this often (s) while drawing.
+    SERVE_EVERY = 0.15
+
+    def serve(self, stop):
+        """Draw the icons waited for (see exact_pixmap); worker thread."""
+        drawn, told = False, time.monotonic()
+        while self._wanted and not stop.is_set():
+            job = self._wanted[0]
+            try:
+                self._one_masks[job] = render_one(*job)
+                drawn = True
+            except Exception as error:  # pylint: disable=broad-except
+                self._undrawable.add(job)
+                QgsMessageLog.logMessage(f"Could not draw {job[:3]}: {error!r}", LOG_TAG, Qgis.MessageLevel.Warning)
+            finally:
+                # Last, so the queue is never seen empty with one unfinished.
+                self._wanted.popleft()
+                self._wanted_keys.discard(job)
+            if drawn and time.monotonic() - told > self.SERVE_EVERY:
+                self.on_drawn()
+                drawn, told = False, time.monotonic()
+            time.sleep(0)
+        if drawn:
+            self.on_drawn()
+
+    def show_drawn(self):
+        """Icons waited for are drawn: repaint, each now in its own size."""
+        self._stand_ins = {}
+        QPixmapCache.clear()
+        for window in QApplication.topLevelWidgets():
+            if window.isVisible():
+                window.update()
+                for widget in window.findChildren(QAbstractItemView):
+                    widget.viewport().update()
+
+    def _state_colors(self, state):
+        return self._colors[[name for name, _mode in ICON_STATES].index(state)]
+
+    def _pixmap(self, name, size, width, state, ratio):
         """One icon cut from its atlas (None if the atlas is unreadable)."""
         spec = studio_icons.ICON_MAP[name]
-        key = (spec, size, state, ratio)
+        key = (spec, size, width, state, ratio)
         pixmap = self._pixmaps.get(key)
         if pixmap is None:
-            width = studio_icons.screen_stroke_px(ratio)
             atlas_key = (size, width, state)
             if atlas_key not in self._atlases:
                 masks = self._load_masks(size, width)
-                colors = self._colors[[name for name, _mode in ICON_STATES].index(state)]
                 self._atlases[atlas_key] = None if masks is None else compose_atlas(
-                    masks, colors, self._style in COLOR_STYLES, state == "disabled")
+                    masks, self._state_colors(state), self._style in COLOR_STYLES, state == "disabled")
             atlas = self._atlases[atlas_key]
             if not self._atlas_index:
                 self._atlas_index = atlas_index()
@@ -2594,8 +2745,7 @@ class IconSwapper(QObject):
     def set_style(self, style):
         """The icon style (ICON_STYLES) of the next apply()."""
         self._style = style
-        self._atlases = {}
-        self._pixmaps = {}
+        self._forget_pixmaps()
 
     @property
     def outline(self):
@@ -2610,8 +2760,7 @@ class IconSwapper(QObject):
             self._mask_folders = mask_folders(self._profile_masks, outline)
         self._masks = {}
         self._one_masks = {}
-        self._atlases = {}
-        self._pixmaps = {}
+        self._forget_pixmaps()
         self._png = None
 
     def swap_action(self, action):
@@ -2794,6 +2943,7 @@ class IconSwapper(QObject):
 class _Relay(QObject):
     """Carries worker-thread results to the GUI thread (queued signal)."""
     pngs_ready = pyqtSignal(object)
+    icons_drawn = pyqtSignal()
 
 
 class SettingsDialog(QDialog):
@@ -3040,6 +3190,9 @@ class QgisStudioThemesPlugin:
         self._rendering = set()
         self._relay = _Relay()
         self._relay.pngs_ready.connect(self._pngs_ready)
+        self._relay.icons_drawn.connect(self._icons.show_drawn)
+        self._icons.on_drawn = self._relay.icons_drawn.emit
+        self._icons.on_wanted = lambda: self._start(self._icons.serve, self._stop)
         # Screens plugged in or out, a changed display scaling or QGIS icon
         # size: settled for a moment, then the icons follow (see
         # _sizes_changed). Signal connections, undone on unload.
@@ -3146,10 +3299,8 @@ class QgisStudioThemesPlugin:
         self.iface.addPluginToMenu(MENU_NAME, self._settings_action)
         self._hook_sizes()
         self._compact = self._compact_sizes()
-        # Low-density screens: the ribbon one size step smaller (20 / 28),
-        # Colourful Pro's outlines a step lighter.
         studio_ribbon.LOW_DENSITY = self._compact
-        studio_pro.LOW_DENSITY = self._compact
+        self._follow_scaling()
         # The main menu is one point larger than the UI font, so it reads as
         # the top level. The size goes into the theme stylesheet (a widget
         # stylesheet on the bar would give every menu, all children of the
@@ -3237,7 +3388,8 @@ class QgisStudioThemesPlugin:
                 "Studio Themes", tr("Updated. Restart QGIS once so every icon shows the new version."),
                 Qgis.MessageLevel.Info, 30,
             )
-        QTimer.singleShot(2000, lambda: self._start(self._build_pending, pending))
+        # Once startup is over: thousands of files, for themes not shown.
+        QTimer.singleShot(8000, lambda: self._start(self._build_pending, pending))
 
     def _build(self, name, active=False):
         """Build one theme (no-op when up to date); False if it failed."""
@@ -3247,6 +3399,7 @@ class QgisStudioThemesPlugin:
                 if build_theme(
                     self.THEMES[name], self.theme_target(name), self._shared_stamp, active,
                     self._extra_tokens, scale, self.icon_style(), self.icon_outline(),
+                    self._icons.folders_for(self.icon_outline()),
                 ):
                     self._rebuilt.add(name)
             except Exception as error:  # pylint: disable=broad-except
@@ -3258,6 +3411,7 @@ class QgisStudioThemesPlugin:
 
     def _build_pending(self, names):
         for name in names:
+            self._icons.serve(self._stop)   # icons someone looks at first
             if self._stop.is_set():
                 return
             self._build(name)
@@ -3561,8 +3715,10 @@ class QgisStudioThemesPlugin:
 
     def _icons_stamp(self, style):
         """The build stamp of the themes' icons in `style` and the outline
-        style set."""
-        return self._stamp_base + f"|icons-{style}|outline-{self.icon_outline()}"
+        style set, and of the masks they are cut from (file_icons)."""
+        folders = self._icons.folders_for(self.icon_outline())
+        masks = find_masks(folders, *FILE_ICON, studio_icons.SCALE) is not None
+        return self._stamp_base + f"|icons-{style}|outline-{self.icon_outline()}|masks-{masks and masks_key()}"
 
     def set_icon_style(self, style):
         """Show `style`'s icons at once: the active theme is rebuilt in it
@@ -3617,6 +3773,7 @@ class QgisStudioThemesPlugin:
 
     def _initialized(self):
         self._ready = True
+        self._hook_window()
         self._apply_labels()
 
     def studio_shown(self):
@@ -3713,7 +3870,8 @@ class QgisStudioThemesPlugin:
             try:
                 # Icons move to each size as soon as it is drawn.
                 if prerender_masks(folders, ordered, scale, self._stop, outline,
-                                   done=lambda: self._relay.pngs_ready.emit(scale)):
+                                   done=lambda: self._relay.pngs_ready.emit(scale),
+                                   between=lambda: self._icons.serve(self._stop)):
                     self._relay.pngs_ready.emit(scale)
             finally:
                 # Also after an error, so the next request tries again.
@@ -3745,6 +3903,17 @@ class QgisStudioThemesPlugin:
         for screen in app.screens():
             self._hook_screen(screen)
 
+    def _hook_window(self):
+        """Follow the main window to another screen (once it is shown: its
+        native window does not exist before)."""
+        window = self.iface.mainWindow()
+        handle = window.windowHandle() if window is not None else None
+        if handle is not None:
+            handle.screenChanged.connect(self._sizes_changed)
+            self._size_hooks.append((handle.screenChanged, self._sizes_changed))
+            if self._on_scaled_screen() != studio_ribbon.SCALED:
+                self._sizes_changed()
+
     def _hook_screen(self, screen):
         signal = screen.logicalDotsPerInchChanged
         signal.connect(self._sizes_changed)
@@ -3757,11 +3926,28 @@ class QgisStudioThemesPlugin:
     def _sizes_changed(self, *_args):
         self._size_timer.start()
 
+    def _on_scaled_screen(self):
+        """Whether the main window is on a scaled screen (125 % and up)."""
+        window = self.iface.mainWindow()
+        screen = (window.screen() if window is not None else None) or QGuiApplication.primaryScreen()
+        return screen is not None and screen.devicePixelRatio() >= studio_ribbon.SCALED_FROM
+
+    def _follow_scaling(self):
+        """The icon sizes for the main window's screen: a step smaller on a
+        scaled one (studio_ribbon.SCALED). True when that changed."""
+        scaled = self._on_scaled_screen()
+        changed = scaled != studio_ribbon.SCALED
+        studio_ribbon.SCALED = scaled
+        return changed
+
     def _refresh_icon_sizes(self):
-        """Icons that no longer fit the screens go back to the SVGs, and the
-        missing masks are drawn in the background (then swapped in)."""
+        """The icons follow the screens and QGIS's icon size; missing masks
+        are drawn in the background (then swapped in)."""
+        rescaled = self._follow_scaling()
         if self._active is None:
             return
+        if rescaled:
+            self._ribbon.refresh_sizes()
         self._icons.refresh_sizes()
         self._layers.resize()
         self._prerender()
