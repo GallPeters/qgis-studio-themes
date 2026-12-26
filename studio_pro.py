@@ -1168,6 +1168,9 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
     return out
 
 
+HALO_CUT = 254.0   # studio_pxicons.HALO, #fefefe: a colour nothing else is drawn in
+
+
 def finish_icon(svg, size, mode="light", page=None):
     """A finished Colourful Pro icon (an SVG holding its PNG, maybe a badge
     on it) with studio_sharp's last pixel step: one slate ink, firm edges;
@@ -1179,6 +1182,10 @@ def finish_icon(svg, size, mode="light", page=None):
     # v1.9 (user, 8.12.2026): no half-transparent pixels: each pixel drawn
     # or clear (the smoothed rims read soft and blurred).
     image[..., 3] = _solid_alpha(image[..., 3])
+    # v2.0: the halo round a mark laid over another shape is a gap, not a
+    # white (or dark) ring: it takes whatever the icon sits on, ribbon,
+    # grey panel, hovered or selected row, light or dark.
+    image[..., 3] *= np.abs(image[..., :3] * 255 - HALO_CUT).max(-1) > 0.6
     image[..., :3] *= image[..., 3:4] > 0
     spec = getattr(studio_sharp._STATE, "spec", None)  # pylint: disable=protected-access
     if spec and spec.split("+")[0] not in EXACT_SPECS:
@@ -1205,7 +1212,7 @@ def finish_icon(svg, size, mode="light", page=None):
         image = smooth_edges(image)
     if round_ is not None:
         image[round_[1]] = round_[0][round_[1]]
-    image = _aa_over(svg, size, image)
+    image = _aa_over(svg, size, image, mode, page)
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
 
 
@@ -1297,6 +1304,22 @@ CALM_PAGE = {"light": (0xf2 / 255, 0xf2 / 255, 0xf2 / 255), "dark": (0x33 / 255,
 CALM_DARK_FROM, CALM_DARK_KEEP, CALM_DARK_AREA = 0.55, 0.75, 0.06
 CALM_DARK_NEUTRAL, CALM_DARK_CAP, CALM_DARK_CAP_KEEP, CALM_DARK_CHROMA_UP = 0.03, 0.80, 0.5, 1.15
 CALM_DARK_CHROMA_MAX = 0.19
+# v2.0 (user, 26.12.2026: Save, Identify and the databases look muted on
+# Premium Dark): blue fills, pale by the palette, go deeper and stronger on
+# dark themes: OKLab lightness above CALM_DARK_BLUE_L comes down to
+# CALM_DARK_BLUE_KEEP of its distance, chroma gains CALM_DARK_BLUE_CHROMA up
+# to CALM_DARK_BLUE_MAX; faded in from chroma .05 to .09, so glass, paper and
+# drum lids stay pale. Lines inside them are worked out from the new fill.
+CALM_DARK_BLUE_HUES = (235.0, 280.0)
+CALM_DARK_BLUE_L, CALM_DARK_BLUE_KEEP = 0.655, 0.25
+CALM_DARK_BLUE_CHROMA, CALM_DARK_BLUE_MAX = 1.42, 0.134
+# v2.0: on dark themes, dark marks standing on the page itself (a
+# magnifier's handle, a toolbox's grip, frames, a tag's body) are lifted in
+# their own tone to this contrast with it; marks on a fill are left alone.
+CALM_DARK_PAGE_NEUTRAL, CALM_DARK_PAGE_COLOUR = 3.6, 2.9
+CALM_DARK_HALO_L = 0.32       # as dark as the page or darker: a halo, meant to vanish
+CALM_DARK_TOP = 0.152
+CALM_DARK_PAGE_SHARE = 0.25   # of a colour's pixels at the drawing's outside
 # studio_pxicons.HALO and HALO_DARK: left as drawn.
 CALM_HALOS = ((0xfe, 0xfe, 0xfe), (0x20, 0x23, 0x27))
 # Colours left exactly as drawn (studio_pxicons adds to it: Pan's near-black
@@ -1345,6 +1368,16 @@ def _calm_soften(rgb, lift, mode="light"):
     lab = _to_oklab(rgb)
     lab[..., 1:] *= 1 - cut
     lab[..., 0] = np.where(lift, lab[..., 0] + (1 - lab[..., 0]) * up, lab[..., 0])
+    if mode == "dark":
+        chroma = np.hypot(lab[..., 1], lab[..., 2])
+        hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
+        blue = (hue >= CALM_DARK_BLUE_HUES[0]) & (hue <= CALM_DARK_BLUE_HUES[1])
+        share = np.where(blue, np.clip((chroma - 0.05) / 0.04, 0, 1), 0.0)
+        above = np.maximum(lab[..., 0] - CALM_DARK_BLUE_L, 0)
+        lab[..., 0] -= share * above * (1 - CALM_DARK_BLUE_KEEP)
+        gain = np.maximum(1.0, np.minimum(CALM_DARK_BLUE_CHROMA, CALM_DARK_BLUE_MAX / np.maximum(chroma, 1e-6)))
+        gain = 1 + share * (gain - 1) * (above > 0)
+        lab[..., 1:] *= gain[..., None]
     return _from_oklab(lab)
 
 
@@ -1416,6 +1449,34 @@ def _owners(keymap, keys):
                     np.where(far.max(-1) > 0, keys[far.argmax(-1)], -1))
 
 
+@functools.lru_cache(maxsize=4096)
+def _page_tone(colour, page):
+    """`colour` (RGB 0-1) lifted in its own tone until it stands off the
+    dark `page`."""
+    lab = _to_oklab(np.array(colour))
+    need = CALM_DARK_PAGE_NEUTRAL if np.hypot(lab[1], lab[2]) <= 0.045 else CALM_DARK_PAGE_COLOUR
+    if _ratio(colour, page) >= need:
+        return None
+    return tuple(_own_tone(np.array(colour), lambda c: _ratio(c, page) >= need, +1))
+
+
+def _off_page(new, q, on, outer, page):
+    """On dark themes: the colours that lie on the page itself (at least
+    CALM_DARK_PAGE_SHARE of their pixels at the drawing's outside), lifted
+    where they would sink into it."""
+    drawn = (q[..., 0] << 16) | (q[..., 1] << 8) | q[..., 2]
+    for key in np.unique(drawn[on & outer]):
+        mask = on & (drawn == key)
+        if (mask & outer).sum() < CALM_DARK_PAGE_SHARE * mask.sum():
+            continue
+        # One drawn colour may show in several tones (edges of two fills).
+        for tone in {tuple(np.round(c, 4)) for c in new[mask]}:
+            lifted = _page_tone(tone, page)
+            if lifted is not None:
+                new[mask & (np.abs(new - np.array(tone)).max(-1) < 1e-3)] = lifted
+    return new
+
+
 def calm(image, mode="light", page=None):
     """The calm look's colours on a finished icon (see above), in place of
     the drawn ones, judged against the theme's `page` (RGB 0-1; default
@@ -1484,6 +1545,14 @@ def calm(image, mode="light", page=None):
         lab[..., 1:] = np.where(rich[..., None], lab[..., 1:] * gain[..., None], lab[..., 1:])
         changed = high | rich
         new = np.where(changed[..., None], _from_oklab(lab), new)
+        # Lines and small marks: never more colour than CALM_DARK_TOP (amber
+        # and red edges glowed at small sizes).
+        lab = _to_oklab(new)
+        chroma = np.hypot(lab[..., 1], lab[..., 2])
+        loud = chroma > CALM_DARK_TOP
+        lab[..., 1:] *= np.where(loud, CALM_DARK_TOP / np.maximum(chroma, 1e-6), 1.0)[..., None]
+        new = np.where(loud[..., None], _from_oklab(lab), new)
+        new = _off_page(new, q, solid & ~halo & (lab[..., 0] > CALM_DARK_HALO_L), outer, page)
     if CALM_KEEP:
         keep = np.zeros((size, size), bool)
         for colour in CALM_KEEP:
@@ -1804,10 +1873,46 @@ def _masked_area(svg, size):
     return _plain_raster(whole, size)[..., 3]
 
 
-def _aa_over(svg, size, image):
+def _aa_over(svg, size, image, mode="light", page=None):
     frags = getattr(AA, "layers", {}).pop(size, None)
     if not frags:
         return image
+    # Halos (HALO_CUT's colour) cut what lies below them, the rest is laid over.
+    group, cut = [], False
+    for frag in frags + [None]:
+        halo = frag is not None and "#fefefe" in frag.lower()
+        if group and (frag is None or halo != cut):
+            image = _aa_layer(svg, size, image, group, cut, mode, page)
+            group = []
+        group.append(frag)
+        cut = halo
+    return image
+
+
+CALM_DARK_GLYPH = 4.3   # contrast of the glyph layer's marks on a dark page
+
+
+def _glyphs_off_page(rgb, oa, under, page):
+    """On dark themes: glyph layer colours (thin strokes, letters) lying
+    mostly on the page itself, lifted in their own tone until they read."""
+    solid = oa > 0.95
+    if not solid.any():
+        solid = oa > 0.5
+    keys = (rgb * 255 + 0.5).astype(np.int32)
+    keys = (keys[..., 0] << 16) | (keys[..., 1] << 8) | keys[..., 2]
+    for key in np.unique(keys[solid]):
+        tone = np.array([key >> 16 & 255, key >> 8 & 255, key & 255], np.float32) / 255
+        mask = (oa > 0) & (np.abs(rgb - tone).max(-1) < 0.05)
+        if not mask.any() or under[mask].mean() > 0.6 or _ratio(tuple(tone), page) >= CALM_DARK_GLYPH:
+            continue
+        lab = _to_oklab(np.array(tone))
+        if lab[0] < CALM_DARK_HALO_L:
+            continue
+        rgb[mask] = _own_tone(np.array(tone), lambda c: _ratio(c, page) >= CALM_DARK_GLYPH, +1)
+    return rgb
+
+
+def _aa_layer(svg, size, image, frags, cut, mode="light", page=None):
     over = _plain_raster(f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
                          f'viewBox="0 0 {size} {size}">{"".join(frags)}</svg>', size)
     rgb, oa = over[..., :3], over[..., 3]
@@ -1817,6 +1922,12 @@ def _aa_over(svg, size, image):
     rgb[(oa > 0) & (light < 0.3) & neutral] = np.array(studio_sharp.INK, np.float32)
     if 'mask="url(#b)"' in svg:
         oa = oa * _masked_area(svg, size)
+    if cut:
+        out = image.copy()
+        out[..., 3] *= 1 - oa
+        return out
+    if mode == "dark" and CALM:
+        rgb = _glyphs_off_page(rgb, oa, image[..., 3], tuple(float(v) for v in (CALM_PAGE[mode] if page is None else page)))
     ia = image[..., 3]
     out_a = oa + ia * (1 - oa)
     out = np.zeros_like(image)

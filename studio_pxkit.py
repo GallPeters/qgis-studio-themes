@@ -328,6 +328,7 @@ def abc_lines(inside, size):
 
 
 DROPPED = []   # pixels a drawing put outside its square (a cut-off mark): must stay empty
+KEEP_LINES = set()   # line colours never lightened inside a body (studio_pxicons._v20_exact)
 HALOS = ("#fefefe",)   # studio_pxicons.HALO: the white ring laid round marks over other shapes
 
 
@@ -501,7 +502,7 @@ class G:
                 rows.setdefault(y, set()).add(x)
             elif col not in HALOS:   # a halo past the edge separates nothing: clipped, not a lost mark
                 DROPPED.append((self.px, x, y, col))
-        if (line and self.px >= LINE_FROM and LINE_STEP and col not in (WHITE, "#fefefe")
+        if (line and self.px >= LINE_FROM and LINE_STEP and col not in (WHITE, "#fefefe") and col not in KEEP_LINES
                 and pix and not getattr(self, "_in_shape", False)):
             fills = [self.under[p] for p in pix if p in self.under]
             if len(fills) >= .7 * len(pix):

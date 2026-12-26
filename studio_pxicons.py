@@ -20,7 +20,7 @@ GREEN, ORANGE, RED, AMBER, YELLOW = "#5fae5a", "#ec7a2e", "#d9534a", "#e3922f", 
 SAGE, PALE_GREEN, WHITE, GREY = "#a7c19a", "#d6e3cd", "#ffffff", "#9aa5b1"
 SEL = "#f2cf63"
 ICONS = {}
-HALO = "#fefefe"   # white; dark themes swap it for HALO_DARK in svg()
+HALO = "#fefefe"   # cut out of the finished icon as a gap (studio_pro.finish_icon)
 DARK_SWAP = {}     # colour -> its replacement on dark themes (svg()); exact strings, used nowhere else
 
 
@@ -1302,7 +1302,6 @@ ZOOM_BLUE = "#1f5ea8"
 STEEL, GEAR_EDGE = "#c6ccd4", "#66717d"
 MAP_GREEN = "#a9cf98"
 LAYER_GREEN = "#7db46c"
-HALO_DARK = "#202327"   # the halo on dark themes: white glared (user)
 
 
 def _tag_at(g, dx=0, dy=0, fill=TAG_FILL, letters=TAG_INK):
@@ -1685,7 +1684,7 @@ def svg(name, px, mode="light"):
     ICONS[name](g)
     s = g.svg()
     if mode == "dark":
-        s = s.replace(LETTER_INK, si.THEME_INK["dark"]).replace(HALO, HALO_DARK)
+        s = s.replace(LETTER_INK, si.THEME_INK["dark"])
         for light, dark in DARK_SWAP.items():
             s = s.replace(light, dark)
     return aa_split(s, px)
@@ -6757,7 +6756,7 @@ CLIP = ("M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5"
 def _r7_clip(g, col=BLUE_L, tf="", halo_=False, scale=1.0):
     w = max(1.5, g.px * .085) * (1 if scale >= 1 else max(.8, scale ** .5))
     if halo_:
-        _r7_stroke_u(g, CLIP, WHITE, w + 2.2, tf=tf)
+        _r7_stroke_u(g, CLIP, HALO, w + 2.2, tf=tf)
     _r7_stroke_u(g, CLIP, col, w, tf=tf)
 
 
@@ -8120,7 +8119,7 @@ def _(g):
                 if d <= w / 2 + 1.0:
                     near.add((x, y))
     g.pixels(near & set(g.steps), HALO)
-    _r7_x(g, cx, cy, r, _w3_c("red", 2), w=w)
+    _r7_x(g, cx, cy, r, _W6_R6, w=w)
 
 
 _V2_BOX, _V2_BOX_LID = "#d8453b", "#a8332b"
@@ -8291,3 +8290,316 @@ def _r7_cloud_arrow(g, down, col):  # noqa: F811 (round 5: the smooth cloud)
 icon("cloud-download")(lambda g: _r7_cloud_arrow(g, True, BLUE))
 icon("cloud-upload")(lambda g: _r7_cloud_arrow(g, False, GREEN))
 # ==== v1.9 round 5 end ====
+
+
+# ==== v2.0 (26.12.2026, user review) ====
+# - Toolbox: the bookmark's red (its own exact red read too saturated).
+# - Hammer: a brown wooden handle (the pale wood read yellow, and at small
+#   sizes on dark themes its edge a glowing amber).
+# - Magnifiers: brighter glass on dark themes and marks (+, -, 1:1, arrows)
+#   in one strong blue, + and - two pixels thick, so they read at 16 px too.
+# - XYZ: the globe and a pyramid of map tiles (a tile service's zoom
+#   levels); it shared the overview map's drawing.
+# - REST: the globe and a server (was the letters API); ArcGIS map and
+#   feature servers: that server with the folded map or the drum, as WMS
+#   and WFS are the globe with them.
+try:
+    from . import studio_pxkit
+except ImportError:  # imported on its own (tools/)
+    import studio_pxkit  # pylint: disable=import-error
+_sharp20 = _pxkit_sp.studio_sharp
+
+
+def _v20_exact(*colours):
+    """Colours shown exactly as written: past the palette, the calm pass
+    and the lightening of lines inside bodies."""
+    for col in colours:
+        v = col[1:].lower()
+        _sharp20.EXACT_COLOURS[v] = "#" + v
+        _pxkit_sp.CALM_KEEP.add(tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)))
+        studio_pxkit.KEEP_LINES.add(col)
+
+
+# ---- toolbox ----------------------------------------------------------------
+_V2_BOX, _V2_BOX_LID = _W6_R6, _w3_c("red", 2)      # read by the toolbox drawing above
+
+
+# ---- hammer -------------------------------------------------------------------
+WOOD_BROWN, WOOD_BROWN_EDGE = "#a9713f", "#87552b"
+WOOD_BROWN_DARK, WOOD_BROWN_EDGE_DARK = "#bf834c", "#a56c38"
+_v20_exact(WOOD_BROWN, WOOD_BROWN_EDGE, WOOD_BROWN_DARK, WOOD_BROWN_EDGE_DARK)
+DARK_SWAP.update({WOOD_BROWN: WOOD_BROWN_DARK, WOOD_BROWN_EDGE: WOOD_BROWN_EDGE_DARK})
+
+
+@icon("tool")
+def _(g):
+    """A hammer: a brown wooden handle from the lower left, a grey head
+    across its top end."""
+    px = g.px
+    L = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    W = g.by({16: 1.5, 20: 2, 24: 2, 28: 2.5, 32: 3})
+    m = L + W
+    cx, cy = px - m, m
+    h = g.by({16: 1.25, 20: 1.5, 24: 2, 28: 2, 32: 2.5})
+    handle = poly_set([(0, px - 2 * h), (2 * h, px), (cx + h, cy + h), (cx - h, cy - h)])
+    handle = {(x, y) for x, y in handle if 0 <= x < px and 0 <= y < px}
+    _v21_px(g, handle, WOOD_BROWN)
+    # Its shaded side (lower right), not an outline: the handle stays wood.
+    shade = {(x, y) for x, y in handle if (x + 1, y) not in handle or (x, y + 1) not in handle}
+    _v21_px(g, shade, WOOD_BROWN_EDGE)
+    head = poly_set([(cx + L + W, cy + L - W), (cx + L - W, cy + L + W), (cx - L - W, cy - L + W), (cx - L + W, cy - L - W)])
+    head = {(x, y) for x, y in head if 0 <= x < px and 0 <= y < px}
+    head = {(x, y) for x, y in head if sum((x + dx, y + dy) in head for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) > 1}
+    g.pixels(head, _W6_S62)
+
+
+# ---- magnifiers -----------------------------------------------------------------
+GLASS_DARK = "#e3edf8"
+DARK_SWAP[GLASS] = GLASS_DARK
+ZOOM_BLUE = "#1a5cad"
+_v20_exact(GLASS_DARK, ZOOM_BLUE)
+
+
+# ---- databases ------------------------------------------------------------------
+# On dark themes a pale blue lid (dimmed like paper, it was grey); and bands
+# only as many as leave three rows between them (with two, the fill between
+# them turned into a muddy line).
+DRUM_LID_DARK = "#c9def5"
+DARK_SWAP[_w2_PLAIN_LID] = DRUM_LID_DARK
+_v20_exact(DRUM_LID_DARK)
+
+
+def _v20_bands(first, last):
+    """Rows of a drum's bands between its lid's edge and its bottom."""
+    span = last - first
+    n = 2 if span / 3 >= 4 else 1
+    return tuple(first + round(span * i / (n + 1)) for i in range(1, n + 1))
+
+
+@icon("database")
+def _(g):
+    """A wide blue cylinder: a lighter oval lid, its bands."""
+    px = g.px
+    H = g.by({16: 5, 20: 6, 24: 7, 28: 8, 32: 9})
+    _w2_drum(g, 1, px - 1, 1, px - 1, 0, H, _w2_DB, _w2_DB_LID, _v20_bands(H, px - 2))
+
+
+ICONS["layers-source"] = ICONS["database"]
+
+
+@icon("web-wfs")
+def _(g):
+    """WFS: the globe and the database icon's blue drum."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    H = max(4, round(s * .36))
+    drum = (_r2_ell(x0, y0, px, y0 + H) | _r2_ell(x0, px - H, px, px)
+            | rect_set(x0, y0 + H // 2, px, px - H // 2))
+    _v19_halo(g, drum)
+    _w2_drum(g, x0, px, y0, px, 0, H, _w2_DB, _w2_DB_LID, _v20_bands(y0 + H - 1, px - 1))
+
+
+def _glass(g):   # noqa: F811 (an even diameter: two-pixel marks sit on its middle)
+    """The zoom glass and its handle; (centre x, centre y, diameter)."""
+    d = g.by({16: 12, 20: 14, 24: 16, 28: 20, 32: 22})
+    X = Y = g.p(1) + d / 2
+    g.shape(disc_set(X, Y, d), GLASS)
+    t = g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5})
+    s0 = int(X + d * .36)
+    n2 = g.p(23) - s0 - t + 1
+    g.pixels({(s0 + i + j, s0 + i) for i in range(n2) for j in range(t)} - disc_set(X, Y, d), SLATE)
+    return X, Y, d
+
+
+def _v20_mark(X, Y, a, w, plus):
+    """A + or - reaching `a` px each way from (X, Y), `w` (even) px thick."""
+    cx, cy, h = int(X), int(Y), w // 2
+    pix = rect_set(cx - a, cy - h, cx + a, cy + h)
+    return pix | rect_set(cx - h, cy - a, cx + h, cy + a) if plus else pix
+
+
+def _v20_zoom(plus):
+    def draw(g):
+        X, Y, d = _glass(g)
+        a, w = g.by({16: (3, 2), 20: (4, 2), 24: (5, 2), 28: (6, 2), 32: (7, 2)})
+        g.pixels(_v20_mark(X, Y, a, w, plus), ZOOM_BLUE)
+    return draw
+
+
+icon("zoom-in")(_v20_zoom(True))
+icon("zoom-out")(_v20_zoom(False))
+
+
+@icon("zoom-native")
+def _(g):
+    """The glass with 1:1, its figures two pixels thick from 20 px."""
+    X, Y, _d = _glass(g)
+    cx, cy = int(X), int(Y)
+    # figure's stem width, half height, gap to the colon
+    w, h, gap = g.by({16: (1, 3, 1), 20: (2, 3, 1), 24: (2, 4, 1), 28: (2, 5, 2), 32: (2, 5, 2)})
+    colon = rect_set(cx - 1, cy - h + 1, cx + 1, cy - h + 3) | rect_set(cx - 1, cy + h - 3, cx + 1, cy + h - 1)
+    if g.px < 24:
+        colon = rect_set(cx - 1, cy - 2, cx + 1, cy - 1) | rect_set(cx - 1, cy + 1, cx + 1, cy + 2)
+    pix = colon
+    for x0 in (cx - 1 - gap - w, cx + 1 + gap + 1):
+        pix |= rect_set(x0, cy - h, x0 + w, cy + h) | rect_set(x0 - 1, cy - h + 1, x0, cy - h + 2)
+    g.pixels(pix, ZOOM_BLUE)
+
+
+def _glass_arrow(g, left):  # noqa: F811 (the even glass: a two-pixel shaft)
+    X, Y, _d = _glass(g)
+    cx, cy = int(X), int(Y)
+    a, n = g.by({16: (4, 3), 20: (5, 4), 24: (6, 4), 28: (7, 5), 32: (8, 6)})
+    # The head: columns one row taller each way per step, a two-pixel tip
+    # on the shaft's two rows.
+    pix = rect_set(cx - a, cy - 1, cx + a, cy + 1)
+    for i in range(n):
+        pix |= rect_set(cx - a + i, cy - 1 - i, cx - a + i + 1, cy + 1 + i)
+    if not left:
+        pix = {(2 * cx - 1 - x, y) for x, y in pix}
+    g.pixels(pix, ZOOM_BLUE)
+
+
+icon("zoom-last")(lambda g: _glass_arrow(g, True))
+icon("zoom-next")(lambda g: _glass_arrow(g, False))
+
+
+def _v20_small_glass(g, X, Y, d, end):
+    """A small glass round (X, Y) with its handle down to pixel `end`."""
+    disc = disc_set(X, Y, d)
+    t = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+    s0 = int(X + d * .36)
+    handle = {(s0 + i + j, s0 + i) for i in range(max(0, end - s0 - t + 1)) for j in range(t)} - disc
+    g.shape(disc, GLASS)
+    g.pixels(handle, SLATE)
+
+
+@icon("zoom-scan")
+def _(g):
+    """Zoom to everything: the glass inside the four corners of the map."""
+    px = g.px
+    n = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    a, b = g.p(1), px - g.p(1)
+    corners = set()
+    for x0, x1 in ((a, a + n), (b - n, b)):
+        corners |= rect_set(x0, a, x1, a + 1) | rect_set(x0, b - 1, x1, b)
+        corners |= rect_set(a, x0, a + 1, x1) | rect_set(b - 1, x0, b, x1)
+    g.pixels(corners, _w5_FRAME)
+    d = g.by({16: 7, 20: 9, 24: 11, 28: 13, 32: 15})
+    X = Y = g.by({16: 7.5, 20: 9.5, 24: 10.5, 28: 12.5, 32: 14.5})
+    _v20_small_glass(g, X, Y, d, b - 2)
+
+
+# ---- services -------------------------------------------------------------------
+def _v20_tiles(g, x0, y0, s):
+    """A pyramid of map tiles (one, two, three across: zoom levels) in the
+    square from (x0, y0), `s` px: the tiles, by row."""
+    rows = 3
+    gap = 1
+    t = (s - gap * (rows - 1)) // rows
+    h = t
+    wide = rows * t + (rows - 1) * gap
+    X0, Y0 = x0 + s - wide, y0 + s - (rows * h + (rows - 1) * gap)
+    tiles = []
+    for r in range(rows):
+        n = r + 1
+        w = n * t + (n - 1) * gap
+        off = (wide - w) // 2
+        tiles.append([rect_set(X0 + off + i * (t + gap), Y0 + r * (h + gap),
+                               X0 + off + i * (t + gap) + t, Y0 + r * (h + gap) + h) for i in range(n)])
+    return tiles
+
+
+@icon("web-xyz")
+def _(g):
+    """XYZ tiles: the globe and a pyramid of map tiles, one a zoom level
+    up, two and three below it."""
+    x0, y0, s = _v19_service(g)
+    tiles = _v20_tiles(g, x0, y0, s)
+    _v19_halo(g, set().union(*(t for row in tiles for t in row)))
+    for row, colour in zip(tiles, V20_TILE_ROWS):
+        for tile in row:
+            g.pixels(tile, colour)
+
+
+V20_TILE_ROWS = (_w3_c("purple", 2), _w3_c("purple", 3), _w3_c("purple", 4))
+
+
+def _v20_server(g, X0, Y0, X1, Y1, units, halo=False):
+    """A server: `units` slate boxes one over the other, each with a green
+    light and a vent line."""
+    H = Y1 - Y0
+    h = (H - (units - 1)) // units
+    Y0 = Y1 - (units * h + units - 1)
+    boxes = [rect_set(X0, Y0 + i * (h + 1), X1, Y0 + i * (h + 1) + h) for i in range(units)]
+    if halo:
+        _v19_halo(g, set().union(*boxes))
+    lamp = 1 if h < 5 else 2
+    for i, box in enumerate(boxes):
+        g.pixels(box, V20_SERVER)
+        y = Y0 + i * (h + 1) + (h - lamp) // 2
+        g.pixels(rect_set(X1 - 1 - lamp - (h >= 5), y, X1 - 1 - (h >= 5), y + lamp), V20_LAMP)
+        g.pixels(rect_set(X0 + 1 + (h >= 5), y, X0 + 1 + (h >= 5) + max(2, (X1 - X0) // 2 - 2), y + lamp), V20_VENT)
+    return set().union(*boxes)
+
+
+V20_SERVER, V20_VENT, V20_LAMP = "#5d6c7e", "#c3ccd6", "#7bd66b"
+V20_SERVER_DARK = "#8896a8"
+V20_VENT_DARK = "#e8edf2"
+V20_LAMP_DARK = "#8bf07a"
+_v20_exact(V20_SERVER, V20_VENT, V20_LAMP, V20_SERVER_DARK, V20_VENT_DARK, V20_LAMP_DARK)
+DARK_SWAP.update({V20_SERVER: V20_SERVER_DARK, V20_VENT: V20_VENT_DARK, V20_LAMP: V20_LAMP_DARK})
+
+
+@icon("web-rest")
+def _(g):
+    """REST services: the globe and the server that answers."""
+    x0, y0, s = _v19_service(g)
+    px = g.px
+    _v20_server(g, x0, y0, px, px, 3, halo=True)
+
+
+def _v20_host(g):
+    """The server (upper left) an ArcGIS service runs on, and the square of
+    the service's element (lower right)."""
+    px = g.px
+    D = round(px * .8)
+    _v20_server(g, 0, 0, D, D, 3)
+    s = round(px * V21_SERVICE_SHARE)
+    return px - s, px - s, s
+
+
+def _v20_on_host(name):
+    """A web-* drawing with the server in the globe's place."""
+    draw = ICONS[name]
+
+    def drawn(g):
+        global _v19_service  # pylint: disable=global-statement
+        own, _v19_service = _v19_service, _v20_host
+        try:
+            draw(g)
+        finally:
+            _v19_service = own
+    return drawn
+
+
+@icon("zoom-pan")
+def _(g):
+    """Zoom to a bookmark: the small glass between four arrowheads."""
+    px = g.px
+    c = px // 2
+    n = g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    a = g.p(1)
+    heads = set()
+    for i in range(n):
+        row = rect_set(c - 1 - i, a + i, c + 1 + i, a + i + 1)
+        heads |= row | {(x, px - 1 - y) for x, y in row} | {(y, x) for x, y in row} | {(px - 1 - y, x) for x, y in row}
+    g.pixels(heads, _w5_FRAME)
+    d = g.by({16: 6, 20: 8, 24: 10, 28: 12, 32: 14})
+    X = Y = c - (1 if px >= 20 else 0)
+    _v20_small_glass(g, X, Y, d, X + d // 2 + g.by({16: 3, 20: 3, 24: 4, 28: 4, 32: 5}))
+
+
+icon("web-ams")(_v20_on_host("web-wms"))
+icon("web-afs")(_v20_on_host("web-wfs"))
+# ==== v2.0 end ====
