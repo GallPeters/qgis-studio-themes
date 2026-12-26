@@ -171,11 +171,12 @@ SHORT_NAMES = {
     "mReportToolbar": "RPRT",
 }
 SHORT_LENGTH = 4
-# Words left out when a short name is made from a title: English ones, and
-# French ones (titles and group names are in QGIS's language).
+# Words left out when a short name is made from a title: English, French and
+# Spanish ones (titles and group names are in QGIS's language).
 GENERIC_WORDS = {
     "toolbar", "tools", "tool", "plugin",
-    "outils", "outil", "extensions", "extension", "et", "des", "du",
+    "outils", "outil", "extensions", "extension", "et", "de", "des", "du", "la",
+    "barra", "herramientas", "herramienta", "complementos", "complemento", "y", "del",
 }
 
 # Vertical toolbars: three-letter names across the top of the handle.
