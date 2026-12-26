@@ -879,7 +879,10 @@ def build_theme(folder, target, shared_stamp, active, extra_tokens=None,
             folders.add(path.parent)
         if spec not in svgs:
             svgs[spec] = drawing(spec, "normal")
-            for state in ("disabled", "selected"):
+            # The other states' files only serve the icons shown before there
+            # are any masks (IconSwapper._icon): with them, two thirds fewer
+            # files to write.
+            for state in ("disabled", "selected") if finished is None else ():
                 state_file = icons / state / f"{spec}.svg"
                 if state_file.parent not in folders:
                     state_file.parent.mkdir(parents=True, exist_ok=True)
