@@ -79,6 +79,8 @@ from qgis.PyQt.QtWidgets import (
     QToolBar, QToolButton, QWidget,
 )
 
+from .studio_i18n import ABBREVIATION, SHORT_NAME, tr
+
 PROPERTY = "studioLabel"
 # The room a strip mode takes (px): above the buttons ("top"), below them
 # ("bottom") or the taller handle ("handle"); the stylesheet has a rule per
@@ -138,7 +140,8 @@ SHORT_TITLES = {
 
 # Short names (up to four letters), by object name: QGIS's own toolbars,
 # in the main window and the layout designer. Others, such as plugin
-# toolbars, get one made from their title (short_candidates).
+# toolbars, get one made from their title (short_candidates). In English,
+# translated by own_short_name().
 SHORT_NAMES = {
     "mFileToolBar": "PROJ",
     "mLayerToolBar": "LAYR",
@@ -173,7 +176,7 @@ GENERIC_WORDS = {"toolbar", "tools", "tool", "plugin"}
 
 # Vertical toolbars: three-letter names across the top of the handle.
 # Others, such as plugin toolbars, get the first three letters of their
-# title.
+# title. In English, translated by abbreviation().
 ABBREVIATIONS = {
     "mFileToolBar": "PRJ",
     "mLayerToolBar": "LYR",
@@ -305,10 +308,17 @@ def short_candidates(text):
     return list(dict.fromkeys(c for c in candidates if c))
 
 
+def own_short_name(toolbar):
+    """The short name of one of QGIS's own toolbars, translated; None for
+    any other toolbar."""
+    known = SHORT_NAMES.get(toolbar.objectName())
+    return tr(known, SHORT_NAME) if known else None
+
+
 def abbreviation(toolbar):
     known = ABBREVIATIONS.get(toolbar.objectName())
     if known:
-        return known
+        return tr(known, ABBREVIATION)
     words = [w for w in toolbar.windowTitle().replace("&", "").split() if w.lower() != "toolbar"]
     return words[0][:NAME_LENGTH].upper() if words else ""
 
@@ -929,13 +939,13 @@ class ToolbarLabels(QObject):
         name = self._shorts.get(toolbar)
         if name is not None:
             return name
-        name = SHORT_NAMES.get(toolbar.objectName())
+        name = own_short_name(toolbar)
         if name is None:
             window = toolbar.parentWidget()
             taken = set()
             for other in self._labels:
                 if other is not toolbar and not sip.isdeleted(other) and other.parentWidget() is window:
-                    taken.add(self._shorts.get(other) or SHORT_NAMES.get(other.objectName()))
+                    taken.add(self._shorts.get(other) or own_short_name(other))
             candidates = short_candidates(toolbar.windowTitle())
             name = next((c for c in candidates if c not in taken), candidates[0] if candidates else "")
         self._shorts[toolbar] = name

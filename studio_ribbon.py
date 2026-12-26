@@ -47,6 +47,7 @@ from qgis.PyQt.QtWidgets import (
 
 from . import studio_toolbars
 from .studio_events import menu_of
+from .studio_i18n import BUTTON, GROUP, TAB, tr
 
 HOST_NAME = "studioRibbonHost"
 # The tab shown, whether the ribbon is collapsed to its tabs, and the
@@ -382,6 +383,9 @@ TABS = (
         ("More", (("menu", ("mHelpMenu",)),), (), LABELS),
     )),
 )
+# The tabs' and groups' names stay in English here: the code compares them
+# (PLUGIN_TAB) and QGIS's settings keep the tab shown by its name
+# (TAB_SETTING), whatever the language. They are translated where shown.
 # The tab shown when none was chosen yet.
 DEFAULT_TAB = "Home"
 # Milliseconds before the tab shown is saved, after the last click.
@@ -437,7 +441,7 @@ CORNER_TOOLBAR = "mHelpToolBar"
 
 # Shorter labels than the actions' own (tooltips keep the full text), by
 # objectName; for QGIS's tool buttons, the group's name for whichever tool
-# is chosen.
+# is chosen. In English, translated by own_label().
 LABELS_BY_NAME = {
     "mActionNewProject": "New", "mActionOpenProject": "Open", "mActionSaveProject": "Save",
     "mActionNewPrintLayout": "New Layout", "mActionShowLayoutManager": "Layouts",
@@ -522,6 +526,13 @@ LABELS_BY_NAME = {
 # Widgets QGIS puts on toolbars that the ribbon leaves out: the snapping
 # widget's own container (its buttons and fields are on the ribbon).
 SKIPPED_WIDGETS = ("QgsSnappingWidget",)
+
+
+def own_label(name):
+    """The shorter label of the action or menu called `name`, translated;
+    None without one."""
+    label = LABELS_BY_NAME.get(name)
+    return tr(label, BUTTON) if label else None
 
 
 def clean(text):
@@ -754,7 +765,7 @@ class Ribbon(QWidget):
         self.collapse.setAutoRaise(True)
         self.collapse.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.collapse.setCheckable(True)
-        self.collapse.setToolTip("Collapse the ribbon to its tabs (double-click a tab)")
+        self.collapse.setToolTip(tr("Collapse the ribbon to its tabs (double-click a tab)"))
         self.collapse.toggled.connect(self.set_collapsed)
         buttons.addWidget(self.collapse)
         top.addLayout(buttons)
@@ -782,7 +793,7 @@ class Ribbon(QWidget):
             arrow.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             arrow.setAutoRepeat(True)
             arrow.setAutoRepeatInterval(SCROLL_REPEAT)
-            arrow.setToolTip("More commands")
+            arrow.setToolTip(tr("More commands"))
             arrow.clicked.connect(lambda _checked=False, step=step: self._scroll_by(step))
             arrow.hide()
             self._arrows[side] = arrow
@@ -1161,11 +1172,11 @@ class StudioRibbon(QObject):
         corner_layout.setContentsMargins(0, 0, 0, 0)
         corner_layout.setSpacing(2)
         self._watch_menus()
-        self._ribbon = Ribbon([title for title, _groups in TABS], self._build_page, self._corner)
+        self._ribbon = Ribbon([tr(title, TAB) for title, _groups in TABS], self._build_page, self._corner)
         self._ribbon.set_density(self._density)
         self._ribbon.page_height = page_height(self._caption_font, self._caption_position)
         self._fill_corner()
-        host = self._host = QToolBar("Ribbon", window)
+        host = self._host = QToolBar(tr("Ribbon"), window)
         host.setObjectName(HOST_NAME)
         host.setMovable(False)
         host.setFloatable(False)
@@ -1414,8 +1425,10 @@ class StudioRibbon(QObject):
         # actions unnamed (issue #10).
         self._on_toolbars = {sip.unwrapinstance(a) for t in all_toolbars for a in t.actions() if not a.isSeparator()}
         seen = set()
-        for group in groups:
-            widget = self._group(content, group, toolbars, seen)
+        for name, *rest in groups:
+            # Translated here, not in _group(): the groups below are named
+            # after plugins' toolbars, whose titles are not ours.
+            widget = self._group(content, (tr(name, GROUP), *rest), toolbars, seen)
             if widget is not None:
                 layout.addWidget(widget)
         if title == PLUGIN_TAB:
@@ -1423,7 +1436,7 @@ class StudioRibbon(QObject):
                 name = toolbar.objectName()
                 if name in self._tab_of or name == CORNER_TOOLBAR:
                     continue
-                spec = (toolbar.windowTitle() or name or "Plugin", ((toolbar, None),), (), AUTO)
+                spec = (toolbar.windowTitle() or name or tr("Plugin", GROUP), ((toolbar, None),), (), AUTO)
                 widget = self._group(content, spec, toolbars, seen)
                 if widget is not None:
                     layout.addWidget(widget)
@@ -1431,7 +1444,7 @@ class StudioRibbon(QObject):
             extra = [] if menu_bar is None else [
                 a for a in menu_bar.actions()
                 if menu_of(a) is not None and menu_of(a).objectName() not in self._menu_tabs]
-            widget = self._group(content, ("Menus", (("actions", extra),), (), LABELS), toolbars, seen)
+            widget = self._group(content, (tr("Menus", GROUP), (("actions", extra),), (), LABELS), toolbars, seen)
             if widget is not None:
                 layout.addWidget(widget)
         layout.addStretch(1)
@@ -1651,7 +1664,7 @@ class StudioRibbon(QObject):
             self._give_icon(button, action, kind)
         elif self._icons is not None:
             self._icons.swap_action(action)
-        self._style(button, kind, LABELS_BY_NAME.get(_key(action)) or clean(action.text()))
+        self._style(button, kind, own_label(_key(action)) or clean(action.text()))
         return button
 
     def _all_on_toolbars(self, action):
@@ -1735,7 +1748,7 @@ class StudioRibbon(QObject):
             QTimer.singleShot(0, button.sync)
 
         button.triggered.connect(chosen)
-        label = LABELS_BY_NAME.get(action.objectName()) or clean(default.text() if default else source.toolTip())
+        label = own_label(action.objectName()) or clean(default.text() if default else source.toolTip())
         self._style(button, kind, label)
         return button
 
