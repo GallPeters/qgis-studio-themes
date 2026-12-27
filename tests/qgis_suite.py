@@ -11,10 +11,13 @@ import time
 import traceback
 import unittest
 
-from qgis.core import Qgis, QgsApplication, QgsProject
+from qgis.core import (
+    Qgis, QgsApplication, QgsCategorizedSymbolRenderer, QgsProject, QgsRasterLayer, QgsRendererCategory, QgsSymbol,
+    QgsVectorLayer,
+)
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
 from qgis.PyQt.QtGui import QPalette
-from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QTreeView
+from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QTreeView, QTreeWidgetItemIterator
 from qgis.utils import iface, loadPlugin, plugins, reloadPlugin, startPlugin, unloadPlugin
 
 PLUGIN = "qgis_studio_themes"
@@ -106,6 +109,48 @@ class PluginTest(unittest.TestCase):
         self.assertFalse(self.plugin.ribbon_shown())
         original = self.plugin._original_palette  # pylint: disable=protected-access
         self.assertEqual(QApplication.palette().window().color(), original.window().color())
+
+    def test_list_by_data_source(self):
+        project = QgsProject.instance()
+        # A tile service with a password in its address (never contacted:
+        # nothing listens there) and a layer with two legend entries.
+        web = QgsRasterLayer("type=xyz&url=http://someone:s3cret@127.0.0.1:9/{z}/{x}/{y}.png", "tiles", "wms")
+        points = QgsVectorLayer("Point?field=kind:string", "points", "memory")
+        points.setRenderer(QgsCategorizedSymbolRenderer("kind", [
+            QgsRendererCategory(value, QgsSymbol.defaultSymbol(points.geometryType()), value)
+            for value in ("a", "b")]))
+        self.assertTrue(web.isValid() and points.isValid())
+        project.addMapLayers([web, points])
+        panel = self.plugin._layers  # pylint: disable=protected-access
+        try:
+            panel._action.setChecked(True)  # pylint: disable=protected-access
+            wait(1)
+            tree = panel._tree  # pylint: disable=protected-access
+
+            def items():
+                walk = QTreeWidgetItemIterator(tree)
+                while walk.value() is not None:
+                    yield walk.value()
+                    walk += 1
+
+            shown = [text for item in items() for text in (item.text(0), item.toolTip(0))]
+            self.assertIn("127.0.0.1:9", " ".join(shown))
+            self.assertNotIn("s3cret", " ".join(shown))
+
+            def layer_item():
+                return next(item for item in items() if item.text(0) == "points")
+
+            self.assertEqual(layer_item().childCount(), 2)
+            self.assertFalse(layer_item().child(0).icon(0).isNull(), "legend symbol missing")
+            layer_item().setExpanded(True)
+            points.setName("renamed")
+            wait(1)
+            points.setName("points")
+            wait(1)
+            self.assertTrue(layer_item().isExpanded(), "legend closed by the update")
+        finally:
+            panel._action.setChecked(False)  # pylint: disable=protected-access
+            project.removeAllMapLayers()
 
     def assert_trees_readable(self, when):
         """The Browser and Layers panels without focus (Qt's "inactive"

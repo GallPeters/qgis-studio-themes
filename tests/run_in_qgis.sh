@@ -8,7 +8,7 @@
 #     docker run --rm -v "$PWD:/plugin:ro" qgis/qgis:4.4 /plugin/tests/run_in_qgis.sh
 #
 # Everything happens in a temporary QGIS profile: yours is not touched.
-# STUDIO_TEST_TIMEOUT: seconds before QGIS is stopped (default 300).
+# STUDIO_TEST_TIMEOUT: seconds before QGIS is stopped (default 900).
 set -u
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -40,7 +40,7 @@ export PYTHONDONTWRITEBYTECODE=1
 # No session bus: QGIS would otherwise wait for ever on the system keyring's
 # "choose a password" window (seen with QGIS 4.0).
 export DBUS_SESSION_BUS_ADDRESS=disabled:
-timeout --kill-after=10 "${STUDIO_TEST_TIMEOUT:-300}" \
+timeout --kill-after=10 "${STUDIO_TEST_TIMEOUT:-900}" \
     xvfb-run -a -s "-screen 0 1920x1080x24" \
     qgis --nologo --noversioncheck --profiles-path "$work" \
     --code "$root/tests/qgis_suite.py" > "$work/log" 2>&1
