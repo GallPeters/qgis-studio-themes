@@ -1,0 +1,21 @@
+# Linter settings (https://docs.astral.sh/ruff). Only rules that point at
+# real mistakes, not at style: the code keeps its own formatting.
+target-version = "py312"
+
+[lint]
+select = [
+    "E9",  # syntax errors
+    "F",   # pyflakes: undefined names, unused imports, repeated keys...
+]
+
+[lint.per-file-ignores]
+# Leftovers of the generated drawings, without effect on the icons. Remove a
+# line here once its file is cleaned up, so that new ones are reported.
+"studio_icons.py" = ["F541", "F601", "F841"]
+"studio_pxicons.py" = ["F841"]
+"studio_sharp.py" = ["F841"]
+# `app` keeps the QApplication alive while the script draws.
+"tools/icon_contrast.py" = ["F841"]
+"tools/icon_sheet.py" = ["F841"]
+# Imports left when the settings window was removed (v2.0).
+"qgis_studio_themes.py" = ["F401"]
