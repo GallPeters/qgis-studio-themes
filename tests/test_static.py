@@ -79,6 +79,24 @@ class ThemesTest(unittest.TestCase):
         # A token missing from one theme only shows when that theme is used.
         self.assertEqual(len({frozenset(found) for found in names.values()}), 1)
 
+    def test_hint_text_is_readable(self):
+        # WCAG's 4.5:1 for text, on the fields' background.
+        tokens = load("studio_tokens")
+        shared = (THEMES_DIR / "base.qss").read_text(encoding="utf-8")
+
+        def luminance(value):
+            channels = [c / 255 for c in tokens.parse_color(value)[:3]]
+            red, green, blue = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+        for folder in theme_folders().values():
+            with self.subTest(theme=folder):
+                own = (THEMES_DIR / folder / "variables.qss").read_text(encoding="utf-8")
+                found = tokens.resolve_tokens(tokens.parse_tokens(shared, own))
+                light, dark = sorted((luminance(found["@text_placeholder"]), luminance(found["@bg_base"])),
+                                     reverse=True)
+                self.assertGreaterEqual((light + 0.05) / (dark + 0.05), 4.5)
+
     def test_icons_of_the_stylesheet_exist(self):
         # The themes' build copies themes/icons to icons/studio.
         sheet = (THEMES_DIR / "style.qss").read_text(encoding="utf-8")

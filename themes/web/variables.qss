@@ -139,7 +139,7 @@
 @text_disabled:          #577089;
 @text_light:             #c8d8e8;
 @text_header:            #b8cede;
-@text_placeholder:       #506c88;
+@text_placeholder:       #69829B;
 @text_dark:              #07111e;
 
 
