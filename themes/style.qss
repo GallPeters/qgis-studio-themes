@@ -654,10 +654,10 @@ QToolButton#studioRibbonScroll[side="right"] {
     border-left: 1px solid @line;
 }
 QToolButton#studioRibbonScroll:hover {
-    background-color: mix(@ribbon_page, @text, 0.09);
+    background-color: @ribbon_arrow_hover;
 }
 QToolButton#studioRibbonScroll:pressed {
-    background-color: mix(@ribbon_page, @text, 0.14);
+    background-color: @ribbon_arrow_pressed;
 }
 QToolButton#studioRibbonCollapse {
     qproperty-icon: url();

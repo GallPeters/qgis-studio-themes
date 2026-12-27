@@ -97,6 +97,13 @@ class ThemesTest(unittest.TestCase):
                                      reverse=True)
                 self.assertGreaterEqual((light + 0.05) / (dark + 0.05), 4.5)
 
+    def test_no_colour_function_in_the_stylesheet(self):
+        # mix() and alpha() are only computed in token definitions: left in
+        # style.qss, Qt ignores the rule (a see-through ribbon arrow).
+        sheet = (THEMES_DIR / "style.qss").read_text(encoding="utf-8")
+        sheet = re.sub(r"/\*.*?\*/", "", sheet, flags=re.S)
+        self.assertEqual(re.findall(r"\b(?:mix|alpha)\([^)]*\)", sheet), [])
+
     def test_icons_of_the_stylesheet_exist(self):
         # The themes' build copies themes/icons to icons/studio.
         sheet = (THEMES_DIR / "style.qss").read_text(encoding="utf-8")
