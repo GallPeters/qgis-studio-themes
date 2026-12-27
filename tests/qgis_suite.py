@@ -167,6 +167,13 @@ class PluginTest(unittest.TestCase):
             self.use(DEFAULT_THEME)
         self.assertEqual(connections(), before)
 
+    def test_layer_search_ends_with_the_project(self):
+        search = self.plugin._layers._search  # pylint: disable=protected-access
+        search.setText("nothing matches this")
+        QgsProject.instance().clear()
+        wait()
+        self.assertEqual(search.text(), "")
+
     def assert_trees_readable(self, when):
         """The Browser and Layers panels without focus (Qt's "inactive"
         colours) must show the same text colour as with it."""

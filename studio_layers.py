@@ -209,6 +209,9 @@ class LayersPanel:
         self._merge_filters(toolbar)
         self._theme_icons()
         self._regular_names(view)
+        # A new or another project starts without a search: the filter would
+        # hide its layers, which would seem missing.
+        QgsProject.instance().cleared.connect(search.clear)
 
     def _merge_filters(self, toolbar):
         """Filter Legend by Expression (QGIS's QgsLegendFilterButton) as an
@@ -491,6 +494,10 @@ class LayersPanel:
         if self._search is not None and not sip.isdeleted(self._search):
             # QGIS shows no layer search: its filter goes with the field.
             self._search.clear()
+            try:
+                QgsProject.instance().cleared.disconnect(self._search.clear)
+            except (TypeError, RuntimeError):
+                pass
         for widget in (self._top, self._tree):
             if widget is not None and not sip.isdeleted(widget):
                 widget.hide()
