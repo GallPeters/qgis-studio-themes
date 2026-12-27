@@ -13,8 +13,9 @@ import unittest
 
 from qgis.core import Qgis, QgsApplication, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
-from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox
-from qgis.utils import iface, plugins, reloadPlugin
+from qgis.PyQt.QtGui import QPalette
+from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QTreeView
+from qgis.utils import iface, loadPlugin, plugins, reloadPlugin, startPlugin, unloadPlugin
 
 PLUGIN = "qgis_studio_themes"
 DEFAULT_THEME = "default"
@@ -105,6 +106,37 @@ class PluginTest(unittest.TestCase):
         self.assertFalse(self.plugin.ribbon_shown())
         original = self.plugin._original_palette  # pylint: disable=protected-access
         self.assertEqual(QApplication.palette().window().color(), original.window().color())
+
+    def assert_trees_readable(self, when):
+        """The Browser and Layers panels without focus (Qt's "inactive"
+        colours) must show the same text colour as with it."""
+        role, group = QPalette.ColorRole.Text, QPalette.ColorGroup
+        trees = [view for view in iface.mainWindow().findChildren(QTreeView)
+                 if view.inherits("QgsBrowserTreeView") or view.inherits("QgsLayerTreeView")]
+        self.assertGreaterEqual(len(trees), 2)
+        for view in trees:
+            with self.subTest(when=when, view=view.metaObject().className()):
+                palette = view.palette()
+                self.assertEqual(palette.color(group.Inactive, role).name(),
+                                 palette.color(group.Active, role).name())
+
+    def test_text_follows_the_theme(self):
+        # Light to dark, dark to light, and both ways with QGIS's own.
+        for theme in ("Studio Premium Dark", "Studio Pro Light", "Studio Web Dark", DEFAULT_THEME,
+                      "Studio Orange Dark"):
+            self.use(theme)
+            self.assert_trees_readable(theme)
+
+    def test_text_is_restored_when_the_plugin_is_turned_off(self):
+        self.use("Studio Premium Dark")
+        unloadPlugin(PLUGIN)
+        try:
+            wait(1)
+            self.assert_trees_readable("plugin off")
+        finally:
+            loadPlugin(PLUGIN)
+            startPlugin(PLUGIN)
+            self.assertTrue(wait_for(lambda: self.plugin.ribbon_shown()))
 
     def test_plugin_reloads(self):
         before = self.plugin

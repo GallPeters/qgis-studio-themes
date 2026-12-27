@@ -988,6 +988,25 @@ def make_palette(tokens):
     return palette
 
 
+def repolish(palette):
+    """Give every widget the colours of the theme just chosen. Widgets styled
+    under the previous one (the Browser and Layers trees among them) otherwise
+    keep its text colour for windows without focus: dark on dark, or light on
+    light. Only a change of stylesheet clears it: the theme's own is set
+    again; without one (QGIS's default theme) a rule matching nothing stands
+    in while `palette` is handed down."""
+    app = QApplication.instance()
+    sheet = app.styleSheet()
+    if sheet:
+        app.setStyleSheet("")
+        app.setStyleSheet(sheet)
+        return
+    app.setStyleSheet("QWidget#studioNone {}")
+    app.setPalette(palette)
+    app.setStyleSheet("")
+    app.setPalette(palette)
+
+
 class _IconDelegate(QStyledItemDelegate):
     """Draws a view's rows with the theme's icons, for views whose model
     cannot be edited: the Processing Toolbox, whose icons come from QGIS's
@@ -3382,6 +3401,10 @@ class QgisStudioThemesPlugin:
                 self._prepare(theme)
             app.setStyleSheet(sheet)
             self._select_style(theme)
+            # Switched while running (not at QGIS's start, where nothing was
+            # styled before): once QGIS is done with the switch.
+            if self.iface.mainWindow().isVisible():
+                QTimer.singleShot(0, self._repolish)
         self._active = theme
         set_popup_shadows(False)
         name = studio[theme][0]
@@ -3641,6 +3664,11 @@ class QgisStudioThemesPlugin:
         if item is not None and hasattr(item, "getStyleSheet"):
             bar.setStyleSheet(item.getStyleSheet())
         QTimer.singleShot(0, self._recolor_status_message)
+        QTimer.singleShot(0, self._repolish)
+
+    def _repolish(self):
+        """See repolish(); the palette is the one of the theme shown now."""
+        repolish(make_palette(self._tokens) if self._active is not None else self._original_palette)
 
     def _recolor_status_message(self):
         """QGIS writes the palette's text colour into the status bar
