@@ -152,6 +152,21 @@ class PluginTest(unittest.TestCase):
             panel._action.setChecked(False)  # pylint: disable=protected-access
             project.removeAllMapLayers()
 
+    def test_size_connections_are_dropped(self):
+        def connections():
+            found = []
+            for widget in iface.mainWindow().findChildren(QTreeView):
+                if widget.inherits("QgsBrowserTreeView") or widget.inherits("QgsLayerTreeView"):
+                    found.append(widget.receivers(widget.iconSizeChanged))
+            return found
+
+        self.use(DEFAULT_THEME)
+        before = connections()
+        for _turn in range(3):
+            self.use("Studio Pro Light")
+            self.use(DEFAULT_THEME)
+        self.assertEqual(connections(), before)
+
     def assert_trees_readable(self, when):
         """The Browser and Layers panels without focus (Qt's "inactive"
         colours) must show the same text colour as with it."""

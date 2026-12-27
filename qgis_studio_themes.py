@@ -1222,6 +1222,9 @@ class IconSwapper(QObject):
         # their own: {id: (widget, QSize)}.
         self._trees = {}
         self._panel_bars = {}
+        # The iconSizeChanged connections of _watch_size, disconnected with
+        # the theme: {id: (widget, slot)}.
+        self._size_watches = {}
         # Panel search fields given a magnifier (_panel_search): {id: (field,)}.
         self._searches = {}
         # Trees whose row-wide focus frame is turned off (see _row_focus),
@@ -1542,7 +1545,10 @@ class IconSwapper(QObject):
         def again():
             if not sip.isdeleted(widget) and getattr(self, registry).get(id(widget), (None,))[0] is widget:
                 apply(widget)
-        signal.connect(lambda *_args: QTimer.singleShot(0, again))
+        def changed(*_args):
+            QTimer.singleShot(0, again)
+        signal.connect(changed)
+        self._size_watches[id(widget)] = (widget, changed)
 
     def _panel_search(self, field):
         """A panel's search field (Processing Toolbox, Browser filter...)
@@ -1653,7 +1659,7 @@ class IconSwapper(QObject):
         self._watched = {action: recheck for action, recheck in self._watched.items() if alive(action)}
         self._pickers = {key: edit for key, edit in self._pickers.items() if alive(edit)}
         for table in (self._stacks, self._menus, self._models, self._delegates, self._collapsibles, self._page_lists,
-                      self._row_focus, self._rooms, self._relaxed, self._trees, self._panel_bars,
+                      self._row_focus, self._rooms, self._relaxed, self._trees, self._panel_bars, self._size_watches,
                       self._searches):
             for key in [key for key, entry in table.items() if not alive(entry[0])]:
                 del table[key]
@@ -2882,6 +2888,12 @@ class IconSwapper(QObject):
                     widget.setMaximumWidth(maximum)
         self._page_lists = {}
         self._rails = {}
+        # Before the sizes below change, and so that no connection outlives
+        # the theme (it would keep this swapper alive).
+        for widget, changed in self._size_watches.values():
+            if not sip.isdeleted(widget):
+                widget.iconSizeChanged.disconnect(changed)
+        self._size_watches = {}
         for view, size in self._trees.values():
             if not sip.isdeleted(view):
                 view.setIconSize(size)
