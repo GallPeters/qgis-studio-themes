@@ -13,8 +13,8 @@ import unittest
 
 from qgis.core import Qgis, QgsApplication, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QTimer
-from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication
-from qgis.utils import plugins, reloadPlugin
+from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox
+from qgis.utils import iface, plugins, reloadPlugin
 
 PLUGIN = "qgis_studio_themes"
 DEFAULT_THEME = "default"
@@ -113,13 +113,10 @@ class PluginTest(unittest.TestCase):
         self.assertIsNot(self.plugin, before)
         self.assertTrue(wait_for(self.plugin.ribbon_shown))
 
-    # Run first ("0"): the defect below may strike in any earlier test.
-    #
-    # Known defect: the ribbon loses the snapping fields once their
-    # visibility changes (StudioRibbon._give_back). The day it is fixed this
-    # test is reported as an "unexpected success": remove the decorator then.
-    @unittest.expectedFailure
-    def test_0_snapping_fields_come_back(self):
+    # The widgets the ribbon borrows from toolbars must survive being given
+    # back: when their action is hidden then shown again (the snapping fields
+    # in advanced configuration), and when the ribbon goes.
+    def test_snapping_fields_come_back(self):
         ribbon = self.plugin._ribbon._ribbon  # pylint: disable=protected-access
         names = [name for name, _title in self.plugin._ribbon.tab_entries()]  # pylint: disable=protected-access
         ribbon.tabs.setCurrentIndex(names.index("Edit"))
@@ -139,6 +136,39 @@ class PluginTest(unittest.TestCase):
             QgsProject.instance().setSnappingConfig(config)
             wait(1)
         self.assertEqual(len(fields()), before)
+
+    def test_toolbars_get_their_widgets_back(self):
+        # A toolbar as another plugin adds it, with a widget between buttons.
+        bar = iface.addToolBar("Studio test")
+        bar.setObjectName("studioTestToolbar")
+        first = bar.addAction("first")
+        combo = QComboBox()
+        combo.addItem("a choice long enough to take room")
+        middle = bar.addWidget(combo)
+        last = bar.addAction("last")
+        try:
+            ribbon = self.plugin._ribbon._ribbon  # pylint: disable=protected-access
+            names = [name for name, _title in self.plugin._ribbon.tab_entries()]  # pylint: disable=protected-access
+            ribbon.tabs.setCurrentIndex(names.index("Plugins"))
+            self.assertTrue(wait_for(lambda: ribbon.isAncestorOf(combo)), "not borrowed")
+            # Each change of visibility builds the page again.
+            for visible in (False, True, False, True):
+                middle.setVisible(visible)
+                wait()
+            self.assertTrue(ribbon.isAncestorOf(combo), "lost by the ribbon")
+            self.use(DEFAULT_THEME)
+            self.assertEqual(bar.actions(), [first, middle, last])
+            self.assertIs(bar.widgetForAction(middle), combo)
+            bar.show()
+            wait()
+            # Between its neighbours again, not lying over them.
+            left, right = bar.widgetForAction(first).geometry(), bar.widgetForAction(last).geometry()
+            self.assertFalse(combo.geometry().intersects(left))
+            self.assertFalse(combo.geometry().intersects(right))
+            self.assertTrue(combo.isVisible())
+        finally:
+            iface.mainWindow().removeToolBar(bar)
+            bar.deleteLater()
 
 
 def run():
