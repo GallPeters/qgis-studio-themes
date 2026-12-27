@@ -1120,6 +1120,8 @@ class StudioRibbon(QObject):
         self._on_toolbars = set()   # every toolbar action (see _build_page)
         # Widgets borrowed from toolbars: [(widget, toolbar, action)].
         self._borrowed = []
+        # True while _reinsert takes a toolbar's action out and back in.
+        self._reinserting = False
         # Action visibility as last seen, by C++ object (ActionChanged is
         # frequent; only a visibility change changes a page). Python ids
         # are no keys: QGIS's objects get a new wrapper on each access.
@@ -1500,6 +1502,8 @@ class StudioRibbon(QObject):
             toolbar.hide()
 
     def _toolbar_event(self, watched, event):
+        if self._reinserting:
+            return
         if event.type() == QEvent.Type.ActionChanged:
             action = event.action()
             visible = action.isVisible()
@@ -1943,10 +1947,28 @@ class StudioRibbon(QObject):
             widget.setParent(toolbar)
             widget.setMinimumHeight(0)
             widget.setMaximumHeight(16777215)
-            widget.setVisible(action.isVisible())
-            if toolbar.layout() is not None:
-                toolbar.layout().invalidate()
+            self._reinsert(toolbar, action)
         self._borrowed = keep
+
+    def _reinsert(self, toolbar, action):
+        """Put a borrowed widget back in its toolbar's layout. Reparenting it
+        is not enough: Qt dropped its layout item when it left, so the widget
+        would float over the buttons and widgetForAction() would return None
+        (the next page built would then miss it). Removing the action and
+        inserting it at the same place makes QToolBar create the item again;
+        the action itself, which its owner keeps, does not change."""
+        actions = toolbar.actions()
+        if sip.isdeleted(action) or action not in actions:
+            return
+        after = actions.index(action) + 1
+        before = actions[after] if after < len(actions) else None
+        # Our own removal and insertion are no change to build pages for.
+        self._reinserting = True
+        try:
+            toolbar.removeAction(action)
+            toolbar.insertAction(before, action)
+        finally:
+            self._reinserting = False
 
     @staticmethod
     def _style(button, kind, label):

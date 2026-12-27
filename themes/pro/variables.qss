@@ -140,7 +140,7 @@
  *  @text_disabled   greyed-out labels             #ABABAB
  *  @text_light      slightly muted body           #4A4A4A
  *  @text_header     panel / dock titles           #3C3C3C
- *  @text_placeholder input hint text              #9E9E9E
+ *  @text_placeholder input hint text              #727272
  *  @text_dark       text on accent/dark surfaces  #FFFFFF
  * =========================================================================
  */
@@ -150,7 +150,7 @@
 @text_disabled:          #7E7E7E;
 @text_light:             #4A4A4A;
 @text_header:            #3C3C3C;
-@text_placeholder:       #9E9E9E;
+@text_placeholder:       #727272;
 @text_dark:              #FFFFFF;
 
 

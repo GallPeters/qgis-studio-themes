@@ -54,7 +54,7 @@
 @text_disabled:          #6e6e6e;
 @text_light:             #d0d0d0;
 @text_header:            #c8c8c8;
-@text_placeholder:       #686868;
+@text_placeholder:       #808080;
 @text_dark:              #0e0e0e;
 
 

@@ -988,6 +988,25 @@ def make_palette(tokens):
     return palette
 
 
+def repolish(palette):
+    """Give every widget the colours of the theme just chosen. Widgets styled
+    under the previous one (the Browser and Layers trees among them) otherwise
+    keep its text colour for windows without focus: dark on dark, or light on
+    light. Only a change of stylesheet clears it: the theme's own is set
+    again; without one (QGIS's default theme) a rule matching nothing stands
+    in while `palette` is handed down."""
+    app = QApplication.instance()
+    sheet = app.styleSheet()
+    if sheet:
+        app.setStyleSheet("")
+        app.setStyleSheet(sheet)
+        return
+    app.setStyleSheet("QWidget#studioNone {}")
+    app.setPalette(palette)
+    app.setStyleSheet("")
+    app.setPalette(palette)
+
+
 class _IconDelegate(QStyledItemDelegate):
     """Draws a view's rows with the theme's icons, for views whose model
     cannot be edited: the Processing Toolbox, whose icons come from QGIS's
@@ -1203,6 +1222,9 @@ class IconSwapper(QObject):
         # their own: {id: (widget, QSize)}.
         self._trees = {}
         self._panel_bars = {}
+        # The iconSizeChanged connections of _watch_size, disconnected with
+        # the theme: {id: (widget, slot)}.
+        self._size_watches = {}
         # Panel search fields given a magnifier (_panel_search): {id: (field,)}.
         self._searches = {}
         # Trees whose row-wide focus frame is turned off (see _row_focus),
@@ -1523,7 +1545,10 @@ class IconSwapper(QObject):
         def again():
             if not sip.isdeleted(widget) and getattr(self, registry).get(id(widget), (None,))[0] is widget:
                 apply(widget)
-        signal.connect(lambda *_args: QTimer.singleShot(0, again))
+        def changed(*_args):
+            QTimer.singleShot(0, again)
+        signal.connect(changed)
+        self._size_watches[id(widget)] = (widget, changed)
 
     def _panel_search(self, field):
         """A panel's search field (Processing Toolbox, Browser filter...)
@@ -1634,7 +1659,7 @@ class IconSwapper(QObject):
         self._watched = {action: recheck for action, recheck in self._watched.items() if alive(action)}
         self._pickers = {key: edit for key, edit in self._pickers.items() if alive(edit)}
         for table in (self._stacks, self._menus, self._models, self._delegates, self._collapsibles, self._page_lists,
-                      self._row_focus, self._rooms, self._relaxed, self._trees, self._panel_bars,
+                      self._row_focus, self._rooms, self._relaxed, self._trees, self._panel_bars, self._size_watches,
                       self._searches):
             for key in [key for key, entry in table.items() if not alive(entry[0])]:
                 del table[key]
@@ -2863,6 +2888,12 @@ class IconSwapper(QObject):
                     widget.setMaximumWidth(maximum)
         self._page_lists = {}
         self._rails = {}
+        # Before the sizes below change, and so that no connection outlives
+        # the theme (it would keep this swapper alive).
+        for widget, changed in self._size_watches.values():
+            if not sip.isdeleted(widget):
+                widget.iconSizeChanged.disconnect(changed)
+        self._size_watches = {}
         for view, size in self._trees.values():
             if not sip.isdeleted(view):
                 view.setIconSize(size)
@@ -3382,6 +3413,10 @@ class QgisStudioThemesPlugin:
                 self._prepare(theme)
             app.setStyleSheet(sheet)
             self._select_style(theme)
+            # Switched while running (not at QGIS's start, where nothing was
+            # styled before): once QGIS is done with the switch.
+            if self.iface.mainWindow().isVisible():
+                QTimer.singleShot(0, self._repolish)
         self._active = theme
         set_popup_shadows(False)
         name = studio[theme][0]
@@ -3641,6 +3676,11 @@ class QgisStudioThemesPlugin:
         if item is not None and hasattr(item, "getStyleSheet"):
             bar.setStyleSheet(item.getStyleSheet())
         QTimer.singleShot(0, self._recolor_status_message)
+        QTimer.singleShot(0, self._repolish)
+
+    def _repolish(self):
+        """See repolish(); the palette is the one of the theme shown now."""
+        repolish(make_palette(self._tokens) if self._active is not None else self._original_palette)
 
     def _recolor_status_message(self):
         """QGIS writes the palette's text colour into the status bar

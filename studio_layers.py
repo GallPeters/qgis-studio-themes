@@ -19,13 +19,14 @@ QGIS's toolbar keeps its own buttons in its own order; everything is
 removed and QGIS's look restored with the theme.
 """
 import os
+import re
 from pathlib import Path
 
 from qgis.core import QgsApplication, QgsDataSourceUri, QgsLayerTreeNode, QgsProject, QgsProviderRegistry
 from qgis.gui import QgsFilterLineEdit
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import Qt, QTimer
-from qgis.PyQt.QtGui import QAction, QFont, QIcon
+from qgis.PyQt.QtGui import QAction, QFont, QIcon, QPixmap
 from qgis.PyQt.QtWidgets import QDockWidget, QToolBar, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from .studio_i18n import tr
@@ -56,7 +57,25 @@ DATABASES = {
     "spatialite": ("SpatiaLite", "mIconSpatialite.svg"),
 }
 WEB = {"wms", "wfs", "wcs", "arcgisfeatureserver", "arcgismapserver", "vectortile", "xyzvectortiles",
-       "oapif", "sensorthings", "stac", "WFS", "virtualraster"}
+       "oapif", "sensorthings", "stac", "WFS"}
+
+
+# Credentials written into a source: "user:password@" before a server's name
+# (as it is, or percent-encoded in a URL given as a parameter) and the
+# password parameter of web services' URIs. QGIS's own publicSource() leaves
+# some of them in (XYZ tiles, WMS).
+CREDENTIALS = (
+    (re.compile(r"(://)[^/\s'\"?#&]*@"), r"\1"),
+    (re.compile(r"(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^/\s'\"?#&])*%40", re.I), r"\1"),
+    (re.compile(r"(^|[&?])(password=)[^&]*", re.I), r"\1\2***"),
+)
+
+
+def hide_credentials(text):
+    """`text` (a layer's source or address) without what must not show."""
+    for pattern, replacement in CREDENTIALS:
+        text = pattern.sub(replacement, text)
+    return text
 
 
 def source_of(layer):
@@ -85,11 +104,14 @@ def source_of(layer):
         return "file:" + os.path.normcase(os.path.abspath(path)), f"{kind} · {Path(path).name}", icon, path
     if provider == "memory":
         return "memory", tr("Temporary Scratch Layers"), "mIconMemory.svg", tr("Layers kept in memory")
+    if provider == "virtualraster":
+        return "virtualraster", tr("Virtual Raster"), "mIconRaster.svg", tr("Rasters computed from other layers")
     if provider in WEB or "url=" in source:
         url = QgsDataSourceUri(source).param("url") or parts.get("url") or ""
+        url = hide_credentials(url)
         host = url.split("//", 1)[-1].split("/", 1)[0] if url else provider
-        return f"web:{host}", f"{tr('Web service')} · {host}", "mIconWms.svg", url or source
-    return f"other:{provider}", provider or tr("Other"), "mIconFile.svg", source
+        return f"web:{host}", f"{tr('Web service')} · {host}", "mIconWms.svg", url or hide_credentials(source)
+    return f"other:{provider}", provider or tr("Other"), "mIconFile.svg", hide_credentials(source)
 
 
 class LayersPanel:
@@ -110,6 +132,8 @@ class LayersPanel:
         self._layer_font = None
         self._connections = []
         self._collapsed = set()
+        # Layers whose legend the user opened (closed by default).
+        self._expanded = set()
         self._building = False
         # The merged filter: (expression button's toolbar action, filter
         # menu, actions added to it, the menu's sync slot).
@@ -167,8 +191,8 @@ class LayersPanel:
         tree.itemChanged.connect(self._checked)
         tree.currentItemChanged.connect(self._current)
         tree.itemDoubleClicked.connect(self._properties)
-        tree.itemExpanded.connect(lambda item: self._collapsed.discard(item.data(0, Qt.ItemDataRole.UserRole)))
-        tree.itemCollapsed.connect(lambda item: self._collapsed.add(item.data(0, Qt.ItemDataRole.UserRole)))
+        tree.itemExpanded.connect(lambda item: self._folded(item, False))
+        tree.itemCollapsed.connect(lambda item: self._folded(item, True))
         tree.hide()
         layout.insertWidget(layout.indexOf(view) + 1, tree)
         self._tree = tree
@@ -185,6 +209,9 @@ class LayersPanel:
         self._merge_filters(toolbar)
         self._theme_icons()
         self._regular_names(view)
+        # A new or another project starts without a search: the filter would
+        # hide its layers, which would seem missing.
+        QgsProject.instance().cleared.connect(search.clear)
 
     def _merge_filters(self, toolbar):
         """Filter Legend by Expression (QGIS's QgsLegendFilterButton) as an
@@ -322,6 +349,15 @@ class LayersPanel:
             self._tree.hide()
             view.show()
 
+    def _folded(self, item, folded):
+        """Remember what the user opened or closed, for the next rebuild:
+        groups are open and layers' legends closed until then."""
+        key = item.data(0, Qt.ItemDataRole.UserRole)
+        if item.parent() is None:
+            (self._collapsed.add if folded else self._collapsed.discard)(key)
+        else:
+            (self._expanded.discard if folded else self._expanded.add)(key)
+
     def _disconnect(self):
         for signal, slot in self._connections:
             try:
@@ -372,7 +408,7 @@ class LayersPanel:
             item.setData(0, Qt.ItemDataRole.UserRole, layer.id())
             item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(0, Qt.CheckState.Checked if node.itemVisibilityChecked() else Qt.CheckState.Unchecked)
-            item.setToolTip(0, layer.publicSource() if hasattr(layer, "publicSource") else layer.source())
+            item.setToolTip(0, hide_credentials(layer.publicSource()))
             if model is not None:
                 index = model.node2index(node)
                 icon = model.data(index, Qt.ItemDataRole.DecorationRole)
@@ -385,10 +421,13 @@ class LayersPanel:
                         child = QTreeWidgetItem([str(entry.data(Qt.ItemDataRole.DisplayRole) or "")])
                         child.setFlags(Qt.ItemFlag.ItemIsEnabled)
                         symbol = entry.data(Qt.ItemDataRole.DecorationRole)
-                        if isinstance(symbol, QIcon):
-                            child.setIcon(0, symbol)
+                        # QGIS gives symbols as pixmaps, some entries icons.
+                        if isinstance(symbol, (QIcon, QPixmap)):
+                            child.setIcon(0, QIcon(symbol))
                         item.addChild(child)
             group.addChild(item)
+            # Only once the item is in the tree.
+            item.setExpanded(layer.id() in self._expanded)
             if current is not None and layer.id() == current.id():
                 selected = item
         for key, group in groups.items():
@@ -455,6 +494,10 @@ class LayersPanel:
         if self._search is not None and not sip.isdeleted(self._search):
             # QGIS shows no layer search: its filter goes with the field.
             self._search.clear()
+            try:
+                QgsProject.instance().cleared.disconnect(self._search.clear)
+            except (TypeError, RuntimeError):
+                pass
         for widget in (self._top, self._tree):
             if widget is not None and not sip.isdeleted(widget):
                 widget.hide()

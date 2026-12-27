@@ -75,6 +75,16 @@
     </message>
     <message>
         <location filename="../studio_layers.py"/>
+        <source>Virtual Raster</source>
+        <translation>Raster virtuel</translation>
+    </message>
+    <message>
+        <location filename="../studio_layers.py"/>
+        <source>Rasters computed from other layers</source>
+        <translation>Rasters calculés à partir d'autres couches</translation>
+    </message>
+    <message>
+        <location filename="../studio_layers.py"/>
         <source>Web service</source>
         <translation>Service web</translation>
     </message>

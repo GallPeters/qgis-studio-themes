@@ -1,0 +1,57 @@
+# Checks run on GitHub at every push and pull request: the code (ruff), the
+# files (tests/test_static.py), the translations, and the plugin itself in
+# QGIS 4.0, 4.2 and 4.4 (tests/qgis_suite.py, in QGIS's official images).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The checks only read the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run of the previous one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, files and translations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Lint
+        run: |
+          pip install ruff==0.16.9
+          ruff check --output-format=github .
+      - name: Files
+        run: python -m unittest -v tests/test_static.py
+      - name: Qt's translation compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-l10n-tools
+      - name: Translations
+        env:
+          LRELEASE: /usr/lib/qt6/bin/lrelease
+        run: python tools/update_translations.py --check
+
+  qgis:
+    name: QGIS ${{ matrix.qgis }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      # One version failing does not hide the others' results.
+      fail-fast: false
+      matrix:
+        qgis: ["4.0", "4.2", "4.4"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests in QGIS
+        run: docker run --rm -v "$PWD:/plugin:ro" qgis/qgis:${{ matrix.qgis }} /plugin/tests/run_in_qgis.sh
