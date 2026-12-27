@@ -44,29 +44,20 @@ Colours, left to right: window, fields, selection, text and accent.
 
 ## Icons
 
-- **Colourful Pro**: flat colour icons in soft tones, like professional GIS icon sets: 1 px outlines in each object's own colour and a curved flat shadow on the lower right. Databases, web services and files carry a coloured name tag (PG, WMS, PDF...). The default.
-- **Monochrome**: clean line icons in the theme's colour.
-- **QGIS classic**: QGIS's own icons.
-
-Monochrome and Colourful Pro replace icons across the whole interface. Every
-icon is drawn for its exact pixel size, its edges and letters on whole
-pixels, so it stays sharp at every size and screen scaling.
+Flat colour icons in soft, even tones, like professional GIS icon sets: no
+icon shouts and none fades, on light and dark themes alike. They replace
+QGIS's icons across the whole interface. Every icon is drawn for its exact
+pixel size, its edges and letters on whole pixels, so it stays sharp at every
+size and screen scaling.
 
 <p>
-<b>Colourful Pro</b><br>
-<kbd><img src="docs/screenshots/pro-light_icons-color.png" alt="Colourful Pro icons" width="820"></kbd><br><br>
-
-<b>Monochrome</b><br>
-<kbd><img src="docs/screenshots/pro-light_icons-mono.png" alt="Monochrome icons" width="820"></kbd><br><br>
-
-<b>QGIS classic</b><br>
-<kbd><img src="docs/screenshots/pro-light_icons-classic.png" alt="QGIS classic icons" width="820"></kbd>
+<kbd><img src="docs/screenshots/pro-light_icons-color.png" alt="The ribbon's Home tab with the theme's icons" width="820"></kbd>
 </p>
 
 ## Data providers
 
-In Colourful Pro, every database and file type has the same look: its shape
-(a database drum or a page) with a name tag in the type's colour, such as
+Every database and file type has the same look: its shape
+(a database drum or a page) with a flat name tag in the type's colour, such as
 PG, ORA, SAP, CSV or PDF. Web services show a globe with what they serve: a
 folded map (WMS), a database drum (WFS) or a raster grid (WCS). One type
 keeps one colour everywhere, and the letters stay sharp down to 16 px.
@@ -81,18 +72,17 @@ keeps one colour everywhere, and the letters stay sharp down to 16 px.
   plugins included. Inspired by the [Ribbon Toolbar](https://github.com/eithanwes/ribbon_toolbar)
   plugin by Eithan Wes and Anita Graser.
 - **Your own layout**: drag the ribbon's tabs into any order; right-click a tab
-  for *Customize Ribbon* to order the groups on each tab, or to restore the default.
+  for *Customize Ribbon* (or Plugins > QGIS Studio Themes > Settings) to order
+  the groups on each tab, or to restore the default.
 - **Languages**: English, French and Spanish, following QGIS.
-- **Toolbar names**: a name next to each toolbar's buttons.
 - **Layers panel**: a search field and a List by Data Source view.
 - **Clean layout**: flat buttons and tabs, roomy panel rows, slim scrollbars
   and the bundled Inter typeface.
 - **One size rule**: at QGIS's default icon size (24) the ribbon's small
   buttons, the panels, dialog page lists and toolbars use 20 px icons and the
   ribbon's large buttons 32 px (16 and 24 px on screens scaled to 125% or
-  more); raise the icon size in Settings > Options >
-  General and everything grows in proportion. **On a small screen (e.g. a 14"
-  laptop at 100% scaling), keep it at 24.**
+  more); raise the icon size in Settings > Options > General and everything
+  grows in proportion.
 - **Fast**: finished icons for every common screen scaling come with the plugin,
   so they are sharp from the first start and themes switch at once.
 

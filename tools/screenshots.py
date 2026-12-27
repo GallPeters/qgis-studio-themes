@@ -15,14 +15,12 @@ seconds at most, 600 by default), then saves, named like docs/screenshots:
   tint of the accent, labelled) and the Browser, Layers, Layer Styling and
   Processing panels open; for review also the layer properties dialog on
   its Symbology page, the attribute table and an open menu;
-- with STUDIO_ICON_STYLES="mono,color_pro,classic": the ribbon's Home tab
-  in each icon style (<theme>_icons-mono.png, _icons-color.png,
-  _icons-classic.png), cropped to its buttons, for the README's Icons
-  section;
+- with STUDIO_ICONS=1: the ribbon's Home tab (<theme>_icons-color.png),
+  cropped to its buttons, for the README's Icons section;
 - with STUDIO_HERO=1: hero-project.png, the opening shot (STUDIO_HERO_THEME,
   Studio Pro Light by default: countries, provinces and disputed borders
   over Europe, labelled);
-- with STUDIO_SETTINGS=1: settings.png, the plugin's settings dialog.
+- with STUDIO_SETTINGS=1: settings.png, the Customize Ribbon window.
 """
 import os
 import time
@@ -45,10 +43,7 @@ DATA = os.environ.get("STUDIO_DATA", "/usr/share/qgis/resources/data/world_map.g
 LAYER = os.environ.get("STUDIO_LAYER", f"{DATA}|layername=countries")
 THEMES = [t for t in os.environ.get("STUDIO_THEMES", "").split(",") if t]
 OUT = os.environ.get("STUDIO_OUT", "screenshots")
-# Icon styles to show the ribbon in as well (STUDIO_ICON_STYLES=
-# "mono,color_pro,classic"): <theme>_icons-<style>.png, for the README's
-# Icons section (color_pro is saved as "color").
-ICON_STYLES = [s for s in os.environ.get("STUDIO_ICON_STYLES", "").split(",") if s]
+ICONS = os.environ.get("STUDIO_ICONS") == "1"
 HERO = os.environ.get("STUDIO_HERO") == "1"
 # The opening shot from a project of your own instead (its saved view), in
 # STUDIO_HERO_THEME (Studio Pro Light by default); nothing else is taken.
@@ -177,18 +172,8 @@ def capture(theme, layer):
     ribbon_tab(window, "Home")
     settle()
     window.grab().save(os.path.join(OUT, f"{tag}.png"))
-    if ICON_STYLES:
-        plugin = plugins["qgis_studio_themes"]
-        chosen = plugin.icon_style()
-        for icon_style in ICON_STYLES:
-            plugin.set_icon_style(icon_style)
-            wait_for_icons()
-            style(layer, theme)
-            settle()
-            name = "color" if icon_style.startswith("color") else icon_style
-            window.grab(ribbon_rect(window)).save(os.path.join(OUT, f"{tag}_icons-{name}.png"))
-        plugin.set_icon_style(chosen)
-        wait_for_icons()
+    if ICONS:
+        window.grab(ribbon_rect(window)).save(os.path.join(OUT, f"{tag}_icons-color.png"))
 
     if DATA_TAB:
         ribbon_tab(window, "Data")
@@ -336,7 +321,7 @@ def settings_dialog():
     pump()
     plugin._show_settings()  # pylint: disable=protected-access
     pump(20)
-    dialog = plugin._settings_dialog  # pylint: disable=protected-access
+    dialog = plugin._ribbon._customize  # pylint: disable=protected-access
     dialog.adjustSize()
     pump(10)
     dialog.grab().save(os.path.join(OUT, "settings.png"))

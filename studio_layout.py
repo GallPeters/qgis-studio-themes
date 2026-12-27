@@ -2,7 +2,7 @@
 each tab (issue #12).
 
 Tabs are dragged on the ribbon itself; the dialog (CustomizeDialog, from the
-tabs' context menu or the settings dialog) orders tabs and groups in two
+tabs' context menu or the plugin's Settings menu) orders tabs and groups in two
 lists. Kept in QGIS's settings (LAYOUT_SETTING) as names, not positions, and
 only where it differs from the default, so an arrangement survives plugin
 updates: names no longer there are passed over, new ones show at their

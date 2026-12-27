@@ -17,7 +17,7 @@ tags=qss, gui, theme, themes, style, ui
 icon=icon.png
 changelog=
 
-     ** v2.0 (26.12.2026):
+     ** v2.0 (27.12.2026):
           - Ribbon: arrange it your way (issue 12). Drag the tabs into any order, and order the groups of each tab in the new Customize Ribbon window (right-click a tab, or Plugins, QGIS Studio Themes, Settings). The order is kept after a restart; Restore Default brings the original back.
           - The plugin now speaks French and Spanish, following QGIS's language, and is ready for more. Thanks to Sylvain Thery (pull request 13).
           - Icons are right and sharp from the first moment, on every common screen scaling (100, 125, 150, 175 and 200 percent): no old or too bright stand-ins while others are being drawn, and no waiting for a drawing. The first start after installing is much quicker.
@@ -27,6 +27,13 @@ changelog=
           - XYZ tiles and REST services have icons of their own: a globe with a pyramid of tiles, and a globe with a server. XYZ no longer looks like the overview map.
           - The toolbox is the calmer red of the bookmarks, and the hammer has a brown wooden handle.
           - New from Template, bullet and numbered lists, time zone, relief and interpolation show the theme's icons, not QGIS's original ones.
+          - Icon colours are even: no icon is much stronger or paler than the others, on light and dark themes. Yellows, oranges and blues keep their own hue at one strength.
+          - Databases, web services and file types share one flat style: a clear name tag, no dark or white outline round it.
+          - One line width: every outline and inner line is one pixel wide, at every screen scaling, right at the edge of the shape, with no second line inside it. The snapping magnet, locks, lists and rasters are redrawn on the pixel grid.
+          - Clear lines: one minimum contrast between lines and the fills they lie in, on every icon, light and dark.
+          - Smooth curves: the tops, bottoms and bands of databases, and the globes, are true curves instead of steps.
+          - Extent, interpolation, relief, flame and Save Map as Image are redrawn in the same style.
+          - Simpler: no settings to choose from. The ribbon with colour icons is the one look (the Monochrome and QGIS classic icons and the toolbars interface are gone), and Settings opens Customize Ribbon.
           - Marks laid over an icon (badges, arrows, pins) stand in a clean gap that takes the colour behind it, instead of a white or dark ring.
      ** v1.9 (15.12.2026):
           - Ribbon: Edit, Digitize, Digitize Mode switches the digitizing mode again (segment, curve, stream, shape, Bezier, NURBS); the ribbon button shows the mode chosen (issue 11).

@@ -81,19 +81,8 @@ def file_kinds(values):
     return [kind for kind, _icon in ast.literal_eval(values["FILE_KINDS"]).values()]
 
 
-def choices(table):
-    """The settings dialog's (value, text) pairs."""
-    return lambda values: [text for _value, text in ast.literal_eval(values[table])]
-
-
-def text(name):
-    """A single text kept in a constant."""
-    return lambda values: [ast.literal_eval(values[name])]
-
-
 # The texts tr() is given in a variable: (file, class or None for the
 # module, the function listing them, the comment they are translated with).
-DIALOG = ("qgis_studio_themes.py", "SettingsDialog")
 TABLES = (
     ("studio_ribbon.py", None, tab_names, "TAB"),
     ("studio_ribbon.py", None, group_names, "GROUP"),
@@ -101,10 +90,6 @@ TABLES = (
     ("studio_toolbars.py", None, dict_values("SHORT_NAMES"), "SHORT_NAME"),
     ("studio_toolbars.py", None, dict_values("ABBREVIATIONS"), "ABBREVIATION"),
     ("studio_layers.py", None, file_kinds, None),
-    *((*DIALOG, choices(table), None)
-      for table in ("INTERFACES", "ICON_STYLES", "DENSITIES", "POSITIONS", "NAMES", "WEIGHTS")),
-    (*DIALOG, text("RIBBON_BOTTOM"), None),
-    (*DIALOG, text("SMALL_SCREEN_TIP"), None),
 )
 
 

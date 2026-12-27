@@ -1162,11 +1162,12 @@ def _upgrade(svg, size, ink, bright=False, line_px=1, shade=True, firm=False, ma
 HALO_CUT = 254.0   # studio_pxicons.HALO, #fefefe: a colour nothing else is drawn in
 
 
-def finish_icon(svg, size, mode="light", page=None):
+def finish_icon(svg, size, mode="light", page=None, line=1):
     """A finished Colourful Pro icon (an SVG holding its PNG, maybe a badge
     on it) with studio_sharp's last pixel step: one slate ink, firm edges;
     its colours in the calm look for a `mode` ("light"/"dark") theme whose
-    icons sit on `page` (RGB 0-1, default CALM_PAGE[mode])."""
+    icons sit on `page` (RGB 0-1, default CALM_PAGE[mode]). `line`: the
+    screen's line width (px) in vector drawings; pixel drawings' is 1."""
     if np is None or not studio_sharp.ON or "<image" not in svg:
         return svg
     image = studio_sharp.pixel_finish(_plain_raster(svg, size))
@@ -1188,21 +1189,27 @@ def finish_icon(svg, size, mode="light", page=None):
     if spec and "+" in spec and spec.rsplit("+", 1)[1] not in DRAWN_BADGES:
         image = _no_specks(image)
     if CALM:
-        image = calm(image, mode, page)
+        exact = bool(spec) and spec.split("+")[0] in EXACT_SPECS
+        image = calm(image, mode, page, 1 if exact else line)
+    plain = image
     if SHADE:
         image = shade(image)
     circles = getattr(AA, "circles", {}).pop(size, None)
-    round_ = None
+    steps = getattr(AA, "steps", {}).pop(size, None)
+    curves = getattr(AA, "curves", {}).pop(size, None)
+    flat = image
+    round_ = hole = None
+    if 'mask="url(#b)"' in svg:
+        hole = _masked_area(svg, size) < 0.5
     if SMOOTH_CIRCLES and circles:
-        hole = None
-        if 'mask="url(#b)"' in svg:
-            hole = _masked_area(svg, size) < 0.5
-        steps = getattr(AA, "steps", {}).pop(size, None)
         round_ = smooth_circles(image, circles, hole, steps)
     if SMOOTH_EDGES:
         image = smooth_edges(image)
+        image = smooth_lines(plain, flat, image)
     if round_ is not None:
         image[round_[1]] = round_[0][round_[1]]
+    if curves and steps:
+        image = true_curves(flat, image, curves, steps, hole)
     image = _aa_over(svg, size, image, mode, page)
     return _png_svg((image.clip(0, 1) * 255 + 0.5).astype(np.uint8))
 
@@ -1265,7 +1272,7 @@ CALM_CHROMA_CUT, CALM_LIFT = 0.10, 0.06
 # Dark): the cut and the lift were made against a light page; on a dark
 # page they read milky. Dark themes keep the palette's colour.
 CALM_DARK_CHROMA_CUT, CALM_DARK_LIFT = -0.06, 0.0
-CALM_BARE_FROM = 1.5
+CALM_BARE_FROM = 1.38   # was 1.5: yellow, alone among the colours, had an outline on light themes
 CALM_EDGE_FILL, CALM_EDGE_PAGE, CALM_EDGE_DARK = 1.25, 3.0, 1.10
 CALM_INNER, CALM_INNER_16, CALM_INK, CALM_INK_SMALL_EXTRA = 1.6, 2.0, 3.0, 0.5
 # The page the icons are judged against: Pro Light's grey panels (@bg_window;
@@ -1308,6 +1315,18 @@ CALM_DARK_BLUE_CHROMA, CALM_DARK_BLUE_MAX = 1.42, 0.134
 # magnifier's handle, a toolbox's grip, frames, a tag's body) are lifted in
 # their own tone to this contrast with it; marks on a fill are left alone.
 CALM_DARK_PAGE_NEUTRAL, CALM_DARK_PAGE_COLOUR = 3.6, 2.9
+# v2.0 (user, 27.12.2026: Deselect's and the labels' yellow shout, other
+# icons are muted; not one same yellow, but one feel): yellows and ambers
+# (hues GOLD_HUES) keep their own hue and GOLD_KEEP of their difference from
+# one lightness and chroma (GOLD_L, GOLD_C); so light a colour then stands
+# off a light page without an outline, as the others do. And every colour's
+# chroma levels off below one limit (_even), gold's lower (it looks
+# strongest), blue's higher (it looks weakest).
+GOLD_HUES, GOLD_KEEP = (60.0, 114.0), 0.35
+GOLD_L, GOLD_C = {"light": 0.815, "dark": 0.805}, {"light": 0.122, "dark": 0.118}
+EVEN_FROM = 0.80
+EVEN_ORANGE = {"light": .110, "dark": .115}
+EVEN_GOLD, EVEN_BLUE, EVEN_MAX = {"light": .140, "dark": .132}, {"light": .135, "dark": .145}, {"light": .128, "dark": .135}
 CALM_DARK_HALO_L = 0.32       # as dark as the page or darker: a halo, meant to vanish
 CALM_DARK_TOP = 0.152
 CALM_DARK_PAGE_SHARE = 0.25   # of a colour's pixels at the drawing's outside
@@ -1369,7 +1388,275 @@ def _calm_soften(rgb, lift, mode="light"):
         gain = np.maximum(1.0, np.minimum(CALM_DARK_BLUE_CHROMA, CALM_DARK_BLUE_MAX / np.maximum(chroma, 1e-6)))
         gain = 1 + share * (gain - 1) * (above > 0)
         lab[..., 1:] *= gain[..., None]
-    return _from_oklab(lab)
+    return _from_oklab(_level_gold(lab, mode))
+
+
+def _level_gold(lab, mode):
+    """Yellows and ambers of one strength, each in its own hue: lightness
+    and chroma brought towards GOLD_L and GOLD_C (vivid ones calmer, muted
+    ones livelier); creams, wood and olive lines stay as they are."""
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
+    share = (np.clip((hue - GOLD_HUES[0]) / 8, 0, 1) * np.clip((GOLD_HUES[1] - hue) / 8, 0, 1)
+             * np.clip((chroma - 0.05) / 0.03, 0, 1) * np.clip((lab[..., 0] - 0.60) / 0.08, 0, 1)) * (1 - GOLD_KEEP)
+    gain = (chroma + (GOLD_C[mode] - chroma) * share) / np.maximum(chroma, 1e-6)
+    return np.stack([lab[..., 0] + (GOLD_L[mode] - lab[..., 0]) * share, lab[..., 1] * gain, lab[..., 2] * gain], -1)
+
+
+# The contrast rule (v2.0, user, 27.12.2026: a minimum contrast between lines
+# and fills, on every icon): the last step on the colours. Every line or mark
+# lying in a fill (each of its colours, wherever it touches one) stands off
+# that fill by CONTRAST_MIN (WCAG ratio); short of it, it moves in its own
+# tone, away from the fill. Outlines against the page keep their own rule
+# (_calm_edge). A white mark cannot go lighter: the fill under it goes deeper.
+CONTRAST_MIN = 2.3
+FILL_SHADE = 0.045          # OKLab distance up to which a colour is a fill's shade, no line
+CONTRAST_WHITE = 0.93       # OKLab lightness from which a mark counts as white
+
+
+def _deeper_under(rgb, fill, mark):
+    """`rgb` (an image's colours) with the colour `fill`, its shading's tints
+    too, deep enough for the white `mark` on it."""
+    fill, mark = np.array(fill, np.float64), np.array(mark, np.float64)
+    if _ratio(mark, fill) >= CONTRAST_MIN:
+        return rgb
+    down = _to_oklab(_own_tone(fill, lambda c: _ratio(mark, c) >= CONTRAST_MIN, -1))[0] - _to_oklab(fill)[0]
+    mask = np.abs(rgb - fill).max(-1) < 0.07
+    lab = _to_oklab(rgb[mask])
+    lab[:, 0] += down
+    out = rgb.copy()
+    out[mask] = _from_oklab(lab)
+    return out
+
+
+@functools.lru_cache(maxsize=8192)
+def _standing_off(colour, fills, need):
+    """`colour` (RGB 0-1) moved in its own tone until it stands off every one
+    of `fills`: the smallest move that does, else the best there is."""
+    lab = _to_oklab(np.array(colour))
+
+    def worst(c):
+        return min(_ratio(c, fill) for fill in fills)
+    best = (worst(colour), tuple(colour))
+    if best[0] >= need:
+        return best[1]
+    side = 1 if lab[0] > np.mean([_to_oklab(np.array(f))[0] for f in fills]) else -1
+    for step in range(1, 201):
+        for direction in (side, -side):
+            lightness = lab[0] + 0.005 * step * direction
+            # The other way round only when its own way has run out.
+            if not 0.12 <= lightness <= 1.0 or (direction != side and 0.12 <= lab[0] + 0.005 * step * side <= 1.0):
+                continue
+            moved = _from_oklab(np.array([lightness, lab[1], lab[2]]))
+            low = worst(moved)
+            if low >= need:
+                return tuple(moved)
+            if low > best[0]:
+                best = (low, tuple(moved))
+    return best[1]
+
+
+def _one_shade(image):
+    """`image` with the shades hardly apart (FILL_SHADE) that touch each other
+    made one, the larger's: the older drawings' own light and dark parts of a
+    fill, which showed as a faint patch inside a flat icon."""
+    q = (image[..., :3] * 255 + 0.5).astype(np.int64)
+    code = np.where(image[..., 3] > 0, q @ np.array([1 << 16, 1 << 8, 1]), -1)
+    keys, counts = np.unique(code[code >= 0], return_counts=True)
+    if len(keys) < 2:
+        return image
+    tones = _to_oklab(np.stack([keys >> 16 & 255, keys >> 8 & 255, keys & 255], -1) / 255.0)
+    order = [int(i) for i in np.argsort(counts, kind="stable")]
+    out = None
+    for at, i in enumerate(order[:-1]):
+        apart = np.sqrt(((tones - tones[i]) ** 2).sum(-1))
+        for j in sorted(order[at + 1:], key=lambda n: apart[n]):
+            if apart[j] >= FILL_SHADE:
+                break
+            mask, other = code == keys[i], code == keys[j]
+            if any((_moved(mask, dy, dx) & other).any() for dy, dx in _FOUR):
+                out = image.copy() if out is None else out
+                out[mask, :3] = np.array([keys[j] >> 16 & 255, keys[j] >> 8 & 255, keys[j] & 255]) / 255.0
+                code[mask] = keys[j]
+                break
+    return image if out is None else out
+
+
+def _blocks(mask):
+    """The pixels of `mask` in a block of 2 x 2 of them: no thin lines."""
+    square = mask & _moved(mask, 1, 0) & _moved(mask, 0, 1) & _moved(mask, 1, 1)
+    return square | _moved(square, -1, 0) | _moved(square, 0, -1) | _moved(square, -1, -1)
+
+
+def _near(mask, steps):
+    for _step in range(steps):
+        mask = mask | (sum(_moved(mask, dy, dx).astype(np.int32) for dy, dx in _EIGHT_STEPS) > 0)
+    return mask
+
+
+def _is_dot(mask, colour, fill):
+    """A small shape (2 x 2 px or more all through) of a hue of its own:
+    seen by its colour, no line."""
+    a, b = _to_oklab(np.array(colour)), _to_oklab(np.array(fill))
+    if np.hypot(a[1], a[2]) < 0.07 or np.hypot(a[1] - b[1], a[2] - b[2]) < 0.10:
+        return False
+    return bool((_blocks(mask) & mask).sum() >= 0.8 * mask.sum())
+
+
+def _contrast_rule(new, q, solid, fill, keymap, outer, halo):
+    """The contrast rule on the colours `new` of a finished drawing."""
+    drawn = q[..., :3].astype(np.int64) @ np.array([1 << 16, 1 << 8, 1])
+    # A fill all in 2 px strips between its lines (16 px) is one too.
+    found = np.unique(keymap[fill])
+    for k, n in zip(*np.unique(drawn[solid & ~halo], return_counts=True)):
+        if n >= 0.2 * solid.sum() and k not in found:
+            strips = solid & ~halo & (drawn == k)
+            if (_blocks(strips) & strips).sum() >= 0.6 * n:
+                fill, keymap = fill | strips, np.where(strips, k, keymap)
+    marks = solid & ~fill & ~outer & ~halo
+    if not marks.any() or not fill.any():
+        return new
+    keys = np.unique(keymap[fill])
+    # Bits of a fill too narrow to have an inside are that fill, no lines,
+    # and so are its near shades (one step of an old drawing's shading).
+    new = new.copy()
+    shades = _to_oklab(q[..., :3] / 255.0)
+    for k in keys:
+        own = _to_oklab(np.array([k >> 16 & 255, k >> 8 & 255, k & 255]) / 255.0)
+        alike = marks & (np.sqrt(((shades - own) ** 2).sum(-1)) < FILL_SHADE)
+        # (lines drawn in the colour of a small fill elsewhere stay lines)
+        bits = (marks & (drawn == k) | alike & _blocks(alike)) & _near(keymap == k, 2)
+        if bits.any():
+            new[bits] = np.median(new[keymap == k], 0)
+            marks &= ~bits
+    # Two fills hardly apart are one (the same leftover shading).
+    size_of = {int(k): int((keymap == k).sum()) for k in keys}
+    tone_of = {int(k): _to_oklab(np.array([k >> 16 & 255, k >> 8 & 255, k & 255]) / 255.0) for k in keys}
+    for k in sorted(size_of, key=size_of.get):
+        for other in sorted(size_of, key=size_of.get, reverse=True):
+            if size_of[other] <= size_of[k] or np.sqrt(((tone_of[k] - tone_of[other]) ** 2).sum()) > FILL_SHADE * .67:
+                continue
+            near_ = sum(_moved(keymap == other, dy, dx).astype(np.int32) for dy, dx in _FOUR) > 0
+            if (near_ & ((keymap == k) | (drawn == k))).any():
+                part = (keymap == k) | (drawn == k) & solid & _near(keymap == k, 2)
+                new[part] = np.median(new[keymap == other], 0)
+            break
+    white = marks & (_to_oklab(new)[..., 0] >= CONTRAST_WHITE)
+    beside = {int(k): sum(_moved(keymap == k, dy, dx).astype(np.int32) for dy, dx in _FOUR) > 0 for k in keys}
+    # White lines between three fills or more (a raster's cells, a mesh) only
+    # part them: the fills differ, none goes deeper.
+    parting = sum(int((white & near).sum()) >= 2 for near in beside.values()) > 2
+    for k in keys if white.any() and not parting else ():
+        near = white & beside[int(k)]
+        tone = np.median(new[keymap == k], 0)
+        if near.sum() >= 2 and _to_oklab(tone)[0] < 0.86:
+            new = _deeper_under(new, tone, np.median(new[near], 0))
+    tones = {int(k): tuple(np.median(new[keymap == k], 0)) for k in keys}
+    code = np.round(new * 255).astype(np.int64) @ np.array([1 << 16, 1 << 8, 1])
+    out = new.copy()
+    for tone in np.unique(code[marks]):
+        same = marks & (code == tone)
+        for source in np.unique(drawn[same]):
+            mask = same & (drawn == source)
+            n = int(mask.sum())
+            fills = tuple(tones[k] for k in tones if int((mask & beside[k]).sum()) >= max(2, 0.25 * n))
+            if not fills or parting and _to_oklab(new[mask][0])[0] >= CONTRAST_WHITE:
+                continue
+            # A line between two fills: standing off the one it mostly lies
+            # in, else the lighter one, is enough (off both, it went black).
+            touch = {k: int((mask & beside[k]).sum()) for k in tones}
+            main = max(touch, key=touch.get)
+            fills = ((tones[main],) if touch[main] >= 0.6 * sum(touch.values())
+                     else (max(fills, key=lambda f: _to_oklab(np.array(f))[0]),))
+            # In the fill's own colour it is none (an edge left bare).
+            # (by the colour, not the lightness: red on a blue as light is a line)
+            apart = np.sqrt(((_to_oklab(new[mask][0]) - _to_oklab(np.array(fills[0]))) ** 2).sum())
+            if apart >= 0.02 and not _is_dot(mask, new[mask][0], fills[0]):
+                out[mask] = _standing_off(tuple(np.round(new[mask][0], 4)), fills, CONTRAST_MIN)
+    return out
+
+
+def _even(rgb, mode):
+    """No colour much stronger than the others: from EVEN_FROM of its hue's
+    limit (EVEN_GOLD, EVEN_ORANGE, EVEN_BLUE, EVEN_MAX) the chroma levels off below it."""
+    lab = _to_oklab(rgb)
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
+    top = np.where((hue > GOLD_HUES[0]) & (hue < GOLD_HUES[1]), EVEN_GOLD[mode],
+                   np.where((hue > 235) & (hue < 280), EVEN_BLUE[mode],
+                            np.where((hue > 38) & (hue <= GOLD_HUES[0]), EVEN_ORANGE[mode], EVEN_MAX[mode])))
+    knee, room = top * EVEN_FROM, top * (1 - EVEN_FROM)
+    level = np.where(chroma > knee, knee + room * np.tanh((chroma - knee) / room), chroma)
+    lab[..., 1:] *= (level / np.maximum(chroma, 1e-6))[..., None]
+    return np.where((chroma > knee)[..., None], _from_oklab(lab), rgb)
+
+
+def _rim(lines, outer, drawn, width, clear):
+    """The pixels of outlines `width` px wide: the line pixels at the
+    drawing's outside, and those behind them in the same colour. (Taken for
+    lines inside the shape, they made a darker frame a pixel in from the
+    edge on scaled screens, where lines are 2 or 3 px wide.)"""
+    rim = lines & outer
+    # The corners of a stepped outline touch the outside only diagonally:
+    # left out, they stood as dark dots along slanted edges.
+    corner = np.zeros_like(rim)
+    for dy, dx in _EIGHT_STEPS:
+        corner |= _moved(clear, dy, dx)
+    for step in range(width):
+        grown = rim.copy()
+        for dy, dx in _EIGHT_STEPS:
+            same = np.abs(_moved(drawn, dy, dx) - drawn).max(-1) <= (60 if step == 0 and not (dy and dx) else 6)
+            grown |= lines & _moved(rim, dy, dx) & same & (corner if step == 0 else True)
+        rim = grown
+        if step == 0:
+            # and those in the angle of a step (two edge pixels beside them)
+            level = _moved(rim, 0, 1) | _moved(rim, 0, -1)
+            rim = rim | (lines & level & (_moved(rim, 1, 0) | _moved(rim, -1, 0)))
+    # Crumbs of the outline left behind it: one or two pixels in its colour.
+    rest = lines & ~rim
+    count = sum((_moved(rest, dy, dx) & rest).astype(np.int32) for dy, dx in _EIGHT_STEPS)
+    pair = np.zeros_like(rest)
+    for dy, dx in _EIGHT_STEPS:
+        pair |= _moved(rest & (count == 1), dy, dx)
+    crumb = rest & (np.ptp(drawn[..., :3], axis=-1) > 45) & ((count == 0) | (count == 1) & pair)
+    touch = crumb & _like_beside(drawn, rim)
+    for dy, dx in _EIGHT_STEPS:
+        touch |= crumb & _moved(touch, dy, dx)
+    return rim | touch
+
+
+def _like_beside(drawn, rim):
+    """Pixels coloured much as an edge pixel right beside them."""
+    out = np.zeros(rim.shape, bool)
+    for dy, dx in _FOUR:
+        out |= _moved(rim, dy, dx) & (np.abs(_moved(drawn, dy, dx) - drawn).max(-1) <= 60)
+    return out
+
+
+def _thin_edges(rim, cores, lab, width):
+    """{edge pixel: the pixel inside whose colour it takes}: bars and small
+    boxes too thin to hold a fill besides their edges: without this they
+    showed as a dark frame round a light line."""
+    out = {}
+    size = rim.shape[0]
+    near = [(dy, dx) for dy in range(-3, 4) for dx in range(-3, 4)]
+    near.sort(key=lambda o: o[0] ** 2 + o[1] ** 2)
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    for y, x in np.argwhere(rim):
+        for dy, dx in near:
+            v, u = y + dy, x + dx
+            if not (0 <= v < size and 0 <= u < size and cores[v, u]):
+                continue
+            turn = math.degrees(math.atan2(lab[v, u, 2], lab[v, u, 1]) - math.atan2(lab[y, x, 2], lab[y, x, 1]))
+            alike = (abs((turn + 180) % 360 - 180) < 30 if min(chroma[v, u], chroma[y, x]) > 0.04
+                     else max(chroma[v, u], chroma[y, x]) < 0.07 and lab[v, u, 0] < 0.9)
+            # Grey ones right behind the edge, no farther: a page's outline
+            # must not take the colour of the text lines beside it.
+            alike = alike and (chroma[y, x] > 0.04 or max(abs(dy), abs(dx)) <= width)
+            if alike and lab[v, u, 0] > lab[y, x, 0] + 0.03:
+                out[(int(y), int(x))] = (v, u)
+            break
+    return out
 
 
 def _own_tone(fill, ok, direction):
@@ -1468,15 +1755,17 @@ def _off_page(new, q, on, outer, page):
     return new
 
 
-def calm(image, mode="light", page=None):
+def calm(image, mode="light", page=None, line=1):
     """The calm look's colours on a finished icon (see above), in place of
     the drawn ones, judged against the theme's `page` (RGB 0-1; default
-    CALM_PAGE[mode]); shapes untouched."""
+    CALM_PAGE[mode]); shapes untouched. `line`: how many pixels wide the
+    drawing's outlines are."""
     page = tuple(float(v) for v in (CALM_PAGE[mode] if page is None else page))
     size = image.shape[0]
     solid = image[..., 3] > 0
     if not solid.any():
         return image
+    image = _one_shade(image)
     rgb = image[..., :3].astype(np.float64)
     regions = _fill_regions(image)
     fill = np.zeros((size, size), bool)
@@ -1503,6 +1792,13 @@ def calm(image, mode="light", page=None):
                 dim |= mask
     pad = np.pad(solid, 1)
     outer = ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    rim = _rim(solid & ~fill & ~halo, outer, q, line, ~solid)
+    beside_fill = np.zeros_like(fill)
+    for dy, dx in _EIGHT_STEPS:
+        beside_fill |= _moved(fill, dy, dx)
+    # (An outline with its fill beside it is no thin bar: where an inner line
+    # met it, it took that line's colour.)
+    thin = _thin_edges(rim & ~beside_fill, solid & ~fill & ~halo & ~rim, lab, line)
     # Lines of a fill, all pixels at once (no per-pixel Python: speed).
     ys, xs = np.nonzero(solid & ~fill & ~halo & (owner >= 0))
     if len(ys):
@@ -1513,14 +1809,16 @@ def calm(image, mode="light", page=None):
         hue = np.abs((np.degrees(np.arctan2(lp[:, 2], lp[:, 1])) - np.degrees(np.arctan2(lf[:, 2], lf[:, 1]))
                       + 180) % 360 - 180)
         mark = (cp > cf + 0.05) & (cf < 0.04)
-        line = (lp[:, 0] < lf[:, 0] - 0.04) & ((cp < 0.06) | (cf < 0.04) | (hue < 40)) & ~mark
-        edge = outer[ys, xs]
+        lines = (lp[:, 0] < lf[:, 0] - 0.04) & ((cp < 0.06) | (cf < 0.04) | (hue < 40)) & ~mark
+        edge = rim[ys, xs]
         ink = ~edge & (lp[:, 0] < 0.6) & (cp < 0.06) & (lf[:, 0] > 0.85)
         kind = np.where(edge, 0, np.where(ink, 1, 2))
-        for i in np.nonzero(line)[0]:
+        for i in np.nonzero(lines)[0]:
             new[ys[i], xs[i]] = _calm_line(int(k[i]), int(kind[i]), mode, size <= 16, page)
             if mode == "dark" and int(k[i]) in big:
                 dim[ys[i], xs[i]] = True
+    for target, source in thin.items():
+        new[target] = new[source]
     if mode == "dark":
         lab = _to_oklab(new)
         neutral = np.hypot(lab[..., 1], lab[..., 2]) <= CALM_DARK_NEUTRAL
@@ -1544,10 +1842,12 @@ def calm(image, mode="light", page=None):
         lab[..., 1:] *= np.where(loud, CALM_DARK_TOP / np.maximum(chroma, 1e-6), 1.0)[..., None]
         new = np.where(loud[..., None], _from_oklab(lab), new)
         new = _off_page(new, q, solid & ~halo & (lab[..., 0] > CALM_DARK_HALO_L), outer, page)
+    new = _contrast_rule(_even(new, mode), q, solid, fill, keymap, outer | rim, halo)
     if CALM_KEEP:
         keep = np.zeros((size, size), bool)
         for colour in CALM_KEEP:
             keep |= np.abs(q[..., :3] - np.array(colour)).max(-1) <= 3
+        keep &= ~rim | outer      # the outline's inner corners go with it
         new = np.where(keep[..., None], rgb, new)
     out = image.copy()
     out[..., :3] = np.where(solid[..., None], new, image[..., :3]).astype(image.dtype)
@@ -1672,6 +1972,7 @@ def aa_clear():
     AA.layers = {}
     AA.circles = {}
     AA.steps = {}
+    AA.curves = {}
     AA.canvas = None
 
 
@@ -1899,7 +2200,43 @@ def _glyphs_off_page(rgb, oa, under, page):
         lab = _to_oklab(np.array(tone))
         if lab[0] < CALM_DARK_HALO_L:
             continue
+        # On another shape of the same layer (a clock's hands on its face).
+        ring = _dilated(mask) & ~mask
+        if ring.any() and (oa[ring] > 0.9).mean() > 0.7:
+            continue
         rgb[mask] = _own_tone(np.array(tone), lambda c: _ratio(c, page) >= CALM_DARK_GLYPH, +1)
+    return rgb
+
+
+def _glyphs_on_fill(rgb, oa, image):
+    """The contrast rule for glyph layer colours lying mostly on fills."""
+    solid = oa > 0.95
+    if not solid.any():
+        solid = oa > 0.5
+    under = image[..., 3] > 0.9
+    keys = (rgb * 255 + 0.5).astype(np.int32)
+    keys = (keys[..., 0] << 16) | (keys[..., 1] << 8) | keys[..., 2]
+    for key in np.unique(keys[solid]):
+        tone = np.array([key >> 16 & 255, key >> 8 & 255, key & 255], np.float32) / 255
+        mask = (oa > 0) & (np.abs(rgb - tone).max(-1) < 0.05)
+        # Blends of two colours are none of the drawing's.
+        if (keys[solid] == key).sum() < 0.1 * solid.sum() or under[mask].mean() < 0.6:
+            continue
+        # The colour most of the glyph lies on (shading's tints are one).
+        below = image[mask & under][:, :3]
+        codes = np.round(below * 12).astype(np.int64) @ np.array([10000, 100, 1])
+        most = np.bincount(np.unique(codes, return_inverse=True)[1].ravel())
+        fill = np.median(below[np.unique(codes, return_inverse=True)[1].ravel() == most.argmax()], 0)
+        if _to_oklab(tone)[0] >= CONTRAST_WHITE and _to_oklab(fill)[0] < 0.88:
+            if (np.abs(below - fill).max(-1) < 0.12).mean() < 0.6:
+                continue
+            image[..., :3] = _deeper_under(image[..., :3], fill, tone)
+            continue
+        if (np.abs(below - fill).max(-1) < 0.12).mean() < 0.6:
+            continue                                # across several fills
+        moved = _standing_off(tuple(float(v) for v in np.round(tone, 4)), (tuple(float(v) for v in np.round(fill, 3)),),
+                              CONTRAST_MIN)
+        rgb[mask] = moved
     return rgb
 
 
@@ -1917,8 +2254,13 @@ def _aa_layer(svg, size, image, frags, cut, mode="light", page=None):
         out = image.copy()
         out[..., 3] *= 1 - oa
         return out
+    if CALM:
+        rgb = _even(rgb, mode).astype(np.float32)
     if mode == "dark" and CALM:
         rgb = _glyphs_off_page(rgb, oa, image[..., 3], tuple(float(v) for v in (CALM_PAGE[mode] if page is None else page)))
+    if CALM:
+        image = image.copy()
+        rgb = _glyphs_on_fill(rgb, oa, image)
     ia = image[..., 3]
     out_a = oa + ia * (1 - oa)
     out = np.zeros_like(image)
@@ -2134,6 +2476,205 @@ def smooth_edges(image):
     mix = (mix_w > 0) & alpha
     w = np.minimum(mix_w[mix] * s, SMOOTH_MIX_MAX)[:, None]
     out[..., :3][mix] = (1 - w) * rgb[mix] + w * mix_c[mix] / mix_w[mix, None]
+    return out
+
+
+# ---- Smooth thin lines (v2.0, user, 27.12.2026: curves look pixelated) ---------
+# smooth_edges never touches 1 px lines, so slanted and curved ones showed
+# their steps. Here each stepped 1 px line is rebuilt as the line through its
+# steps' midpoints, and shares its weight between the two rows (columns) it
+# runs through: as heavy as before, without the steps. Straight lines, single
+# jogs, corners and dots stay as drawn.
+LINE_STEPS = 3      # runs a stepped line has at least
+
+
+def _line_runs(line):
+    """[(row, x0, x1)] of the runs of `line` one pixel high."""
+    h, w = line.shape
+    pad = np.pad(line, 1)
+    thin = line & ~pad[:-2, 1:-1] & ~pad[2:, 1:-1]
+    step = np.diff(thin.astype(np.int8), axis=1, prepend=0, append=0)
+    rows, starts = np.nonzero(step == 1)
+    _rows, ends = np.nonzero(step == -1)
+    return list(zip(rows.tolist(), starts.tolist(), (ends - 1).tolist())), h, w
+
+
+def _line_shift(line, short):
+    """How far (px, + down) the middle of each pixel of the stepped, mostly
+    level lines in `line` lies from the pixel's own; 0 elsewhere. And the
+    line's slope there."""
+    runs, h, w = _line_runs(line)
+    shift, slope = np.zeros((h, w)), np.zeros((h, w))
+    starts = {(y, x0): i for i, (y, x0, _x1) in enumerate(runs)}
+    right, left = [None] * len(runs), [None] * len(runs)
+    for i, (y, _x0, x1) in enumerate(runs):
+        ways = [d for d in (-1, 1) if (y + d, x1 + 1) in starts]
+        if len(ways) == 1:
+            j = starts[(y + ways[0], x1 + 1)]
+            right[i], left[j] = (j, ways[0]), (i, -ways[0])
+    seen = set()
+    for i in range(len(runs)):
+        if left[i] is not None or i in seen:
+            continue
+        chain = [i]
+        while right[chain[-1]] is not None:
+            chain.append(right[chain[-1]][0])
+        seen.update(chain)
+        if len(chain) < LINE_STEPS:
+            continue
+        inner = [runs[j][2] - runs[j][1] + 1 for j in chain[1:-1]]
+        # 45 degrees and steeper: the other direction's business, or both's.
+        if np.mean(inner) < 1 or max(inner) > 2 * short + 4:
+            continue
+        for j in chain:
+            y, x0, x1 = runs[j]
+            n = x1 - x0 + 1
+            el = left[j][1] if left[j] else 0
+            er = right[j][1] if right[j] else 0
+            hl = min(n / 2 if er else n, short)
+            hr = min(n / 2 if el else n, short)
+            for x in range(x0, x1 + 1):
+                t = x - x0 + .5
+                shift[y, x] = .5 * el * max(0., 1 - t / hl) + .5 * er * max(0., 1 - (n - t) / hr)
+                slope[y, x] = min(1.0, (.5 / hl if el and t < hl else .5 / hr if er and n - t < hr else 0.0))
+    return shift, slope
+
+
+def smooth_lines(plain, flat, image):
+    """`image` with the stepped 1 px lines of the solid drawing `flat`
+    smooth; `plain` is the drawing before shading (one colour a fill)."""
+    size = flat.shape[0]
+    alpha = flat[..., 3] > 0.5
+    prem = np.concatenate([flat[..., :3] * flat[..., 3:4], flat[..., 3:4]], -1)
+    key = np.where(alpha, np.round(plain[..., :3] * 255).astype(np.int64) @ np.array([1 << 16, 1 << 8, 1]), -1)
+    out = np.concatenate([image[..., :3] * image[..., 3:4], image[..., 3:4]], -1)
+    touched = np.zeros((size, size), bool)
+    short = max(4, size // 6)
+    for colour in np.unique(key[alpha]):
+        line = key == colour
+        for turned in (False, True):
+            m = line.T if turned else line
+            shift, slope = _line_shift(m, short)
+            ys, xs = np.nonzero(np.abs(shift) > 0.02)
+            for y, x in zip(ys.tolist(), xs.tolist()):
+                d, s = shift[y, x], slope[y, x]
+                # a 45 degree line is seen by both directions: once is enough
+                if turned and s > 0.99:
+                    continue
+                side = 1 if d > 0 else -1
+                y2, y3 = y + side, y - side
+                if not (0 <= y2 < size and 0 <= y3 < size):
+                    continue
+                at = (lambda v, u=x: (u, v)) if turned else (lambda v, u=x: (v, u))
+                here, to, back = at(y), at(y2), at(y3)
+                if key[to] == colour or key[back] == colour:
+                    continue
+                half = .5 * math.sqrt(1 + s * s)      # the line keeps its width when slanted
+                reach = abs(d) + half - .5            # into the next row
+                lose = max(0.0, .5 - (half - abs(d)))  # of its own row, at the back
+                reach, lose = min(reach, 1.0), min(lose, 1.0)
+                out[here] = prem[here] * (1 - lose) + prem[back] * lose
+                base = out[to] if touched[to] else prem[to]
+                out[to] = prem[here] * reach + base * (1 - reach)
+                touched[here] = touched[to] = True
+    if not touched.any():
+        return image
+    a = out[..., 3:4]
+    rgb = np.where(a > 1e-6, out[..., :3] / np.maximum(a, 1e-6), 0.0)
+    done = np.concatenate([rgb, a], -1).astype(image.dtype)
+    return np.where(touched[..., None], done, image)
+
+
+# ---- True curves (v2.0) ---------------------------------------------------------
+# The oval lines of drums and globes, recorded by the pixel drawings
+# (studio_pxkit.G.curves_in), drawn from their exact ovals: 1 px wide, each
+# pixel its exact share of line, lid and body; a drum's top and bottom edges
+# likewise. Only pixels the shape still shows are touched.
+_CURVE_SAMPLES = (np.arange(8) + .5) / 8 if np is not None else None
+
+
+def true_curves(flat, image, curves, steps, hole=None):
+    size = flat.shape[0]
+    out = image.copy()
+    order = np.zeros((size, size), np.int64)
+    for (x, y), n in steps.items():
+        if 0 <= x < size and 0 <= y < size:
+            order[y, x] = n
+    gx = np.arange(size)[None, :, None, None] + _CURVE_SAMPLES[None, None, None, :]
+    gy = np.arange(size)[:, None, None, None] + _CURVE_SAMPLES[None, None, :, None]
+    gx, gy = np.broadcast_arrays(gx, gy)
+    solid = flat[..., 3] > 0.5
+    if hole is not None:       # a badge and its gap
+        solid = solid & ~hole
+        order[hole] = np.iinfo(np.int64).max
+    for room, first, last, ovals, drum in curves:
+        mine = np.zeros((size, size), bool)
+        for x, y in room:
+            if 0 <= x < size and 0 <= y < size:
+                mine[y, x] = first <= order[y, x] <= last and solid[y, x]
+        drawn = np.zeros((size, size), bool)
+        for pix, *_rest in ovals:
+            for x, y in pix:
+                if 0 <= x < size and 0 <= y < size:
+                    drawn[y, x] = mine[y, x]
+        if not drawn.any():
+            continue
+        colour = np.median(flat[drawn][:, :3], 0)
+        # Straight lines of the same colour stay; everything else is fill.
+        straight = mine & ~drawn & (np.abs(flat[..., :3] - colour).max(-1) < 0.02)
+        plain = mine & ~drawn & ~straight
+        pys, pxs = np.nonzero(plain)
+        if not len(pys):
+            continue
+        share = np.zeros((size, size, 8, 8), bool)
+        side = np.zeros((size, size, 8, 8), bool)      # inside the first oval (a drum's lid)
+        for n, (_pix, cx, cy, rx, ry, low) in enumerate(ovals):
+            dx, dy = (gx - cx), (gy - cy)
+            rho = np.sqrt((dx / rx) ** 2 + (dy / ry) ** 2)
+            slope = np.sqrt((dx / rx ** 2) ** 2 + (dy / ry ** 2) ** 2) / np.maximum(rho, 1e-6)
+            near = np.abs(rho - 1) / np.maximum(slope, 1e-6) <= .5
+            if low:
+                near &= dy > 0
+            share |= near
+            if n == 0:
+                side = (rho <= 1) | ((dy <= 0) & low)
+        line = share.mean((-1, -2))
+        within = side.mean((-1, -2))
+        centre = side[:, :, 4, 4]
+        # What smooth_edges mixed in beside the drawn steps goes.
+        beside = sum(_moved(drawn, dy, dx).astype(np.int32) for dy, dx in _EIGHT_STEPS) > 0
+        clean = plain & beside & (image[..., 3] > 0.999)
+        out[clean, :3] = flat[clean, :3]
+        todo = mine & ~straight & ((line > 0) | drawn | ((within > 0) & (within < 1)))
+        for y, x in np.argwhere(todo):
+            far = (pys - y) ** 2 + (pxs - x) ** 2
+            tones = []
+            for inside in (True, False):
+                ok = np.nonzero((centre[pys, pxs] == inside) & (line[pys, pxs] < 0.05))[0]
+                if not len(ok):
+                    ok = np.nonzero(centre[pys, pxs] == inside)[0]
+                tones.append(flat[pys[ok[far[ok].argmin()]], pxs[ok[far[ok].argmin()]], :3] if len(ok) else None)
+            if tones[0] is None or tones[1] is None:
+                tones = [tones[0] if tones[0] is not None else tones[1]] * 2
+            free = ~share[y, x]
+            a, b = float((free & side[y, x]).mean()), float((free & ~side[y, x]).mean())
+            out[y, x, :3] = line[y, x] * colour + a * tones[0] + b * tones[1]
+        if drum is None:
+            continue
+        x0, x1, y0, y1, h = drum
+        cx, rx, ry = (x0 + x1) / 2, (x1 - x0) / 2, h / 2
+        body = (gx >= x0) & (gx <= x1) & (gy >= y0 + ry) & (gy <= y1 - ry)
+        for cy in (y0 + ry, y1 - ry):
+            body |= ((gx - cx) / rx) ** 2 + ((gy - cy) / ry) ** 2 <= 1
+        cover = body.mean((-1, -2))
+        ys, xs = np.nonzero(mine)
+        for y, x in np.argwhere((cover > 0) | mine):
+            if mine[y, x]:
+                out[y, x, 3] = max(cover[y, x], 0.0)
+            elif not solid[y, x] and order[y, x] < first:
+                k = ((ys - y) ** 2 + (xs - x) ** 2).argmin()
+                out[y, x, :3] = out[ys[k], xs[k], :3]
+                out[y, x, 3] = cover[y, x]
     return out
 
 

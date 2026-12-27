@@ -1745,6 +1745,7 @@ def _w1_globe(g, X0, Y0, D, fill, line, edge=None, parallels=(), lens=0.0, merid
     radius), a meridian lens `lens` of the radius wide, the central meridian."""
     cx, cy = X0 + D / 2, Y0 + D / 2
     disc = disc_set(cx, cy, D)
+    first = g.step + 1
     g.shape(disc, fill, edge)
     inner = disc - peel(disc, 1)
     r = (D - 1) / 2
@@ -1752,13 +1753,21 @@ def _w1_globe(g, X0, Y0, D, fill, line, edge=None, parallels=(), lens=0.0, merid
     for share in parallels:
         row = int(cy - .5 + (round(share * r) if D % 2 else math.copysign(math.floor(abs(share * r)) + .5, share)))
         lines |= {(x, y) for x, y in inner if y == row}
+    oval = set()
     if lens:
-        lines |= _w1_lens(cx, cy, D / 2, max(1, round(lens * D / 2))) & inner
+        half = max(1, round(lens * D / 2))
+        oval = _w1_lens(cx, cy, D / 2, half) & inner
+        if clip is not None:
+            oval = {p for p in oval if clip(p)}
     if meridian:
         lines |= {(x, y) for x, y in inner if x == int(cx)}
     if clip is not None:
         lines = {p for p in lines if clip(p)}
+    if oval - lines:
+        g.pixels(oval - lines, line)
     g.pixels(lines, line)
+    if oval:
+        g.curves_in(inner, first, [(oval - lines, cx, cy, half, D / 2 - .5, False)])
     return disc
 
 
@@ -2045,10 +2054,7 @@ def _(g):
     d = g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
     sx, sy = X1 - 2 - d - (1 if px >= 24 else 0), Y0 + 2 + (1 if px >= 24 else 0)
     sun = disc_set(sx + d / 2, sy + d / 2, d)
-    if d >= 6:
-        g.shape(sun, _w1("#e0ae38"), _w1("#a67b19"))
-    else:
-        g.pixels(sun, _w1("#e0ae38"))
+    g.pixels(sun, _w1("#e0ae38"))
 
 
 @icon("home")
@@ -4109,7 +4115,7 @@ def _(g):
     g.rect_px(0, y - V // 2, V, y - V // 2 + V, WHITE, True)
     d = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
     dot = rect_set(bx - d // 2, y - d // 2, bx + d // 2, y - d // 2 + d)
-    g.shape(dot if d < 6 else disc_set(bx, y + .5, d), _W6_A5)
+    g.pixels(dot if d < 6 else disc_set(bx, y + .5, d), _W6_A5)
 
 
 @icon("square-check")
@@ -5181,13 +5187,19 @@ def _w2_drum(g, X0, X1, Y0, Y1, c, H, body, lid, bands=()):  # noqa: F811 (repla
     top = _r2_ell(X0, Y0, X1, Y0 + H)
     bottom = _r2_ell(X0, Y1 - H, X1, Y1)
     drum = top | bottom | rect_set(X0, Y0 + H // 2, X1, Y1 - H // 2)
+    first = g.step + 1
+    cx, rx, ry = (X0 + X1) / 2, (X1 - X0) / 2 - .5, H / 2 - .5
     g.shape(drum, body)
     g.shape(top, lid, edge=e)
+    ovals = [({(x, y) for x, y in peel(top, 1) if y + .5 > Y0 + H / 2 and X0 < x < X1 - 1},
+              cx, Y0 + H / 2, rx, ry, True)]
     for y in bands:
         oval = _r2_ell(X0, y - H + 1, X1, y + 1)
         mid = y - H / 2 + .5
         arc = {(x, yy) for x, yy in peel(oval, 1) if yy + .5 > mid and X0 < x < X1 - 1}
         g.pixels(arc, e)
+        ovals.append((arc, cx, y + 1 - H / 2, rx, ry, True))
+    g.curves_in(drum, first, ovals, (X0, X1, Y0, Y1, H))
 
 
 @icon("database")
@@ -6468,11 +6480,11 @@ def _(g):
                 f"C{_r7_f(c - r, cy - r * .95, tipx - r * .55, tipy + h * .5, tipx, tipy)}Z")
     tipx = c + s * .12 - .5 + (px % 2) * .5
     outer = _r7_path_set(flame(c, cy, r, math.floor(tipx) + .5, g.p(1) + .2), px)
-    g.shape(outer, _W6_A6)
+    g.pixels(outer, _W6_A6)
     ri = r * .52
     inner = _r7_path_set(flame(c, bot - 1.5 - ri, ri, math.floor(c + ri * .2) + .5, bot - 1.5 - ri * 3.1), px)
     inner &= outer - _w6_edge_set(outer)
-    g.pixels(inner, _W6_A7)
+    g.pixels(inner, "#f7e3b0")
 
 
 @icon("cloud")
@@ -6691,7 +6703,7 @@ def _(g):
     area = set()
     for x in range(x0, x1):
         top = min(py + abs(x - pk) for pk, py in peaks)
-        area |= {(x, y) for y in range(top, base)}
+        area |= {(x, y) for y in range(top, base - 1)}      # a pixel off the axis
     g.shape(area, "#b8a888")
     g.rect_px(ax, g.p(1.5), ax + 1, base + 1, LETTER_INK)
     g.rect_px(ax, base, px - g.p(1), base + 1, LETTER_INK)
@@ -7050,6 +7062,7 @@ def _(g):
     D = g.px - 3 if g.px % 2 == 0 else g.px - 2
     cx = cy = 1 + D / 2
     disc = disc_set(cx, cy, D)
+    first = g.step + 1
     g.shape(disc, _W1_GLOBE, _w1("#2d5c91"))
     inner = disc - peel(disc, 1)
     r = D / 2 - 1
@@ -7058,7 +7071,9 @@ def _(g):
            if ((x + .5 - cx) / r) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1.0}
     rim = peel(ell, 1) & inner
     row = int(cy)
-    g.pixels({(x, y) for x, y in rim if y >= row}, _W1_GLOBE_EDGE)
+    front = {(x, y) for x, y in rim if y >= row}
+    g.pixels(front, _W1_GLOBE_EDGE)
+    g.curves_in(inner, first, [(front, cx, cy, r - .5, ry, True)])
     on, per = (2, 4) if g.px >= 24 else (1, 3)
     back = sorted((x, y) for x, y in rim if y < row)
     g.pixels({(x, y) for x, y in back if (x - int(cx)) % per < on}, _W1_GLOBE_EDGE)
@@ -8517,6 +8532,9 @@ def _(g):
     x0, y0, s = _v19_service(g)
     tiles = _v20_tiles(g, x0, y0, s)
     _v19_halo(g, set().union(*(t for row in tiles for t in row)))
+    # No sliver of the globe on the pyramid's far side.
+    right, first = max(x for x, _y in tiles[0][0]), min(y for _x, y in tiles[0][0])
+    g.pixels({(x, y) for x, y in g.steps if x > right and y >= first}, HALO)
     for row, colour in zip(tiles, V20_TILE_ROWS):
         for tile in row:
             g.pixels(tile, colour)
@@ -8603,3 +8621,342 @@ def _(g):
 icon("web-ams")(_v20_on_host("web-wms"))
 icon("web-afs")(_v20_on_host("web-wfs"))
 # ==== v2.0 end ====
+
+
+# ==== v2.0 round 2 (27.12.2026, user review) ====
+# - Elements laid over a globe, server or drum all stand the same way: flat
+#   shapes without an outline, in a clear 1 px gap (before: the raster's
+#   amber frame, the map's dark edge, the type tags' dark seam).
+# - Magnet, locks and the list with symbols drawn on whole pixels: tips
+#   flush with the arms, no frame inside the outline on scaled screens.
+def _v20b_map(g, X0, y0):
+    """The folded map as three flat panels, the middle one deeper."""
+    px = g.px
+    sheet, panels, _w, _edge = _v19_fold_map(g, X0, y0, px, px)
+    _v19_halo(g, sheet)
+    for i in (0, 2, 1):
+        g.pixels(panels[i] & sheet, _w1("#6cbc5c") if i == 1 else _w1("#92cd86"))
+
+
+@icon("web-wms")
+def _(g):
+    """WMS (and WMTS): the globe and the overview map's green folded map."""
+    _x0, y0, s = _v19_service(g)
+    w = 4 if g.px < 20 else (s + 2) // 3
+    w -= w % 2
+    _v20b_map(g, g.px - (3 * w + 1), y0)
+
+
+@icon("web-wcs")
+def _(g):
+    """WCS: the globe and the raster icon's coloured cells (2 x 2 under
+    20 px, else 3 x 3)."""
+    _x0, _y0, s = _v19_service(g)
+    px = g.px
+    n = 2 if px < 20 else 3
+    cell = (s - (n - 1)) // n
+    size = n * cell + n - 1
+    X0 = px - size
+    box = rect_set(X0, X0, px, px)
+    cells = {(i, j): rect_set(X0 + i * (cell + 1), X0 + j * (cell + 1),
+                              X0 + i * (cell + 1) + cell, X0 + j * (cell + 1) + cell)
+             for i in range(n) for j in range(n)}
+    _v19_halo(g, box)
+    g.pixels((box - set().union(*cells.values())) & set(g.steps), HALO)
+    ramp = (_w4_BLUE_E, _w4_TEAL, _w4_GREEN_M, _w4_AMB_L, "#cc3d33")
+    for (i, j), pix in cells.items():
+        g.pixels(pix, ramp[(i + j) * (2 if n == 2 else 1)])
+
+
+def _v20b_db_tag(label, colour):
+    """A database: the database icon's drum and, in a gap below it, the
+    type's tag with its letters."""
+    import html as _html  # pylint: disable=import-outside-toplevel
+
+    def draw(g):
+        px = g.px
+        low = 2 if px >= 24 else 0
+        top = g.p(9) + low                      # the tag's first row
+        X0, X1 = g.p(3.5), px - g.p(3.5)
+        c = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})
+        H = g.by({16: 3, 20: 4, 24: 5, 28: 6, 32: 8})
+        _w2_drum(g, X0, X1, 0, top + c + 1, c, H, _w2_DB, _w2_DB_LID)
+        tag = rect_set(1, top, px - 1, px - 1)
+        # Nothing of the drum below the gap, beside the tag's row either.
+        g.pixels({(x, y) for x, y in g.steps if y >= top - 1} - tag, HALO)
+        g.shape(tag, si._tag_colour(colour))
+        _w2_flat(g)
+        inner = (px - 1) - top - 2
+        pad = 1 if px < 24 else 2 - (low // 2)
+        cap = max(4, inner - 2 * pad)
+        g.glyph(_html.unescape(label), WHITE, cap, cx=px / 2, cy=(top + px - 1) / 2, bold=.03 * px, maxw=px - 6)
+    return draw
+
+
+for _v21_name, _v21_label, _v21_col in (("db-postgres", "PG", si.TYPE_COLOURS["blue"]),
+                                        ("db-oracle", "ORA", si.TYPE_COLOURS["red"]),
+                                        ("db-mssql", "MS", _w3_c("amber", 2)),
+                                        ("db-hana", "SAP", si.TYPE_COLOURS["teal"]),
+                                        ("db-spatialite", "LITE", si.TYPE_COLOURS["green"])):
+    icon(_v21_name)(_v20b_db_tag(_v21_label, _v21_col))
+
+icon("sql")(_v20b_db_tag("SQL", si.TYPE_COLOURS["purple"]))
+icon("sql-raised")(_v20b_db_tag("SQL", si.TYPE_COLOURS["purple"]))
+icon("web-ams")(_v20_on_host("web-wms"))
+icon("web-afs")(_v20_on_host("web-wfs"))
+
+
+def _w2_small_drum(g):  # noqa: F811 (read by database-export and -import: the database icon's colours)
+    px = g.px
+    c = g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    _w2_drum(g, g.p(1.5), g.p(14.5), 1, px - 1, c, 2 * c + 2, _w2_DB, _w2_DB_LID)
+
+
+def _w2_tag_page(g, F=None):  # noqa: F811 (read by the file type icons: a clear row above the tag)
+    """A white page with its fold, ending a clear pixel above a type tag."""
+    px = g.px
+    X0, X1 = g.p(3.5), px - g.p(3.5)
+    F = F or g.by({16: 3, 20: 4, 24: 4, 28: 5, 32: 6})
+    g.shape(_corner_cut(X0, 0, X1, g.p(9) - 1, F, "tr"), WHITE)
+    flap = {(x, y) for x in range(X1 - F, X1) for y in range(F) if x - (X1 - F) <= y}
+    g.shape(flap, _w2_FOLD)
+    return X0, X1
+
+
+@icon("file-zip")
+def _(g):
+    """A page with a zipper down its middle above a ZIP tag."""
+    _w2_tag_page(g)
+    cx = g.px // 2
+    for i, y in enumerate(range(1, g.p(9) - 2)):
+        g.pixels({(cx - 1 + i % 2, y)}, SLATE)
+    _w2_tag(g, "ZIP", "#b07a2a")
+
+
+@icon("html")
+def _(g):
+    """A page above an orange HTML tag."""
+    px = g.px
+    _w2_tag_page(g)
+    top = g.p(9)
+    g.shape(rect_set(1, top, px - 1, px - 1), _w1(_W1_TAGS["orange"][0]))
+    _w2_flat(g)
+    pad = 1 if px < 24 else 2
+    cap = px - 3 - top - 2 * pad if px >= 20 else 4
+    g.glyph("HTML" if px >= 20 else "HTM", WHITE, cap, cx=px / 2, cy=(top + px - 1) / 2, bold=.03 * px, maxw=px - 4)
+
+
+@icon("plus")
+def _(g):
+    """A flat green plus."""
+    px = g.px
+    m, w = g.p(1.5), g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
+    a = (px - w) // 2
+    g.pixels(rect_set(m, a, px - m, a + w) | rect_set(a, m, a + w, px - m), _W6_G5)
+
+
+@icon("list-tree")
+def _(g):
+    """A tree of rules: a blue square, a green and a gold one branching off
+    it a clear pixel or two apart, a line of text beside each."""
+    px = g.px
+    m = g.p(1)
+    s = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    big = s + (2 if px >= 20 else 1)
+    x = m + big + 1 + (px >= 24)
+    y2 = px - m - s
+    y1 = y2 - s - g.by({16: 1, 20: 2, 24: 2, 28: 2, 32: 3})
+    stem = m + big // 2
+    g.pixels(rect_set(stem, m + big, stem + 1, y2 + s // 2 + 1), LINE)
+    for y in (y1, y2):
+        g.pixels(rect_set(stem, y + s // 2, x, y + s // 2 + 1), LINE)
+        g.pixels(rect_set(x + s + 2, y + s // 2, px - m, y + s // 2 + 1), LINE)
+    g.pixels(rect_set(m + big + 2, m + big // 2, px - m, m + big // 2 + 1), LINE)
+    g.pixels(rect_set(m, m, m + big, m + big), _W6_B6)
+    g.pixels(rect_set(x, y1, x + s, y1 + s), _W6_G6)
+    g.pixels(rect_set(x, y2, x + s, y2 + s), _W6_A6)
+
+
+@icon("layout-grid")
+def _(g):
+    """Four equal blue squares."""
+    px = g.px
+    m, gap = g.p(2), g.by({16: 2, 20: 2, 24: 2, 28: 2, 32: 4})
+    s = (px - 2 * m - gap) // 2
+    for x in (m, px - m - s):
+        for y in (m, px - m - s):
+            g.pixels(rect_set(x, y, x + s, y + s), _W6_B7)
+
+
+@icon("raster-grid")
+def _(g):
+    """A raster: 3 x 3 coloured cells, the web coverage service's."""
+    px = g.px
+    c = g.by({16: 4, 20: 5, 24: 6, 28: 8, 32: 9})
+    x0 = (px - 3 * c - 2) // 2
+    ramp = (_w4_BLUE_E, _w4_TEAL, _w4_GREEN_M, _w4_AMB_L, "#cc3d33")
+    for i in range(3):
+        for j in range(3):
+            a, b = x0 + i * (c + 1), x0 + j * (c + 1)
+            g.pixels(rect_set(a, b, a + c, b + c), ramp[i + j])
+
+
+def _v20b_arc(g, cx, cy, r, start=math.pi, length=math.pi):
+    """An arc of the drawing for studio_pro.smooth_circles (default: the
+    upper half)."""
+    _pxkit_sp.AA.circles.setdefault(g.px, []).append((cx, cy, r, (start, length)))
+
+
+STEEL, STEEL_DARK = "#8799b1", "#c1cddd"
+# With the shades the drawing passes make of them (and of the server's).
+_v20_exact(STEEL, STEEL_DARK, "#8b9cb1", "#627082", "#9ea8b6")
+DARK_SWAP[STEEL] = STEEL_DARK
+
+
+@icon("magnet")
+def _(g):
+    """Snapping: a red horseshoe magnet, its steel tips exactly as wide as
+    the arms and level with each other."""
+    px = g.px
+    c = px / 2
+    arm = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    half = c - g.p(2.5)                         # half the width
+    top, bottom = g.p(2), px - g.p(2)
+    cy = bottom - half
+    x0, x1 = int(c - half), int(c + half)
+    ri = half - arm
+    tip = g.by({16: 3, 20: 4, 24: 5, 28: 6, 32: 7})
+    body = set()
+    for x in range(x0, x1):
+        for y in range(top + tip, bottom):
+            u, v = abs(x + .5 - c), y + .5 - cy
+            if (ri < u < half) if v <= 0 else (ri * ri < u * u + v * v <= half * half):
+                body.add((x, y))
+    g.pixels(body, _W6_R6)
+    g.pixels(rect_set(x0, top, x0 + arm, top + tip) | rect_set(x1 - arm, top, x1, top + tip), STEEL)
+    _v20b_arc(g, c, cy, half, 0.0)
+    _v20b_arc(g, c, cy, ri, 0.0)
+
+
+def _v20b_lock(opened):
+    def draw(g):
+        px = g.px
+        c = px / 2
+        hw = g.by({16: 6, 20: 7, 24: 9, 28: 10, 32: 12})      # the body's half width
+        t = g.by({16: 2, 20: 2, 24: 2, 28: 3, 32: 3})         # the shackle's thickness
+        r = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})         # and outer radius
+        y0, yb = g.p(11), px - g.p(1.5)
+        top = g.p(1.5)
+        cy = top + r
+        shackle = set()
+        for x in range(int(c - r), int(c + r)):
+            for y in range(top, y0):
+                u, v = abs(x + .5 - c), y + .5 - cy
+                if (r - t < u < r) if v >= 0 else ((r - t) ** 2 < u * u + v * v <= r * r):
+                    if not (opened and x + .5 > c and y >= cy + 1):
+                        shackle.add((x, y))
+        g.pixels(shackle, STEEL)
+        if px != 20:                     # its small odd radius is cleaner as drawn
+            _v20b_arc(g, c, cy, r)
+            _v20b_arc(g, c, cy, r - t)
+        g.pixels(rect_set(int(c - hw), y0, int(c + hw), yb), _W6_A6)
+        # The keyhole: two columns, a wider head from 24 px.
+        k = g.by({16: 4, 20: 4, 24: 6, 28: 6, 32: 8})
+        ky = y0 + (yb - y0 - k) // 2
+        hole = rect_set(int(c) - 1, ky, int(c) + 1, ky + k)
+        if px >= 24:
+            hole |= rect_set(int(c) - 2, ky, int(c) + 2, ky + k // 2)
+        g.pixels(hole, LOCK_HOLE)
+    return draw
+
+
+LOCK_HOLE = "#6b4e14"
+_v20_exact(LOCK_HOLE)
+icon("lock")(_v20b_lock(False))
+icon("lock-open")(_v20b_lock(True))
+
+
+@icon("list-details")
+def _(g):
+    """A legend: a blue and a green symbol, two lines of text beside each."""
+    px = g.px
+    s = g.by({16: 6, 20: 8, 24: 9, 28: 11, 32: 13})
+    m = g.p(1)
+    a = g.by({16: 1, 20: 2, 24: 2, 28: 3, 32: 3})
+    b = g.by({16: 4, 20: 5, 24: 6, 28: 7, 32: 8})
+    x = m + s + g.by({16: 2, 20: 3, 24: 3, 28: 4, 32: 4})
+    long, short = px - m, x + (px - m - x) * 2 // 3
+    for y0, colour in ((m, _W6_B6), (px - m - s, _W6_G6)):
+        g.pixels(rect_set(m, y0, m + s, y0 + s), colour)
+        g.pixels(rect_set(x, y0 + a, long, y0 + a + 1) | rect_set(x, y0 + b, short, y0 + b + 1), LETTER_INK)
+
+
+@icon("frame")
+def _(g):
+    """An extent: the map area inside its four crop marks."""
+    px = g.px
+    m = g.p(1)
+    a = g.by({16: 4, 20: 4, 24: 5, 28: 6, 32: 7})       # the marks' lines, from the edge
+    n = a - m - 1                                       # how long each tick is
+    lo, hi = a - 1, px - a
+    b = a + (1 if px < 20 else 2)                       # the area, off the marks
+    g.pixels(rect_set(b, b, px - b, px - b), PALE_BLUE)
+    ticks = set()
+    for line in (lo, hi):
+        for start in (m, px - m - n):
+            ticks |= rect_set(start, line, start + n, line + 1) | rect_set(line, start, line + 1, start + n)
+    ticks |= {(x, y) for x in (lo, hi) for y in (lo, hi)}       # their corners closed
+    g.pixels(ticks, LETTER_INK)
+
+
+@icon("interpolate")
+def _(g):
+    """A surface worked out from points: the raster's cells, three of them
+    with the measured point."""
+    px = g.px
+    c = g.by({16: 4, 20: 5, 24: 6, 28: 8, 32: 9})
+    x0 = (px - 3 * c - 2) // 2
+    ramp = (_w4_BLUE_E, _w4_TEAL, _w4_GREEN_M, _w4_AMB_L, "#cc3d33")
+    d = c - 2 * max(1, round(c / 3.5))
+    known = {(0, 0), (0, 2), (2, 2)}
+    for i in range(3):
+        for j in range(3):
+            a, b = x0 + i * (c + 1), x0 + j * (c + 1)
+            g.pixels(rect_set(a, b, a + c, b + c), ramp[i + j])
+            if (i, j) in known:
+                e = (c - d) // 2
+                g.pixels(rect_set(a + e, b + e, a + e + d, b + e + d), WHITE)
+
+
+@icon("hillshade")
+def _(g):
+    """A mountain lit from the left: a light and a dark side, the sun."""
+    px = g.px
+    H = px - 3
+    C = px - 2 - H // 2
+    peak = _w1_peak(C, px - 1 - H, H)
+    g.pixels({(x, y) for x, y in peak if x < C}, _w1("#f0d69a"))
+    g.pixels({(x, y) for x, y in peak if x >= C}, _w1("#758292"))
+    d = g.by({16: 4, 20: 6, 24: 6, 28: 8, 32: 8})
+    g.pixels(disc_set(d / 2, d / 2, d), _w1("#e0ae38"))
+
+
+_photo = ICONS["photo"]
+
+
+@icon("photo-down")
+def _(g):
+    """Save the map as an image: the picture, a blue arrow down on it."""
+    px = g.px
+    _photo(g)
+    w = g.by({16: 7, 20: 7, 24: 9, 28: 11, 32: 11})
+    stem = g.by({16: 3, 20: 3, 24: 3, 28: 5, 32: 5})
+    head = w // 2 + 1
+    tall = head + g.by({16: 2, 20: 3, 24: 4, 28: 4, 32: 5})
+    x0, y0 = px - w, px - tall
+    arrow = rect_set(x0 + (w - stem) // 2, y0, x0 + (w + stem) // 2, y0 + tall - head)
+    for row in range(head):
+        arrow |= rect_set(x0 + row, px - head + row, x0 + w - row, px - head + row + 1)
+    g.pixels((dilate(arrow) - arrow) & set(g.steps), HALO)
+    g.pixels(arrow, _w4_BLUE_E)
+# ==== v2.0 round 2 end ====

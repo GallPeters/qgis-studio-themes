@@ -1141,21 +1141,10 @@ class StudioRibbon(QObject):
     def active(self):
         return self._ribbon is not None
 
-    def refresh_icons(self):
-        """The icon style changed: the icons given for the ribbon go, and
-        every page is built again (giving them in the new style)."""
-        for action in self._adopted:
-            if not sip.isdeleted(action):
-                action.setIcon(QIcon())
-        self._adopted = []
-        if self._ribbon is not None:
-            for index in range(self._ribbon.tabs.count()):
-                self._ribbon.invalidate(index)
-
     def set_style(self, position, names, size, weight, ribbon_size="auto", density=DEFAULT_DENSITY):
         """The groups' names (where they go, which name shows, their font:
         studio_toolbars.POSITIONS, NAME_STYLES, TITLE_SIZES, WEIGHTS) and
-        the ribbon's density (DENSITIES), as set in the settings dialog
+        the ribbon's density (DENSITIES), as the plugin sets them
         (`ribbon_size`: no longer used, sizes follow QGIS's icon size). Pages
         are built again when any changed."""
         position = position if position in studio_toolbars.POSITIONS else CAPTION_POSITION
@@ -1383,11 +1372,11 @@ class StudioRibbon(QObject):
         if self._ribbon is not None and self._ribbon.prebuild_next():
             QTimer.singleShot(PREBUILD_STEP, self._prebuild)
 
-    def deactivate(self, forget=False):
-        """Hide the ribbon and show the toolbars it hid. Only `forget` (the
-        ribbon turned off in the settings) forgets which: on QGIS's exit the
-        plugin is unloaded after QGIS saved the toolbars hidden, so the next
-        session must know to show them again."""
+    def deactivate(self):
+        """Hide the ribbon and show the toolbars it hid, which stay noted
+        (HIDDEN_SETTING): on QGIS's exit the plugin is unloaded after QGIS
+        saved the toolbars hidden, so the next session must know to show
+        them again."""
         if self._ribbon is None:
             return
         self._tab_timer.stop()
@@ -1433,8 +1422,6 @@ class StudioRibbon(QObject):
         self._hidden = []
         self._visible = {}
         self._dirty = set()
-        if forget:
-            QgsSettings().remove(HIDDEN_SETTING)
 
     def _toolbars(self):
         """The main window's toolbars (its own children: a search of every

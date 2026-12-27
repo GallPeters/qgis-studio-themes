@@ -5,206 +5,6 @@
     <name>QgisStudioThemes</name>
     <message>
         <location filename="../qgis_studio_themes.py"/>
-        <source>Toolbars</source>
-        <translation>Barras de herramientas</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Ribbon</source>
-        <translation>Cinta de opciones</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Monochrome</source>
-        <translation>Monocromo</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Colourful Pro</source>
-        <translation>Colorido Pro</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>QGIS classic</source>
-        <translation>QGIS clásico</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Compact (default)</source>
-        <translation>Compacta (predeterminada)</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Standard</source>
-        <translation>Estándar</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Off</source>
-        <translation>Ninguna</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Above the buttons</source>
-        <translation>Encima de los botones</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Below the buttons, in the line</source>
-        <translation>Debajo de los botones, en la línea</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Left of the buttons</source>
-        <translation>A la izquierda de los botones</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Left of the buttons, vertical</source>
-        <translation>A la izquierda de los botones, vertical</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Auto: full where it fits, short otherwise</source>
-        <translation>Auto: completo si cabe; si no, corto</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Full</source>
-        <translation>Completo</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Short (up to four letters)</source>
-        <translation>Corto (hasta cuatro letras)</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Bold</source>
-        <translation>Negrita</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Regular</source>
-        <translation>Normal</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Light</source>
-        <translation>Fina</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Below the buttons</source>
-        <translation>Debajo de los botones</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Small screen (e.g. a 14" laptop at 100% scaling)? Set the icon size to 24 in Settings &gt; Options &gt; General.</source>
-        <translation>¿Pantalla pequeña (por ejemplo, un portátil de 14" con escala del 100 %)? Ponga el tamaño de los iconos en 24 en Configuración &gt; Opciones &gt; General.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>QGIS Studio Themes Settings</source>
-        <translation>Configuración de QGIS Studio Themes</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Monochrome: the theme's single-colour icons. Colourful Pro: the same icons in their objects' own soft colours, outlines in each object's colour and a flat shadow. QGIS classic: QGIS's own icons.</source>
-        <translation>Monocromo: los iconos de un solo color del tema. Colorido Pro: los mismos iconos con los colores suaves de sus objetos, contornos del color de cada objeto y una sombra plana. QGIS clásico: los iconos propios de QGIS.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes less of the window's height.</source>
-        <translation>La densidad compacta conserva el tamaño de los iconos y deja menos espacio a su alrededor, así la cinta ocupa menos altura en la ventana.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Customize…</source>
-        <translation>Personalizar…</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Choose the order of the ribbon's tabs and of the groups on each tab. Tabs can also be dragged on the ribbon itself.</source>
-        <translation>Elija el orden de las pestañas de la cinta y de los grupos de cada pestaña. Las pestañas también se pueden arrastrar en la propia cinta.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>{size} px (default)</source>
-        <translation>{size} px (predeterminado)</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>{size} px</source>
-        <translation>{size} px</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Interface</source>
-        <translation>Interfaz</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Icons</source>
-        <translation>Iconos</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Ribbon density</source>
-        <translation>Densidad de la cinta</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Ribbon layout</source>
-        <translation>Disposición de la cinta</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Toolbar name position</source>
-        <translation>Posición del nombre de las barras</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Toolbar name</source>
-        <translation>Nombre de las barras</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Font size</source>
-        <translation>Tamaño de letra</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Font weight</source>
-        <translation>Grosor de letra</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Toolbar names and the ribbon show while a Studio theme is in use.</source>
-        <translation>Los nombres de las barras de herramientas y la cinta de opciones se muestran mientras se usa un tema Studio.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Group name position</source>
-        <translation>Posición del nombre de los grupos</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Group name</source>
-        <translation>Nombre de los grupos</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon.</source>
-        <translation>Todos los botones de las barras de herramientas, en pestañas. Haga doble clic en una pestaña para ocultar o mostrar la cinta.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
-        <source>Names show on toolbars docked in rows. Hover over a toolbar to see its full name.</source>
-        <translation>Los nombres se muestran en las barras de herramientas acopladas en filas. Pase el ratón sobre una barra para ver su nombre completo.</translation>
-    </message>
-    <message>
-        <location filename="../qgis_studio_themes.py"/>
         <source>Settings…</source>
         <translation>Configuración…</translation>
     </message>
@@ -215,8 +15,8 @@
     </message>
     <message>
         <location filename="../qgis_studio_themes.py"/>
-        <source>Could not change the icon style; see the QGIS Studio Themes log.</source>
-        <translation>No se pudo cambiar el estilo de los iconos; consulte el registro de QGIS Studio Themes.</translation>
+        <source>The ribbon shows with a Studio theme: choose one in Settings &gt; Options &gt; General &gt; UI Theme.</source>
+        <translation>La cinta se muestra con un tema Studio: elija uno en Configuración &gt; Opciones &gt; General &gt; Tema de la interfaz.</translation>
     </message>
     <message>
         <location filename="../studio_layers.py"/>
@@ -1853,6 +1653,11 @@
         <location filename="../studio_ribbon.py"/>
         <source>More commands</source>
         <translation>Más comandos</translation>
+    </message>
+    <message>
+        <location filename="../studio_ribbon.py"/>
+        <source>Ribbon</source>
+        <translation>Cinta de opciones</translation>
     </message>
     <message>
         <location filename="../studio_ribbon.py"/>

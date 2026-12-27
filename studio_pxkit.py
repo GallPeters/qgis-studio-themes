@@ -442,6 +442,9 @@ class G:
         if not hasattr(sp.AA, "steps"):
             sp.AA.steps = {}
         sp.AA.steps[px] = self.steps
+        if not hasattr(sp.AA, "curves"):
+            sp.AA.curves = {}
+        self.curves = sp.AA.curves[px] = []   # studio_pro.true_curves
         self.T = 1                            # every line 1 px (iron rule)
         self.V = 3 if px < 20 else (4 if px < 32 else 5)   # vertex square
         self.out = []
@@ -522,6 +525,13 @@ class G:
             flag = (' data-line="1"' if line else "") + (' data-top="1"' if self.text else "")
             self.add(f'<path d="{"".join(d)}" fill="{col}" stroke="none"{flag}/>')
         return self
+
+    def curves_in(self, room, first, ovals, silhouette=None):
+        """1 px oval lines drawn inside the pixels `room` since step `first`,
+        for studio_pro.true_curves to draw as true curves: `ovals` holds
+        (pixels, cx, cy, rx, ry, lower half only) with the radii of the
+        line's middle; `silhouette` a drum's (X0, X1, Y0, Y1, H)."""
+        self.curves.append((set(room), first, self.step, list(ovals), silhouette))
 
     def _mark_circle(self, pix, first, last):
         """A recorded circle drawn as itself: the steps that painted it."""

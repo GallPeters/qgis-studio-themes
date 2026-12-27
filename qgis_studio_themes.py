@@ -36,9 +36,9 @@ from qgis.PyQt.QtGui import (
 from qgis.PyQt.QtSvg import QSvgRenderer
 from qgis.PyQt.QtWidgets import (
     QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QDialog,
-    QDialogButtonBox, QDockWidget, QFormLayout, QLabel, QListWidget, QMenu, QMenuBar, QStackedWidget,
+    QDockWidget, QLabel, QListWidget, QMenu, QMenuBar, QStackedWidget,
     QProxyStyle, QStyle, QStyledItemDelegate, QVBoxLayout,
-    QLineEdit, QProgressBar, QPushButton, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
+    QLineEdit, QProgressBar, QSizePolicy, QStyleOptionViewItem, QTabBar, QToolBar, QToolButton, QTreeView,
     QTreeWidget,
     QWidget,
 )
@@ -48,9 +48,9 @@ from . import (studio_icons, studio_pixel, studio_pro, studio_pxicons, studio_px
 from .studio_events import EventHub, menu_of
 from .studio_i18n import install_translator, remove_translator, tr
 from .studio_layers import LayersPanel
-from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, DENSITIES, StudioRibbon
+from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, StudioRibbon
 from .studio_ribbon import size_for as studio_ribbon_size_for
-from .studio_toolbars import NAME_STYLES, POSITIONS, TITLE_SIZE, TITLE_SIZES, WEIGHTS, ToolbarLabels, name_rules
+from .studio_toolbars import TITLE_SIZE, ToolbarLabels, name_rules
 from .studio_tokens import code_editor_ini, is_dark, parse_color, parse_tokens, render, resolve_tokens
 
 PLUGIN_DIR = Path(__file__).parent
@@ -75,27 +75,13 @@ LOG_TAG = "Studio Themes"
 # plugin object) still restores them, not the theme's.
 ORIGINAL_PALETTE = "_studioOriginalPalette"
 ORIGINAL_FONT = "_studioOriginalFont"
-# Toolbar names: where they go, which name shows and its size and weight
-# (studio_toolbars POSITIONS, NAME_STYLES, TITLE_SIZES, WEIGHTS), set in
-# Plugins > QGIS Studio Themes > Settings.
-# LABELS_SETTING, the on/off switch before 1.2, still turns them off when
-# no position was chosen yet.
-LABELS_SETTING = "studio_themes/toolbarLabels"
-POSITION_SETTING = "studio_themes/toolbarNamePosition"
-NAMES_SETTING = "studio_themes/toolbarNameText"
-SIZE_SETTING = "studio_themes/toolbarNameSize"
-# The interface: QGIS's toolbars ("toolbars") or the ribbon ("ribbon",
-# studio_ribbon), set in the settings dialog.
-INTERFACE_SETTING = "studio_themes/interface"
-INTERFACES = ("toolbars", "ribbon")
-WEIGHT_SETTING = "studio_themes/toolbarNameWeight"
-# The ribbon's group names: where they go and which name shows, set apart
-# from the toolbar names' (the font is shared), and the ribbon's density
-# (studio_ribbon DENSITIES). (RIBBON_SIZE_SETTING: no longer used.)
-RIBBON_POSITION_SETTING = "studio_themes/ribbonNamePosition"
-RIBBON_NAMES_SETTING = "studio_themes/ribbonNameText"
-RIBBON_SIZE_SETTING = "studio_themes/ribbonSize"
-RIBBON_DENSITY_SETTING = "studio_themes/ribbonDensity"
+# Names of the layout designers' toolbars and of the ribbon's groups: where
+# they go, which name shows, its size and weight (studio_toolbars POSITIONS,
+# NAME_STYLES, TITLE_SIZES, WEIGHTS). Fixed since v2.0, as are the ribbon and
+# the icon style: their settings (studio_themes/interface, iconStyle,
+# toolbarName*, ribbonName*, ribbonDensity, ...) are ignored where saved.
+LABEL_STYLE = ("top", "auto", TITLE_SIZE, "bold")
+RIBBON_STYLE = (CAPTION_POSITION, CAPTION_NAMES, TITLE_SIZE, "bold", "auto", DEFAULT_DENSITY)
 MENU_NAME = "QGIS Studio Themes"
 # Compact sizes: "auto" (by the screen's pixel density), "on" or "off".
 COMPACT_SETTING = "studio_themes/compactSizes"
@@ -316,12 +302,11 @@ MASK_LAYERS = {
     "color-dark": None,
     "ink": None,
 }
-# Icon styles (Settings > Icons): the theme's single-colour icons, the same
+# Icon styles a theme can be built with (the plugin uses "color_pro"): the theme's single-colour icons, the same
 # icons in their objects' colours (studio_icons.COLOR_RECIPES), those with
 # the Pro look (studio_pro), or QGIS's own icons.
 ICON_STYLES = ("mono", "color_pro", "classic")
 COLOR_STYLES = ("color_pro",)
-ICON_STYLE_SETTING = "studio_themes/iconStyle"
 # A disabled Colourful icon: its colours faded, its ink in the theme's
 # disabled icon colour.
 DISABLED_COLOR_OPACITY = 0.5
@@ -2949,208 +2934,6 @@ class _Relay(QObject):
     icons_drawn = pyqtSignal()
 
 
-class SettingsDialog(QDialog):
-    """Plugins > QGIS Studio Themes > Settings: the interface (toolbars or
-    the ribbon), the icon style, the ribbon's size and density, and where
-    the names go, which name they show and in what size and weight: the
-    toolbars' names, or in ribbon mode its groups' names (each interface
-    keeps its own position and name; the font is shared). Only what
-    applies to the interface chosen can be changed. Every change shows at
-    once, so the dialog only has Close."""
-
-    # (value saved in the settings, text shown): in English here, since the
-    # class is created before the translation is loaded; see _combo.
-    INTERFACES = (
-        ("toolbars", "Toolbars"),
-        ("ribbon", "Ribbon"),
-    )
-    ICON_STYLES = (
-        ("mono", "Monochrome"),
-        ("color_pro", "Colourful Pro"),
-        ("classic", "QGIS classic"),
-    )
-    DENSITIES = (
-        ("compact", "Compact (default)"),
-        ("standard", "Standard"),
-    )
-
-    POSITIONS = (
-        ("off", "Off"),
-        ("top", "Above the buttons"),
-        ("bottom", "Below the buttons, in the line"),
-        ("left", "Left of the buttons"),
-        ("left_vertical", "Left of the buttons, vertical"),
-    )
-    # The ribbon's groups have no line to put a name in.
-    RIBBON_BOTTOM = "Below the buttons"
-    NAMES = (
-        ("auto", "Auto: full where it fits, short otherwise"),
-        ("full", "Full"),
-        ("short", "Short (up to four letters)"),
-    )
-    WEIGHTS = (
-        ("bold", "Bold"),
-        ("regular", "Regular"),
-        ("light", "Light"),
-    )
-    SMALL_SCREEN_TIP = (
-        "Small screen (e.g. a 14\" laptop at 100% scaling)? Set the icon size to 24 in "
-        "Settings > Options > General."
-    )
-
-    def __init__(self, plugin, parent=None):
-        super().__init__(parent)
-        self._plugin = plugin
-        self.setWindowTitle(tr("QGIS Studio Themes Settings"))
-        self.setMinimumWidth(460)
-        _position, _names, size, weight = plugin.label_style()
-        _position, _names, _size, _weight, _ribbon_size, density = plugin.ribbon_style()
-        self._interface = self._combo(self.INTERFACES, plugin.interface())
-        self._icon_style = self._combo(self.ICON_STYLES, plugin.icon_style())
-        self._icon_style.setToolTip(tr(
-            "Monochrome: the theme's single-colour icons. Colourful Pro: the same icons in their "
-            "objects' own soft colours, outlines in each object's colour and a flat shadow. "
-            "QGIS classic: QGIS's own icons."
-        ))
-        self._density = self._combo(self.DENSITIES, density)
-        self._density.setToolTip(tr(
-            "Compact keeps the icons' sizes and leaves less room around them, so the ribbon takes "
-            "less of the window's height."
-        ))
-        self._customize = QPushButton(tr("Customize…"))
-        self._customize.setAutoDefault(False)
-        self._customize.setToolTip(tr(
-            "Choose the order of the ribbon's tabs and of the groups on each tab. "
-            "Tabs can also be dragged on the ribbon itself."
-        ))
-        self._customize.clicked.connect(lambda _checked=False: plugin.customize_ribbon(self))
-        self._position = self._combo(self.POSITIONS, None)
-        self._names = self._combo(self.NAMES, None)
-        self._size = QComboBox()
-        for value in TITLE_SIZES:
-            text = tr("{size} px (default)") if value == TITLE_SIZE else tr("{size} px")
-            self._size.addItem(text.format(size=value), value)
-        self._size.setCurrentIndex(max(0, self._size.findData(size)))
-        self._weight = self._combo(self.WEIGHTS, weight)
-        self._form = form = QFormLayout()
-        form.addRow(tr("Interface"), self._interface)
-        form.addRow(tr("Icons"), self._icon_style)
-        form.addRow(tr("Ribbon density"), self._density)
-        form.addRow(tr("Ribbon layout"), self._customize)
-        form.addRow(tr("Toolbar name position"), self._position)
-        form.addRow(tr("Toolbar name"), self._names)
-        form.addRow(tr("Font size"), self._size)
-        form.addRow(tr("Font weight"), self._weight)
-        self._note = note = QLabel()
-        note.setTextFormat(Qt.TextFormat.RichText)
-        note.setWordWrap(True)
-        self._inactive = QLabel(tr("Toolbar names and the ribbon show while a Studio theme is in use."))
-        self._inactive.setWordWrap(True)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.rejected.connect(self.close)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(note)
-        layout.addWidget(self._inactive)
-        layout.addStretch(1)
-        layout.addWidget(buttons)
-        self._load_names()
-        self._fit_names()
-        for combo in (self._position, self._names, self._size, self._weight, self._density):
-            combo.currentIndexChanged.connect(self._changed)
-        self._interface.currentIndexChanged.connect(self._interface_changed)
-        self._icon_style.currentIndexChanged.connect(self._icon_style_changed)
-
-    @staticmethod
-    def _combo(choices, current):
-        combo = QComboBox()
-        for value, text in choices:
-            combo.addItem(tr(text), value)
-        if current is not None:
-            combo.setCurrentIndex(max(0, combo.findData(current)))
-        return combo
-
-    def _ribbon(self):
-        return self._interface.currentData() == "ribbon"
-
-    def _load_names(self):
-        """Show the name position and name of the interface chosen."""
-        if self._ribbon():
-            position, names = self._plugin.ribbon_style()[:2]
-        else:
-            position, names = self._plugin.label_style()[:2]
-        for combo, value in ((self._position, position), (self._names, names)):
-            blocked = combo.blockSignals(True)
-            combo.setCurrentIndex(max(0, combo.findData(value)))
-            combo.blockSignals(blocked)
-
-    def showEvent(self, event):  # pylint: disable=invalid-name
-        self._fit_names()
-        self._inactive.setVisible(not self._plugin.studio_shown())
-        super().showEvent(event)
-
-    def _icon_style_changed(self, _index=None):
-        self._plugin.set_icon_style(self._icon_style.currentData())
-        self._fit_names()
-
-    def _interface_changed(self, _index=None):
-        self._plugin.set_interface(self._interface.currentData())
-        self._load_names()
-        self._changed()
-
-    def _changed(self, _index=None):
-        self._fit_names()
-        position, names = self._position.currentData(), self._names.currentData()
-        size, weight = self._size.currentData(), self._weight.currentData()
-        if self._ribbon():
-            self._plugin.set_label_font(size, weight)
-            self._plugin.set_ribbon_style(
-                position, names, "auto", self._density.currentData())
-        else:
-            self._plugin.set_label_style(position, names, size, weight)
-        self._plugin.settings_changed()
-        self._customize.setEnabled(self._plugin.ribbon_shown())
-
-    def _fit_names(self):
-        """No name to choose without names; no full names reading upwards
-        (they rarely fit a toolbar's or a ribbon group's height): Auto
-        shows them where they do. The rows name toolbars or, in ribbon
-        mode, the ribbon's groups; the ribbon's size and density apply to
-        it alone."""
-        position = self._position.currentData()
-        ribbon = self._ribbon()
-        # Whole texts, not a noun put into them: other languages need not
-        # build them alike.
-        if ribbon:
-            position_label, names_label = tr("Group name position"), tr("Group name")
-        else:
-            position_label, names_label = tr("Toolbar name position"), tr("Toolbar name")
-        for widget, text in ((self._position, position_label), (self._names, names_label)):
-            label = self._form.labelForField(widget)
-            if label is not None:
-                label.setText(text)
-        self._position.setItemText(
-            self._position.findData("bottom"),
-            tr(self.RIBBON_BOTTOM if ribbon else dict(self.POSITIONS)["bottom"]))
-        self._density.setEnabled(ribbon)
-        self._customize.setEnabled(ribbon and self._plugin.ribbon_shown())
-        self._names.setEnabled(position != "off")
-        for combo in (self._size, self._weight):
-            combo.setEnabled(position != "off")
-        if ribbon:
-            text = tr("All toolbar buttons in tabs. Double-click a tab to hide or show the ribbon.")
-        else:
-            text = tr("Names show on toolbars docked in rows. Hover over a toolbar to see its full name.")
-        tip = tr(self.SMALL_SCREEN_TIP).replace(">", "&gt;")
-        self._note.setText(f"{text}<br><br><b>{tip}</b>")
-        vertical = position == "left_vertical"
-        self._names.model().item(self._names.findData("full")).setEnabled(not vertical)
-        if vertical and self._names.currentData() == "full":
-            blocked = self._names.blockSignals(True)
-            self._names.setCurrentIndex(self._names.findData("auto"))
-            self._names.blockSignals(blocked)
-
-
 class QgisStudioThemesPlugin:
     """Registers the Studio themes and keeps the parts a stylesheet cannot
     reach (palette, font, icons, message bar) in sync with the active one."""
@@ -3223,7 +3006,6 @@ class QgisStudioThemesPlugin:
         # place): the ribbon is only built then.
         self._ready = False
         self._settings_action = None
-        self._settings_dialog = None
         # The translation of the plugin's texts, from initGui to unload
         # (None in English or without one for QGIS's language).
         self._translator = None
@@ -3485,11 +3267,6 @@ class QgisStudioThemesPlugin:
             self.iface.removePluginMenu(MENU_NAME, self._settings_action)
             self._settings_action.deleteLater()
             self._settings_action = None
-        if self._settings_dialog is not None:
-            if not sip.isdeleted(self._settings_dialog):
-                self._settings_dialog.close()
-                self._settings_dialog.deleteLater()
-            self._settings_dialog = None
         self._size_timer.stop()
         for signal, slot in self._size_hooks:
             try:
@@ -3649,83 +3426,14 @@ class QgisStudioThemesPlugin:
     # ---- Toolbar labels ---------------------------------------------------
 
     @staticmethod
-    def label_style():
-        """(position, name style, size, weight) of the toolbar names, as
-        set in the settings dialog: names above the buttons, the full name
-        where the buttons are wide enough, in bold TITLE_SIZE px, by
-        default."""
-        settings = QgsSettings()
-        position = settings.value(POSITION_SETTING, "", type=str)
-        if position not in POSITIONS:
-            position = "top" if settings.value(LABELS_SETTING, True, type=bool) else "off"
-        names = settings.value(NAMES_SETTING, "auto", type=str)
-        size = settings.value(SIZE_SETTING, TITLE_SIZE, type=int)
-        weight = settings.value(WEIGHT_SETTING, "bold", type=str)
-        return (
-            position, names if names in NAME_STYLES else "auto", size if size in TITLE_SIZES else TITLE_SIZE,
-            weight if weight in WEIGHTS else "bold",
-        )
-
-    @staticmethod
-    def set_label_style(position, names, size, weight):
-        settings = QgsSettings()
-        settings.setValue(POSITION_SETTING, position)
-        settings.setValue(NAMES_SETTING, names)
-        settings.setValue(SIZE_SETTING, size)
-        settings.setValue(WEIGHT_SETTING, weight)
-
-    def _labels_enabled(self):
-        return self.label_style()[0] != "off"
-
-    @staticmethod
-    def ribbon_style():
-        """(position, name style, size, weight, ribbon size, density) of the
-        ribbon: its groups' names (below the buttons, full where they fit, by default;
-        in the toolbar names' font) and the size and density set in the
-        settings dialog (QGIS's icon size, compact density by default)."""
-        settings = QgsSettings()
-        _position, _names, size, weight = QgisStudioThemesPlugin.label_style()
-        position = settings.value(RIBBON_POSITION_SETTING, CAPTION_POSITION, type=str)
-        names = settings.value(RIBBON_NAMES_SETTING, CAPTION_NAMES, type=str)
-        density = settings.value(RIBBON_DENSITY_SETTING, DEFAULT_DENSITY, type=str)
-        return (
-            position if position in POSITIONS else CAPTION_POSITION,
-            names if names in NAME_STYLES else CAPTION_NAMES,
-            size, weight,
-            "auto",  # sizes follow QGIS's icon size (Ribbon size setting removed)
-            density if density in DENSITIES else DEFAULT_DENSITY,
-        )
-
-    @staticmethod
-    def set_ribbon_style(position, names, ribbon_size, density):
-        settings = QgsSettings()
-        settings.setValue(RIBBON_POSITION_SETTING, position)
-        settings.setValue(RIBBON_NAMES_SETTING, names)
-        settings.setValue(RIBBON_SIZE_SETTING, ribbon_size)
-        settings.setValue(RIBBON_DENSITY_SETTING, density)
-
-    @staticmethod
-    def set_label_font(size, weight):
-        """The names' font, shared by toolbar and ribbon group names."""
-        settings = QgsSettings()
-        settings.setValue(SIZE_SETTING, size)
-        settings.setValue(WEIGHT_SETTING, weight)
-
-    @staticmethod
     def icon_style():
-        """The icon style set in the settings dialog (ICON_STYLES)."""
-        value = QgsSettings().value(ICON_STYLE_SETTING, "color_pro", type=str)
-        # Colourful (and its early 1.3 name) is now Colourful Pro.
-        if value in ("color", "duotone"):
-            value = "color_pro"
-        return value if value in ICON_STYLES else "color_pro"
+        """The icon style of every theme (ICON_STYLES)."""
+        return "color_pro"
 
-    @classmethod
-    def icon_outline(cls):
-        """The outline look of the coloured icons (studio_icons.OUTLINE_STYLES):
-        Colourful Pro's own (the default Medium only draws the masks of the
-        other styles, which have no coloured layer)."""
-        return studio_icons.PRO_OUTLINE if cls.icon_style() == "color_pro" else studio_icons.DEFAULT_OUTLINE
+    @staticmethod
+    def icon_outline():
+        """The outline look of the coloured icons (studio_icons.OUTLINE_STYLES)."""
+        return studio_icons.PRO_OUTLINE
 
     def _icons_stamp(self, style):
         """The build stamp of the themes' icons in `style` and the outline
@@ -3734,65 +3442,10 @@ class QgisStudioThemesPlugin:
         masks = find_masks(folders, *FILE_ICON, studio_icons.SCALE) is not None
         return self._stamp_base + f"|icons-{style}|outline-{self.icon_outline()}|masks-{masks and masks_key()}"
 
-    def set_icon_style(self, style):
-        """Show `style`'s icons at once: the active theme is rebuilt in it
-        (the others when next shown), its icons swapped again from QGIS's
-        own and the ribbon's pages rebuilt."""
-        previous = self.icon_style()
-        if style not in ICON_STYLES or style == previous:
-            return
-        self._change_icons(ICON_STYLE_SETTING, style, previous)
-
-    def _change_icons(self, setting, value, previous):
-        """Store an icon setting and show it at once (set_icon_style)."""
-        QgsSettings().setValue(setting, value)
-        if self._stamp_base is None:
-            return
-        self._shared_stamp = self._icons_stamp(self.icon_style())
-        theme = self._active
-        if theme is None:
-            return
-        name = self._studio_themes()[theme][0]
-        if not self._build(name):
-            # Keep the icons shown (the log has the error).
-            QgsSettings().setValue(setting, previous)
-            self._shared_stamp = self._icons_stamp(self.icon_style())
-            self.iface.messageBar().pushMessage(
-                "Studio Themes", tr("Could not change the icon style; see the QGIS Studio Themes log."),
-                Qgis.MessageLevel.Warning, 10,
-            )
-            return
-        # QGIS caches the icons it loaded from the theme folder: cleared by
-        # applying the theme again, the plugin following in _sync. Those
-        # it keeps by path (until it restarts) read the new files, once Qt
-        # forgets the pixmaps it drew from the old ones.
-        QPixmapCache.clear()
-        self._icons.restore()
-        self._active = None
-        QgsApplication.setUITheme(theme)
-        if self._active is None:
-            self._sync()
-        # After the icons are in place: the page shown is built at once.
-        self._ribbon.refresh_icons()
-
-    @staticmethod
-    def interface():
-        """The interface set in the settings dialog (INTERFACES)."""
-        value = QgsSettings().value(INTERFACE_SETTING, "ribbon", type=str)
-        return value if value in INTERFACES else "ribbon"
-
-    @staticmethod
-    def set_interface(interface):
-        QgsSettings().setValue(INTERFACE_SETTING, interface)
-
     def _initialized(self):
         self._ready = True
         self._hook_window()
         self._apply_labels()
-
-    def studio_shown(self):
-        """Whether a Studio theme is shown (the toolbar names with it)."""
-        return self._active is not None
 
     def ribbon_shown(self):
         return self._ribbon.active
@@ -3802,15 +3455,15 @@ class QgisStudioThemesPlugin:
         self._ribbon.customize(parent)
 
     def _show_settings(self):
-        if self._settings_dialog is None or sip.isdeleted(self._settings_dialog):
-            self._settings_dialog = SettingsDialog(self, self.iface.mainWindow())
-        self._settings_dialog.show()
-        self._settings_dialog.raise_()
-        self._settings_dialog.activateWindow()
-
-    def settings_changed(self):
-        """The settings dialog changed a setting: shown at once."""
-        self._apply_labels()
+        """Plugins > QGIS Studio Themes > Settings: the order of the
+        ribbon's tabs and groups, all there is to set."""
+        if self.ribbon_shown():
+            self.customize_ribbon()
+            return
+        self.iface.messageBar().pushMessage(
+            "Studio Themes", tr("The ribbon shows with a Studio theme: choose one in Settings > Options > General > UI Theme."),
+            Qgis.MessageLevel.Info, 10,
+        )
 
     def _label_color(self):
         """The dimmed text colour: the small capitals stay readable and
@@ -3837,30 +3490,23 @@ class QgisStudioThemesPlugin:
             self._ribbon.deactivate()
             self._labels.detach()
             return
-        style = self.label_style()
-        ribbon = self.interface() == "ribbon" and self._ready
-        if ribbon:
+        if self._ready:
             # Names off before the toolbars are hidden: they restore the
             # toolbars' own sizes.
             self._labels.detach()
-            self._ribbon.set_style(*self.ribbon_style())
+            self._ribbon.set_style(*RIBBON_STYLE)
             self._ribbon.activate()
         else:
-            self._ribbon.deactivate(forget=self.interface() != "ribbon")
-        if not self._labels_enabled():
-            self._labels.detach()
-            return
-        self._labels.set_style(*style)
+            self._ribbon.deactivate()
+        self._labels.set_style(*LABEL_STYLE)
         color, rule, row_rule = self._label_color(), self._label_rule(), self._label_row_rule()
         background = self._label_background()
         self._labels.set_color(color, rule, row_rule, background)
-        if not ribbon:
-            self._labels.attach(self.iface.mainWindow(), color, rule, row_rule, background)
         for designer in self.iface.openLayoutDesigners():
             self._labels.attach(designer.window(), color, rule, row_rule, background)
 
     def _label_designer(self, designer):
-        if self._active is not None and self._labels_enabled():
+        if self._active is not None:
             self._labels.attach(
                 designer.window(), self._label_color(), self._label_rule(), self._label_row_rule(),
                 self._label_background(),

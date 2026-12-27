@@ -2,7 +2,7 @@ r"""Draw the icon masks shipped in the plugin (masks/<key>-<outline>/), so the
 finished icons show from the first start, at every common screen scaling,
 and the ribbon's tabs switch without drawing icons on the spot.
 
-    python-qgis tools/build_masks.py              all sizes and styles, in parallel
+    python-qgis tools/build_masks.py              all sizes, in parallel
     python-qgis tools/build_masks.py 24 1 pro     one size (pixels, line width, outline)
 
 (OSGeo4W: bin\python-qgis.bat: it loads qgis.core, the qt6 one does not). Run it after the LAST change to any icon
@@ -61,10 +61,8 @@ def main():
                 shutil.rmtree(other, ignore_errors=True)
     pairs = {pair for ratio, sizes in SIZES.items() for pair in qst.device_sizes({ratio}, sizes)}
     icons = qst.studio_icons
-    # Colourful Pro, the default style, then the single-colour icons;
-    # the largest first, so the last ones to finish are short.
-    jobs = [(size, width, outline) for outline in (icons.PRO_OUTLINE, icons.DEFAULT_OUTLINE)
-            for size, width in sorted(pairs, reverse=True)]
+    # The largest first, so the last ones to finish are short.
+    jobs = [(size, width, icons.PRO_OUTLINE) for size, width in sorted(pairs, reverse=True)]
 
     def run(job):
         return job, subprocess.run([sys.executable, __file__, *map(str, job)], check=False).returncode

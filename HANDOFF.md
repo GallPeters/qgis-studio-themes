@@ -3,14 +3,14 @@
 ## 1. Project
 QGIS 4 (Qt 6) plugin that themes the whole QGIS UI. Repo: github.com/GallPeters/qgis-studio-themes, branch `main`.
 - `themes/` — `style.qss` with `@tokens`, per-theme `variables.qss`, `base.qss`. Six themes: Pro Light, Orange Light, QGIS Light, Premium Dark, Web Dark, Orange Dark.
-- `studio_icons.py` — the icon set (`ICON_MAP`: QGIS icon name → Tabler glyph + optional badge), Monochrome / Colourful Pro / QGIS classic styles (Colourful is the base drawing of Colourful Pro), detailed hand-drawn Colourful drawings (`DETAILED`, 32-unit grid).
+- `studio_icons.py` — the icon set (`ICON_MAP`: QGIS icon name → Tabler glyph + optional badge), one style, Colourful Pro (Colourful is its base drawing; most icons are pixel drawings in `studio_pxicons.py`), detailed hand-drawn Colourful drawings (`DETAILED`, 32-unit grid).
 - `qgis_studio_themes.py` — plugin core: theme building, `IconSwapper` (replaces icons on live widgets), `SharpIconEngine`, sizing.
-- `studio_ribbon.py` (optional ribbon), `studio_toolbars.py` (toolbar names), `studio_layers.py` (Layers panel search + List by Data Source), `studio_tokens.py`, `studio_events.py`, `studio_layout.py` (order of the ribbon's tabs and groups, Customize Ribbon dialog), `studio_i18n.py` + `i18n/` (translations: `tools/update_translations.py`).
+- `studio_ribbon.py` (the ribbon), `studio_toolbars.py` (names of layout designers' toolbars), `studio_layers.py` (Layers panel search + List by Data Source), `studio_tokens.py`, `studio_events.py`, `studio_layout.py` (order of the ribbon's tabs and groups, Customize Ribbon dialog), `studio_i18n.py` + `i18n/` (translations: `tools/update_translations.py`).
 
 Goal: a modern, mature GUI that **looks** like ArcGIS Pro but **behaves** like QGIS. Never mention ArcGIS/Esri in `metadata.txt`'s changelog.
 
 ## 2. Status
-Current state: see "Next session: start here" below (v2.0, 26.12.2026). The notes from here to there are older history.
+Current state: see "Next session: start here" below (v2.0, 27.12.2026). The notes from here to there are older history.
 
 ### v1.5 (15.11.2026)
 **v1.5 is finished and released to GitHub** (`main` pushed, `releases/qgis_studio_themes-1.5.zip`; changelog dated 15.11.2026). The user uploads it to the QGIS plugins portal themselves. Next work goes into 1.6: add a `** v1.6 (dd.mm.yyyy):` section above v1.5 in `metadata.txt` and bump `version=`.
@@ -62,7 +62,38 @@ Last fixes 7.12.2026: `grid`'s arc branch scaled radii by the snapped chord, whi
 Later the same day: the settings gear is drawn per pixel size (`studio_icons._settings_gear`, exactly symmetric, hole centred; `settings` in `studio_sharp.OFF_GRID` so `grid` leaves it alone). ZIP tag letters spaced out when the tag has room (`_tag_band`). GRASS projects and mapsets (issue #9) map to `plant` / `plant+check` / `plant+search` instead of folders (checked against QGIS source, not in a QGIS with a GRASS database); the user closes the issue themselves. New plugin icon (`icon.svg`, `icon.png` 256 px; the user's pick after many rounds, 7.12.2026): a Q whose ring is a smooth colour wheel (120 arcs: yellow, orange, pink, purple, blue, cyan, mint green, back to yellow) with a yellow square-cut tail as wide as the ring, starting at its inner edge so it continues the ring; navy gradient tile, white 6x6 grid fading downwards, soft shadow under the Q, faint edge highlight. The tail reaches almost to the centre as QGIS's Q (`INNER` 3 units from the centre, square-cut inner corner) and is coloured along its length orange (inside) to yellow (at the ring) so it reads as part of the wheel; edge highlight white at .22. Made by the 7.12 scratchpad `logo\final.py` (J2f: r 16.5, width 8.6, tail 10.5). The user rejected: hard colour blocks, QGIS's two-piece stepped tail, outlines, solid white grids. Every icon-less ribbon menu (mostly plugins' menus) now gets the gear `ribbon/manage.svg` (`GENERIC_MENU_ICON`; `MENU_ICONS_BY_TITLE` removed); the hammer is gone (user). README: the all-icons sheets are only linked, in one line under the intro, not embedded (user: the images are too big for the main page). The user asked whether light and dark icons differ: colours are the same except dark lifts (`FILL_DARK_LIFT`, whiter greys, theme ink); an office monitor looked over-saturated against the laptop, explained as the monitor's gamut/mode. Offered (not chosen): set the monitor to sRGB/Standard, a "softer colours" setting, or lower saturation for everyone. Build nothing until the user picks.
 
 ## Next session: start here
-### v2.0 (26.12.2026): current release
+### v2.0 round 2 (27.12.2026, user review; in the 2.0 zip)
+**Status:** finished; code and `releases/qgis_studio_themes-2.0.zip` are on `main`, pushed to GitHub on 27.12.2026 (check with `git status -sb`). Commits only as GallPeters (repo git config); contributors besides: Sylvain Thery, Tim Sutton, Claude as co-author. Uploading to the QGIS plugins portal is the user's.
+
+**Tested:** all 567 icons drawn without errors at 16-44 px, light and dark; QGIS 4 offscreen with fresh profiles at 100, 150 and 225 %, dark, light and French, an old profile with saved Monochrome settings, Settings menu, theme switching, layout designer, ribbon order (drag, save, restart, reset). Not tested: on a real screen by hand, macOS, Linux.
+
+**Open, optional:** `docs/screenshots/pro-light_icons-color.png`, `pro-light_data.png` and the README's opening shot still show the icons from before round 2 (`tools/screenshots.py`).
+
+**What the user wants from the icons** (their words: "maximum consistency in all: colors, outlines, contrast, smoothness, exterior outlines placement and width, all outlines 1px, professional stunning mature complete icon set"):
+- **Every line is 1 px**, at every size and screen scaling (`studio_icons.screen_stroke_px` returns 1). No second line, frame or "buffer" inside an outline.
+- **Even colours**: not one yellow for all, but one *strength*: no icon aggressively saturated, none muted, on light and dark. `_level_gold` evens yellows and ambers and keeps their hue; `_even` caps the chroma of everything. Tune there, not per icon.
+- **Minimum contrast between lines and fills**, one rule for all icons (below).
+- **Smooth curves**: drums, globes, circles are true curves, not steps.
+- Before calling icons done: render all of them at 16, 20, 24, 28, 36 and 44 px, light and dark, and look.
+
+**How it works** (`studio_pro.py`, in the order of `calm` and `finish_icon`):
+- `_one_shade`: shades hardly apart (`FILL_SHADE`) that touch become one (older drawings had two tones in a fill: a faint patch).
+- `_rim`, `_thin_edges`: which line pixels are the outline (bare, or the shape's own edge colour).
+- `_contrast_rule` (last step of `calm`): every line stands off the fill it lies in by `CONTRAST_MIN` (2.3, WCAG ratio), moving in its own tone. A line between two fills: off the one it mostly touches, else the lighter one. A white mark deepens the fill under it. Exempt: small dots of another hue (`_is_dot`), white lines between three or more fills. `_glyphs_on_fill` does the same for the letters layer.
+- `smooth_lines` (stepped 1 px lines anti-aliased), `smooth_circles`, `true_curves` (exact ellipses: a drawing records them with `G.curves_in`, see `_w2_drum`, `_w1_globe`, `sphere` in `studio_pxicons.py`).
+- New drawings: `# ==== v2.0 round 2 ====` at the end of `studio_pxicons.py` (magnet, locks, lists, rasters, plus, provider tags, frame, interpolate, hillshade, photo-down). A small shape inside another: `g.pixels`, not `g.shape` (its edge would show as a broken ring). Keep a 2 px gap between a line and a fill it does not belong to, or the line is taken for its outline.
+
+**No settings any more** (user): the ribbon with Colourful Pro icons is the one look (`RIBBON_STYLE`, `LABEL_STYLE`, `icon_style()`, `icon_outline()` in `qgis_studio_themes.py`). `SettingsDialog`, Monochrome, QGIS classic and the toolbars interface cannot be chosen; saved values of old settings are ignored. Plugins > QGIS Studio Themes > Settings opens Customize Ribbon (a message bar text when no Studio theme is on). Only layout designers' toolbars still get names. The builder still knows the `mono` / `classic` styles; `build_masks.py` ships Colourful Pro only.
+(Why Monochrome did not match: it was the Tabler line icons, while Colourful Pro was redrawn pixel by pixel with its own pictures.)
+
+**Tools** (run with OSGeo4W's `bin\python-qgis.bat`; `make_zip.py` with any Python):
+- `tools/icon_sheet.py`: zoomed light + dark sheet of chosen icons, for review.
+- `tools/icon_contrast.py`: lists lines short of the contrast rule on all icons.
+- `tools/all_icons.py`: the README's sheets (`docs/icons`), after icon changes.
+- `tools/build_masks.py`: after the LAST change to an icon module (its digest names the folder); delete the older folder in `masks/`.
+- `tools/make_zip.py`: the release zip from HEAD + `masks/` (commit first).
+
+### v2.0 (26.12.2026): the first build
 - `releases/qgis_studio_themes-2.0.zip`. The user uploads releases to the QGIS plugins portal themselves (25 MB limit there, from memory: check).
 - **PR #13** (translations, Sylvain Thery) merged first. Texts shown go through `studio_i18n.tr`; after a text change run `tools/update_translations.py --compile` (needs `lrelease`, env `LRELEASE`) and `--check`. The `.ts` and `.qm` files both go into git and the zip.
 - **Issue #12, ribbon order** (`studio_layout.py`): setting `studio_themes/ribbonLayout` = JSON `{"tabs": [...], "groups": {tab: [...]}}` of English names, only what differs from the default; `weave` puts new names at their default place and passes over unknown ones. In `Ribbon` a page's index is its place in `TABS`, the tab's place on the bar is the user's (`page_at`, `order`, `arrange`; `tabData` holds the page). `_Tabs.initStyleOption` gives the Project tab the `:first` style wherever it stands. Groups are built in the default order (what one shows, a later one leaves out), then placed.
@@ -267,6 +298,6 @@ Ask the user before building any of them.
 
 ## 6. Release workflow
 1. Edit → changelog in `metadata.txt` (short, plain bullets) → commit.
-2. After the LAST change to an icon module, draw the bundled masks: `bin\python-qgis.bat tools/build_masks.py` (QGIS 4.4's launcher: the qt6 one cannot load qgis.core; about 7 min, 12 processes) → `masks/<masks_key>-pro/` (6 sizes x 2 densities, about 7 MB; not in git, `.gitignore`). The zip must add every file of `masks/` (prefix `qgis_studio_themes/masks/...`): without them the first start shows the brighter SVG stand-ins and the ribbon draws icons on the spot (slow tab switches) until the profile's masks are drawn (about 25 min in QGIS). Masks of other code are ignored (digest in the folder name), so stale ones are harmless but useless.
-3. Rebuild zip from `git archive HEAD` of: LICENSE, `__init__.py`, fonts, icon.png, icon.svg, icons, metadata.txt, i18n, the 14 `.py` modules (`qgis_studio_themes`, `studio_events`, `studio_i18n`, `studio_icons`, `studio_layers`, `studio_layout`, `studio_pixel`, `studio_pro`, `studio_pxicons`, `studio_pxkit`, `studio_ribbon`, `studio_sharp`, `studio_tokens`, `studio_toolbars`), themes; prefix `qgis_studio_themes/`, no directory entries plus `masks/` from disk → `releases/qgis_studio_themes-<ver>.zip` (about 13 MB) → commit "Rebuild v<ver> release zip".
+2. After the LAST change to an icon module: `bin\python-qgis.bat tools/build_masks.py` (QGIS 4.4's launcher; a few minutes) -> `masks/<masks_key>-pro/` (not in git). Delete older folders in `masks/`. Without masks the first start shows stand-ins until QGIS has drawn them. Then regenerate `docs/icons` with `tools/all_icons.py`.
+3. Commit, then `python tools/make_zip.py` (packs HEAD + `masks/`), then commit the zip on its own.
 4. Push (`git push` sometimes fails transiently; retry). From the office network a push of more than about 1-2 MB fails with HTTP 503 every time (7.12.2026: zip + preview sheets): push large files in separate commits, one push each (code, then the zip, then each sheet). Commit/push only when the user asks.

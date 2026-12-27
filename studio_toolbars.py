@@ -1,7 +1,7 @@
 """Toolbar names: each docked toolbar's name beside its buttons.
 
 Where the name of a docked horizontal toolbar goes is a setting (Plugins >
-QGIS Studio Themes > Settings, see POSITIONS):
+the plugin sets it, see POSITIONS):
 
   top            a title strip above the buttons, the name centred on them;
   bottom         the name in the line under the row, breaking it, in a
@@ -10,7 +10,7 @@ QGIS Studio Themes > Settings, see POSITIONS):
   left_vertical  the name left of the buttons, reading upwards: the
                  narrowest, for short names.
 
-The names' size and weight are settings too (TITLE_SIZES, WEIGHTS), and
+The names' size and weight can be chosen too (TITLE_SIZES, WEIGHTS), and
 every room below follows the size.
 
 The top strip is made by a top margin on every item of the toolbar
@@ -29,7 +29,7 @@ as its handle is wide, so such a toolbar's height is capped at its items'
 own. A toolbar that cannot be moved has no handle and shows its name above
 its buttons instead.
 
-Which name shows is a setting too (NAME_STYLES): the full one, a short one
+Which name shows can be chosen too (NAME_STYLES): the full one, a short one
 of up to four letters (SHORT_NAMES, else made from the title), or "auto":
 the full name where it is no wider than the buttons, the short one
 otherwise. A

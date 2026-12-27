@@ -1159,13 +1159,11 @@ BADGE_KINDS = {"plus": "add", "star": "add", "minus": "remove", "x": "remove"}
 # and upgradeable blue, incompatible red.
 SPEC_BADGE_KINDS = {"puzzle+check": "add", "puzzle+star": "other", "puzzle+dot": "upgrade", "puzzle+x": "remove"}
 # v1.9 round 5 (user): upgradeable plugins yellow (the dot badge, otherwise
-# an accent-mask dot, drawn in the colour layer); every plugin badge gets a
-# 1 px white ring so it does
-# not blend with the green and blue of the drawing.
-SPEC_BADGE_RING = {"light": "#ffffff", "dark": "#ffffff"}
-# The ringed dots are laid on the finished icon (no palette): the shared
-# selection yellow as the palette shows it.
-RING_BADGE_COLOURS = {"#f2cf63": "#f5d04c"}
+# an accent-mask dot, drawn in the colour layer).
+# v2.0: they stand in a clear gap like every badge (the white ring was the
+# only one). They are laid on the finished icon, past its colour passes:
+# the shared gold as those show it.
+OWN_BADGE_COLOURS = {"#f2cf63": "#e3b85c"}
 
 
 def _badge_size(size):
@@ -1629,12 +1627,12 @@ def stroke_px(size):
     return max(1, math.floor(STROKE * size / 24 + 0.25))
 
 
-def screen_stroke_px(ratio):
-    """Line width in device pixels of every icon on a screen at `ratio`:
-    that of a 24 px toolbar icon there (1 px at 100 percent, 2 px at
-    125-175, 3 px at 200), whatever the icon's size, so menus, panels,
-    toolbars and dialog page lists all share one line weight."""
-    return stroke_px(round(24 * ratio))
+def screen_stroke_px(_ratio):
+    """Line width in device pixels of every icon on a screen at any scaling:
+    1 px (v2.0, user, 27.12.2026: all outlines 1 px). The pixel drawings
+    always had it; vector drawings had 2 px at 125-175 % and 3 px at 200 %,
+    so the two kinds did not match."""
+    return 1
 
 
 def _parse(d):
@@ -4835,10 +4833,11 @@ def render_icon_color_px(spec, size, scale=SCALE, width=None, layer="all", ink="
         # step on the finished icon.
         studio_pro.aa_clear()
         with studio_pro.studio_sharp.drawing(spec, mode):
-            out = studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size, mode, page)
+            out = studio_pro.finish_icon(_pro_color_px(spec, size, scale, width, mode), size, mode, page,
+                                          stroke_px(size) if width is None else width)
         if spec in SPEC_BADGE_KINDS:
             at = out.rfind("</svg>")
-            out = out[:at] + _ring_badge(spec, size, mode) + out[at:]
+            out = out[:at] + _own_badge(spec, size) + out[at:]
         return out
     with _outlined(outline):
         return _finish(_render_color_px(spec, size, scale, width, layer, ink, accent, danger, mode), size, ink, mode)
@@ -4955,23 +4954,14 @@ def _pro_holed(body, size):
             + _badge_mask(center, hole, size) + f'<g mask="url(#b)">{image.group(0)}</g></svg>')
 
 
-def _ring_badge_place(size):
-    """(centre, hole radius) of a ringed badge: a pixel further in, the
-    hole a pixel wider than a plain badge's."""
-    center, hole = _badge_hole(size)
-    return center - 1, hole + 1
-
-
-def _ring_badge(spec, size, mode):
-    """A ringed badge dot (SPEC_BADGE_KINDS) as SVG circles: drawn after the
-    pixel passes, which broke a two-colour disc apart."""
+def _own_badge(spec, size):
+    """A plugin's badge dot (SPEC_BADGE_KINDS) as an SVG circle, drawn after
+    the pixel passes; it stands in the hole every badge has."""
     color = BADGE_COLORS[SPEC_BADGE_KINDS[spec]]
-    color = RING_BADGE_COLOURS.get(color, color)
-    center, _hole = _ring_badge_place(size)
-    r = _badge_size(size) / 2
-    edge = SPEC_BADGE_RING["dark" if mode == "dark" else "light"]
-    return (f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(r + 1)}" fill="{edge}"/>'
-            f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(r)}" fill="{color}"/>')
+    color = OWN_BADGE_COLOURS.get(color, color)
+    center, _hole = _badge_hole(size)
+    return (f'<circle cx="{_num(center)}" cy="{_num(center)}" r="{_num(_badge_size(size) / 2)}" '
+            f'fill="{color}"/>')
 
 
 def _pro_badged(body, badge, size, glyph=None, mode="light"):
@@ -4987,9 +4977,7 @@ def _pro_badged(body, badge, size, glyph=None, mode="light"):
     center, hole = _badge_hole(size)
     mark = COLOR_BADGE_MARKS.get(badge, badge)
     color = BADGE_COLORS[SPEC_BADGE_KINDS.get(f"{glyph}+{badge}") or BADGE_KINDS.get(mark, "other")]
-    ring = f"{glyph}+{badge}" in SPEC_BADGE_KINDS
-    if ring:   # the hole a pixel wider; the ringed dot is laid on the finished icon (_ring_badge)
-        center, hole = _ring_badge_place(size)
+    if f"{glyph}+{badge}" in SPEC_BADGE_KINDS:   # laid on the finished icon (_own_badge)
         sign = ""
     elif mark in ARROW_MARKS:
         sign = _arrow_badge(mark, center, _badge_size(size), color)
