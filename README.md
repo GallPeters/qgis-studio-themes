@@ -27,6 +27,15 @@
 
 Requires QGIS 4.0 or later.
 
+### Match the icons in a tutorial
+
+With a Studio theme active, right-click a ribbon tab, choose **Customize
+Ribbon** and check **Use QGIS icons in Studio themes after restarting QGIS**.
+Close the dialog and restart QGIS. The ribbon keeps its labels, groups and
+order. Studio themes in this profile use QGIS's built-in icons where available.
+Tools without a QGIS equivalent and third-party icons may differ. Uncheck
+the box and restart to return to Colourful Pro, the default.
+
 ## Themes
 
 **Studio Premium Dark** and **Studio Pro Light** are the main dark and light themes; the others are alternatives.
