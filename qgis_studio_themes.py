@@ -48,6 +48,7 @@ from . import (studio_icons, studio_pixel, studio_pro, studio_pxicons, studio_px
 from .studio_events import EventHub, menu_of
 from .studio_i18n import install_translator, remove_translator, tr
 from .studio_layers import LayersPanel
+from .studio_layout import use_qgis_icons
 from .studio_ribbon import CAPTION_NAMES, CAPTION_POSITION, DEFAULT_DENSITY, StudioRibbon
 from .studio_ribbon import size_for as studio_ribbon_size_for
 from .studio_toolbars import TITLE_SIZE, ToolbarLabels, name_rules
@@ -77,8 +78,8 @@ ORIGINAL_PALETTE = "_studioOriginalPalette"
 ORIGINAL_FONT = "_studioOriginalFont"
 # Names of the layout designers' toolbars and of the ribbon's groups: where
 # they go, which name shows, its size and weight (studio_toolbars POSITIONS,
-# NAME_STYLES, TITLE_SIZES, WEIGHTS). Fixed since v2.0, as are the ribbon and
-# the icon style: their settings (studio_themes/interface, iconStyle,
+# NAME_STYLES, TITLE_SIZES, WEIGHTS). Fixed since v2.0, as is the ribbon.
+# The old settings (studio_themes/interface, iconStyle,
 # toolbarName*, ribbonName*, ribbonDensity, ...) are ignored where saved.
 LABEL_STYLE = ("top", "auto", TITLE_SIZE, "bold")
 RIBBON_STYLE = (CAPTION_POSITION, CAPTION_NAMES, TITLE_SIZE, "bold", "auto", DEFAULT_DENSITY)
@@ -302,7 +303,7 @@ MASK_LAYERS = {
     "color-dark": None,
     "ink": None,
 }
-# Icon styles a theme can be built with (the plugin uses "color_pro"): the theme's single-colour icons, the same
+# Icon styles a theme can be built with (default "color_pro"): the theme's single-colour icons, the same
 # icons in their objects' colours (studio_icons.COLOR_RECIPES), those with
 # the Pro look (studio_pro), or QGIS's own icons.
 ICON_STYLES = ("mono", "color_pro", "classic")
@@ -2958,6 +2959,7 @@ class QgisStudioThemesPlugin:
 
     def __init__(self, iface):
         self.iface = iface
+        self._icon_style = "classic" if use_qgis_icons() else "color_pro"
         self._connected = False
         self._active = None
         self._tokens = {}
@@ -3425,10 +3427,9 @@ class QgisStudioThemesPlugin:
 
     # ---- Toolbar labels ---------------------------------------------------
 
-    @staticmethod
-    def icon_style():
-        """The icon style of every theme (ICON_STYLES)."""
-        return "color_pro"
+    def icon_style(self):
+        """Keep one style for the session, including background builds."""
+        return self._icon_style
 
     @staticmethod
     def icon_outline():
@@ -3455,8 +3456,7 @@ class QgisStudioThemesPlugin:
         self._ribbon.customize(parent)
 
     def _show_settings(self):
-        """Plugins > QGIS Studio Themes > Settings: the order of the
-        ribbon's tabs and groups, all there is to set."""
+        """Open Customize Ribbon for the active Studio theme."""
         if self.ribbon_shown():
             self.customize_ribbon()
             return

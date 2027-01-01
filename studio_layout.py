@@ -13,7 +13,7 @@ import json
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QAbstractItemView, QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
     QPushButton, QVBoxLayout,
 )
 
@@ -22,6 +22,11 @@ from .studio_i18n import tr
 # JSON: {"tabs": [tab names], "groups": {tab name: [group names]}}, English
 # names as in studio_ribbon.TABS (plugins' groups: see StudioRibbon.groups).
 LAYOUT_SETTING = "studio_themes/ribbonLayout"
+NATIVE_ICONS_SETTING = "studio_themes/useQgisIcons"
+
+
+def use_qgis_icons():
+    return QgsSettings().value(NATIVE_ICONS_SETTING, False, type=bool)
 
 
 def weave(names, others):
@@ -188,6 +193,10 @@ class CustomizeDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(hint)
         layout.addLayout(grid, 1)
+        native = QCheckBox(tr("Use QGIS icons in Studio themes after restarting QGIS"))
+        native.setChecked(use_qgis_icons())
+        native.toggled.connect(lambda checked: QgsSettings().setValue(NATIVE_ICONS_SETTING, checked))
+        layout.addWidget(native)
         layout.addWidget(buttons)
         self._tabs.currentRowChanged.connect(self._show_groups)
         self._groups.currentRowChanged.connect(self._enable)
